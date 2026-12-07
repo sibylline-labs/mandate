@@ -31,7 +31,7 @@
   },
   "sideEffects": false,
   "bin": {
-    "mandate": "./dist/cli/bin.js"
+    "mandate": "dist/cli/bin.js"
   },
   "exports": {
     ".": {

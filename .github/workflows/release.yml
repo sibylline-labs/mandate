@@ -84,8 +84,8 @@ jobs:
           package-manager-cache: false
 
       - run: bun install --frozen-lockfile
-      - run: bun run typecheck
       - run: bun run build
+      - run: bun run typecheck
       - run: bun run lint:hygiene
       - run: bun run lint:scrub
       - run: bun run test:bun

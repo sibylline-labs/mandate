@@ -25,8 +25,8 @@ import {
   verifyOfflineProof,
   type MandateOfflineProof,
   type MandateRegistry,
-} from "../packages/core/dist/index.js";
-import { createMemoryAuthority, createSoftAuthenticator } from "../packages/core/dist/testing/index.js";
+} from "../packages/core/src/index.js";
+import { createMemoryAuthority, createSoftAuthenticator } from "../packages/core/src/testing/index.js";
 
 const NOW = 1_760_000_000;
 const RP_ID = "mandate.example";
