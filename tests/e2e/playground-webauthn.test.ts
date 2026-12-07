@@ -1,0 +1,265 @@
+import { describe, expect, test } from "bun:test";
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, readdirSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { verifyOfflineProof } from "@sibylline-labs/mandate";
+import { createPlaygroundServer } from "../../playground/serve.js";
+
+function findChromiumBinary(): string | null {
+  const fromEnv = process.env.CHROME_BIN;
+  if (fromEnv && existsSync(fromEnv)) return fromEnv;
+
+  const cacheDir = join(homedir(), "Library/Caches/ms-playwright");
+  if (existsSync(cacheDir)) {
+    const dirs = readdirSync(cacheDir)
+      .filter((name) => name.startsWith("chromium_headless_shell-"))
+      .sort()
+      .reverse();
+    for (const dir of dirs) {
+      for (const sub of [
+        "chrome-headless-shell-mac-arm64/chrome-headless-shell",
+        "chrome-headless-shell-mac-x64/chrome-headless-shell",
+        "chrome-headless-shell-linux64/chrome-headless-shell",
+      ]) {
+        const candidate = join(cacheDir, dir, sub);
+        if (existsSync(candidate)) return candidate;
+      }
+    }
+  }
+
+  const staticPaths = [
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/usr/bin/google-chrome",
+    "/usr/bin/google-chrome-stable",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+  ];
+  for (const path of staticPaths) {
+    if (existsSync(path)) return path;
+  }
+
+  for (const cmd of ["google-chrome", "chromium", "chromium-browser"]) {
+    const probe = spawnSync("which", [cmd], { encoding: "utf8" });
+    const resolved = probe.stdout?.trim();
+    if (probe.status === 0 && resolved && existsSync(resolved)) return resolved;
+  }
+  return null;
+}
+
+class CdpClient {
+  private nextId = 1;
+  private readonly pending = new Map<number, { resolve: (v: unknown) => void; reject: (e: Error) => void }>();
+
+  constructor(private readonly ws: WebSocket) {
+    ws.onmessage = (ev) => {
+      const msg = JSON.parse(String(ev.data)) as { id?: number; result?: unknown; error?: { message?: string } };
+      if (msg.id !== undefined && this.pending.has(msg.id)) {
+        const entry = this.pending.get(msg.id)!;
+        this.pending.delete(msg.id);
+        if (msg.error) entry.reject(new Error(msg.error.message ?? JSON.stringify(msg.error)));
+        else entry.resolve(msg.result);
+      }
+    };
+  }
+
+  send<T = Record<string, unknown>>(method: string, params: Record<string, unknown> = {}): Promise<T> {
+    return new Promise<T>((resolve, reject) => {
+      const id = this.nextId++;
+      this.pending.set(id, { resolve: resolve as (v: unknown) => void, reject });
+      this.ws.send(JSON.stringify({ id, method, params }));
+    });
+  }
+
+  async evalValue<T = unknown>(expression: string): Promise<T> {
+    const res = await this.send<{ result?: { value?: T }; exceptionDetails?: { text?: string } }>(
+      "Runtime.evaluate",
+      { expression, awaitPromise: true, returnByValue: true },
+    );
+    if (res.exceptionDetails) {
+      throw new Error(`Browser eval failed: ${res.exceptionDetails.text ?? JSON.stringify(res.exceptionDetails)}`);
+    }
+    return res.result?.value as T;
+  }
+
+  async waitFor(predicateJs: string, timeoutMs = 10_000): Promise<void> {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      if (await this.evalValue<boolean>(`Boolean(${predicateJs})`)) return;
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    throw new Error(`Timed out waiting for: ${predicateJs}`);
+  }
+
+  async click(testId: string): Promise<void> {
+    const ok = await this.evalValue<boolean>(
+      `(() => { const el = document.querySelector('[data-testid="${testId}"]'); if (!el || el.disabled) return false; el.click(); return true; })()`,
+    );
+    if (!ok) throw new Error(`Could not click [data-testid="${testId}"] (missing or disabled)`);
+  }
+
+  async textOf(testId: string): Promise<string> {
+    return (
+      (await this.evalValue<string>(
+        `document.querySelector('[data-testid="${testId}"]')?.textContent?.trim() ?? ""`,
+      )) ?? ""
+    );
+  }
+}
+
+describe("Passkey Playground virtual WebAuthn browser E2E", () => {
+  // admits: integration: drives the real zero-backend playground SPA in headless Chromium with a
+  // CDP CTAP2 virtual WebAuthn authenticator through enrol -> sign -> widen-refuse -> narrows()
+  // attenuate -> 1-byte tamper rejections -> export -> standalone offline verifier.
+  test("exercises real WebAuthn sign -> attenuate -> tamper-reject -> export -> verify", async () => {
+    const chromeBin = findChromiumBinary();
+    if (!chromeBin) {
+      throw new Error("No Chromium/Chrome binary found for virtual WebAuthn browser E2E (set CHROME_BIN).");
+    }
+
+    const build = spawnSync("bun", ["scripts/build-playground.ts"], { encoding: "utf8" });
+    expect(build.status).toBe(0);
+
+    const server = createPlaygroundServer(0);
+    const chrome = spawn(
+      chromeBin,
+      [
+        "--headless=new",
+        "--remote-debugging-port=0",
+        "--no-first-run",
+        "--no-default-browser-check",
+        "--disable-gpu",
+        "--disable-extensions",
+        "--no-sandbox",
+        "--window-size=1440,1180",
+        "about:blank",
+      ],
+      { stdio: ["ignore", "pipe", "pipe"] },
+    );
+
+    let ws: WebSocket | null = null;
+    try {
+      let stderr = "";
+      const wsUrl = await new Promise<string>((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error(`Chromium startup timed out: ${stderr}`)), 15_000);
+        chrome.stderr.on("data", (chunk) => {
+          stderr += chunk.toString();
+          const match = stderr.match(/DevTools listening on (ws:\/\/\S+)/);
+          if (match) {
+            clearTimeout(timer);
+            resolve(match[1]!);
+          }
+        });
+        chrome.on("exit", (code) => {
+          clearTimeout(timer);
+          reject(new Error(`Chromium exited ${code}: ${stderr}`));
+        });
+      });
+
+      const debugOrigin = wsUrl.replace(/^ws:\/\//, "http://").replace(/\/devtools\/.*$/, "");
+      const targets = (await fetch(`${debugOrigin}/json/list`).then((r) => r.json())) as Array<{
+        type: string;
+        webSocketDebuggerUrl: string;
+      }>;
+      const pageTarget = targets.find((t) => t.type === "page") ?? targets[0]!;
+      ws = new WebSocket(pageTarget.webSocketDebuggerUrl);
+      await new Promise<void>((res, rej) => {
+        ws!.onopen = () => res();
+        ws!.onerror = () => rej(new Error("CDP WebSocket connection failed"));
+      });
+
+      const cdp = new CdpClient(ws);
+      await cdp.send("Page.enable");
+      await cdp.send("Runtime.enable");
+      await cdp.send("Emulation.setDeviceMetricsOverride", {
+        width: 1440,
+        height: 1180,
+        deviceScaleFactor: 2,
+        mobile: false,
+      });
+      await cdp.send("WebAuthn.enable");
+      await cdp.send("WebAuthn.addVirtualAuthenticator", {
+        options: {
+          protocol: "ctap2",
+          transport: "internal",
+          hasResidentKey: true,
+          hasUserVerification: true,
+          isUserVerified: true,
+          automaticPresenceSimulation: true,
+        },
+      });
+
+      await cdp.send("Page.navigate", { url: `http://localhost:${server.port}/` });
+      await cdp.waitFor(`document.querySelector('[data-testid="root-digest"]')?.textContent?.length === 43`);
+
+      // 1. Enrol virtual Touch ID / CTAP2 passkey
+      await cdp.click("btn-enrol");
+      await cdp.waitFor(`document.querySelector('[data-testid="key-status"]')?.textContent?.includes("Enrolled ES256 passkey")`);
+      expect(await cdp.textOf("key-status")).toContain("Enrolled ES256 passkey");
+
+      // 2. Sign root mandate with passkey -> VERIFIED OFFLINE (UP=1, UV=1)
+      await cdp.click("btn-sign");
+      await cdp.waitFor(`document.querySelector('[data-testid="verify-status"]')?.textContent === "VERIFIED OFFLINE"`);
+      expect(await cdp.textOf("verify-summary")).toContain("depth=0");
+
+      // 3a. Live narrows() refuses widening attempt
+      await cdp.click("btn-preset-widen");
+      await cdp.waitFor(`document.querySelector('[data-testid="narrows-status"]')?.textContent?.includes("WIDENED")`);
+      await cdp.click("btn-attenuate");
+      await cdp.waitFor(`document.querySelector('[data-testid="attenuate-status"]')?.textContent?.includes("Refused (widened)")`);
+      expect(await cdp.textOf("attenuate-status")).toContain("Refused (widened)");
+
+      // 3b. Live narrows() accepts narrowed child scope -> depth=1 VERIFIED OFFLINE
+      await cdp.click("btn-preset-narrow");
+      await cdp.waitFor(`document.querySelector('[data-testid="narrows-status"]')?.textContent?.includes("NARROWED")`);
+      await cdp.click("btn-attenuate");
+      await cdp.waitFor(`document.querySelector('[data-testid="verify-summary"]')?.textContent?.includes("depth=1")`);
+      expect(await cdp.textOf("verify-status")).toBe("VERIFIED OFFLINE");
+
+      // Capture screenshot of the live verified 2-hop chain when requested
+      const screenshotPath = process.env.PLAYGROUND_SCREENSHOT_PATH;
+      if (screenshotPath) {
+        const shot = await cdp.send<{ data: string }>("Page.captureScreenshot", { format: "png" });
+        writeFileSync(screenshotPath, Buffer.from(shot.data, "base64"));
+      }
+
+      // 4. Tamper Lab: all 4 single-byte attacks rejected with exact WebCrypto codes
+      const tampers: Array<[string, string]> = [
+        ["btn-tamper-scope", "code: challenge_mismatch"],
+        ["btn-tamper-sig", "code: invalid_signature"],
+        ["btn-tamper-uv", "code: user_verification_required"],
+        ["btn-tamper-link", "code: invalid_signature"],
+      ];
+      for (const [btnId, expectedCode] of tampers) {
+        await cdp.click(btnId);
+        await cdp.waitFor(`document.querySelector('[data-testid="verify-code"]')?.textContent === "${expectedCode}"`);
+        expect(await cdp.textOf("verify-status")).toBe("REJECTED BY WEBCRYPTO");
+        expect(await cdp.textOf("verify-code")).toBe(expectedCode);
+      }
+
+      // 5. Restore untampered proof -> VERIFIED OFFLINE again
+      await cdp.click("btn-restore");
+      await cdp.waitFor(`document.querySelector('[data-testid="verify-status"]')?.textContent === "VERIFIED OFFLINE"`);
+
+      // 6. Export bundle and verify in BOTH standalone browser verifier AND Bun core verifier
+      const exportedJson = await cdp.evalValue<string>(
+        `document.querySelector('[data-testid="proof-json"]')?.value ?? ""`,
+      );
+      const parsed = JSON.parse(exportedJson) as unknown;
+      const bunCheck = await verifyOfflineProof(parsed, {
+        expectedRpId: "localhost",
+        requiredScope: "mandate:tool:call?max_amount=1200&resource=github:acme/payments/issues/42&tool=refund",
+      });
+      expect(bunCheck.ok).toBe(true);
+      if (bunCheck.ok) expect(bunCheck.depth).toBe(1);
+
+      await cdp.click("btn-send-verifier");
+      await cdp.waitFor(`document.querySelector('[data-testid="standalone-status"]')?.textContent === "VERIFIED OFFLINE"`);
+      expect(await cdp.textOf("standalone-status")).toBe("VERIFIED OFFLINE");
+    } finally {
+      ws?.close();
+      chrome.kill("SIGKILL");
+      server.stop(true);
+    }
+  }, 30_000);
+});

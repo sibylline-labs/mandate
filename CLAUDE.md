@@ -11,8 +11,10 @@ bun run build                   # compile packages/{core,mcp,executor}/src -> di
 bun run lint:ast-grep           # enforce core/testing/executor/mcp plane boundaries + run rule-tests/
 bun run lint:hygiene            # enforce dependencies:{}, 300-LOC ceiling, layout, docs/ERRORS.md parity
 bun run lint:scrub              # scan tree and git history for private references or leaked literals
-bun run test:bun                # Bun unit, integration, CLI, package, and golden vector suite
+bun run test:bun                # Bun unit, integration, CLI, OpenAPI, package, and golden vector suite
 bun run test:executor-e2e       # live local `executor serve` E2E suite for examples/executor-app + mandate-mcp
+bun run test:playground-e2e     # headless Chromium virtual WebAuthn E2E suite for playground/
+bun run playground:dev          # serve playground/ on http://localhost:4173/
 bun run test:node               # Node >= 20 golden vector runner against packages/core/dist/
 bun run test:workerd            # Cloudflare workerd golden vector + executor/core + mcp runner (no nodejs_compat)
 bun run ci                      # run all gates end-to-end

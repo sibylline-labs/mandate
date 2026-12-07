@@ -1,0 +1,1457 @@
+openapi: "3.1.0"
+jsonSchemaDialect: "https://json-schema.org/draft/2020-12/schema"
+info:
+  title: Mandate Authority API
+  version: "mandate-contract/v1"
+  summary: Tier 2 stateful HTTP + JWKS protocol for Mandate v1 authorities.
+  description: >-
+    OpenAPI 3.1 specification for Tier 2 stateful Mandate v1 online authorities
+    (`/v1/mandates/*` and `/.well-known/jwks.json`). Supports hardware-backed WebAuthn
+    ES256 passkey enrolment and root minting, monotonic `narrows()` child attenuation,
+    atomic single-session use stamping (`mandate-use+jws`), async split-custody
+    request/sign/claim ceremonies, instant subtree revocation, organization policy
+    ceilings, signer standing grants, two-owner floor ratchets, break-glass vetoes,
+    and public ES256 JWKS stamp verification.
+  license:
+    name: MIT
+    url: "https://opensource.org/licenses/MIT"
+servers:
+  - url: "https://api.sibylline.group"
+    description: Hosted Mandate Authority API
+tags:
+  - name: Verification
+    description: Public JWK Set endpoint for verifying MandateStamp attestations.
+  - name: Mandates
+    description: Root minting, monotonic child attenuation, atomic use stamping, inspection, and revocation.
+  - name: Requests
+    description: Async split-custody root mandate requests, human signing, and one-time claim redemption.
+  - name: Passkeys
+    description: WebAuthn ES256 passkey registration and removal.
+  - name: Governance
+    description: Organization standing, signer grants, policy ceilings, two-owner ratchet, and break-glass vetoes.
+paths:
+  /.well-known/jwks.json:
+    get:
+      operationId: mandate_jwks
+      tags: [Verification]
+      summary: Fetch public ES256 JWK Set for verifying MandateStamp attestations
+      security: []
+      responses:
+        "200":
+          description: "Public ECDSA P-256 JSON Web Key Set (`cache-control: public, max-age=300`)."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MandateJwks"
+        default:
+          $ref: "#/components/responses/ProblemDetails"
+
+  /v1/mandates:
+    get:
+      operationId: mandate_list
+      tags: [Mandates]
+      summary: List mandates and uses visible to the caller
+      security:
+        - bearer: []
+      parameters:
+        - name: session
+          in: query
+          required: false
+          description: Optional presenting session claim for service principals.
+          schema:
+            $ref: "#/components/schemas/MandateSessionClaim"
+      responses:
+        "200":
+          description: Visibility-scoped mandate tree (`org`, `subtree`, or `leaf`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MandateTreeView"
+        default:
+          $ref: "#/components/responses/ProblemDetails"
+
+  /v1/mandates/status:
+    get:
+      operationId: mandate_status
+      tags: [Governance]
+      summary: Read organization owner standing, passkeys, ratchet, and break-glass status
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: Organization and caller mandate standing.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MandateStatus"
+        default:
+          $ref: "#/components/responses/ProblemDetails"
+
+  /v1/mandates/passkeys/options:
+    post:
+      operationId: mandate_passkeys_options
+      tags: [Passkeys]
+      summary: Generate WebAuthn ES256 passkey registration options
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: WebAuthn `PublicKeyCredentialCreationOptionsJSON` challenge.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PasskeyRegistrationOptions"
+        default:
+          $ref: "#/components/responses/ProblemDetails"
+
+  /v1/mandates/passkeys:
+    post:
+      operationId: mandate_passkeys_enrol
+      tags: [Passkeys]
+      summary: Complete WebAuthn passkey enrolment for the authenticated member
+      security:
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasskeyRegistrationBody"
+      responses:
+        "200":
+          description: Enrolled passkey credential identifier and owner standing.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PasskeyEnrolled"
+        default:
+          $ref: "#/components/responses/ProblemDetails"
+
+  /v1/mandates/passkeys/remove:
+    post:
+      operationId: mandate_passkeys_remove
+      tags: [Passkeys]
+      summary: Remove one of the caller's enrolled passkeys
+      security:
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasskeyRemoveBody"
+      responses:
+        "200":
+          description: Passkey removal confirmation.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PasskeyRemoved"
+        default:
+          $ref: "#/components/responses/ProblemDetails"
+
+  /v1/mandates/roots:
+    post:
+      operationId: mandate_roots_mint
+      tags: [Mandates]
+      summary: Mint a passkey-signed root mandate and return its one-time bearer handle
+      security:
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MandateMintRootRequest"
+      responses:
+        "200":
+          description: Minted root mandate node and one-time `mnd_` bearer handle.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MandateMinted"
+        default:
+          $ref: "#/components/responses/ProblemDetails"
+
+  /v1/mandates/children:
+    post:
+      operationId: mandate_children_mint
+      tags: [Mandates]
+      summary: Attenuate a parent mandate into a strictly narrower child handle
+      security:
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MandateMintChildRequest"
+      responses:
+        "200":
+          description: Minted child mandate node and one-time `mnd_` bearer handle.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MandateMinted"
+        default:
+          $ref: "#/components/responses/ProblemDetails"
+
+  /v1/mandates/use:
+    post:
+      operationId: mandate_use
+      tags: [Mandates]
+      summary: Spend one use of a mandate handle and return an ES256-signed MandateStamp
+      security:
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MandateUseRequest"
+      responses:
+        "200":
+          description: Granted use carrying a `mandate-use+jws` attestation verifiable against `/.well-known/jwks.json`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MandateUseGranted"
+        default:
+          $ref: "#/components/responses/ProblemDetails"
+
+  /v1/mandates/leaf:
+    post:
+      operationId: mandate_leaf_read
+      tags: [Mandates]
+      summary: Inspect the leaf mandate bound to a handle and session
+      security:
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MandateHandleSessionBody"
+      responses:
+        "200":
+          description: Read-only leaf mandate claims, digest, revocation state, and use log.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MandateNodeRead"
+        default:
+          $ref: "#/components/responses/ProblemDetails"
+
+  /v1/mandates/requests:
+    post:
+      operationId: mandate_requests_create
+      tags: [Requests]
+      summary: Create an async root mandate request with sign_url and one-time claim_token
+      security:
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MandateRequestCreate"
+      responses:
+        "200":
+          description: Created request id, browser `sign_url`, one-time `mct_` claim token, and expiry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MandateRequestCreated"
+        default:
+          $ref: "#/components/responses/ProblemDetails"
+    get:
+      operationId: mandate_requests_list
+      tags: [Requests]
+      summary: List pending and recent root mandate requests for human signers
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: Signer inbox list of root mandate requests.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MandateRequestList"
+        default:
+          $ref: "#/components/responses/ProblemDetails"
+
+  /v1/mandates/requests/{id}/sign:
+    post:
+      operationId: mandate_requests_sign
+      tags: [Requests]
+      summary: Sign a pending root mandate request with a human passkey assertion
+      security:
+        - bearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/MandateId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MandateRequestSign"
+      responses:
+        "200":
+          description: Signed request receipt or refusal.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MandateRequestSignResult"
+        default:
+          $ref: "#/components/responses/ProblemDetails"
+
+  /v1/mandates/requests/{id}/claim:
+    get:
+      operationId: mandate_requests_claim
+      tags: [Requests]
+      summary: Redeem the one-time mandate-claim-token header for a signed root handle
+      security:
+        - bearer: []
+          claimToken: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/MandateId"
+      responses:
+        "200":
+          description: Minted root handle once signed, or pending status while awaiting human signature.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MandateClaimSuccess"
+        default:
+          $ref: "#/components/responses/ProblemDetails"
+
+  /v1/mandates/{id}:
+    get:
+      operationId: mandate_read
+      tags: [Mandates]
+      summary: Read one mandate node's claims, digest, revocation state, and use log
+      security:
+        - bearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/MandateId"
+        - name: session
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/MandateSessionClaim"
+      responses:
+        "200":
+          description: Mandate node read model.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MandateNodeRead"
+        default:
+          $ref: "#/components/responses/ProblemDetails"
+
+  /v1/mandates/{id}/revoke:
+    post:
+      operationId: mandate_revoke
+      tags: [Mandates]
+      summary: Revoke a mandate node and its entire descendant subtree immediately
+      security:
+        - bearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/MandateId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MandateRevokeBody"
+      responses:
+        "200":
+          description: Identifiers of all revoked mandate nodes in the subtree.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MandateRevoked"
+        default:
+          $ref: "#/components/responses/ProblemDetails"
+
+  /v1/mandates/signers:
+    get:
+      operationId: mandate_signers_list
+      tags: [Governance]
+      summary: List signer grants visible to the caller
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: Active and revoked signer grants.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignerGrantList"
+        default:
+          $ref: "#/components/responses/ProblemDetails"
+    post:
+      operationId: mandate_signers_grant
+      tags: [Governance]
+      summary: Grant owner, admin, or auditor signer standing via passkey ceremony
+      security:
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignerGrantBody"
+      responses:
+        "200":
+          description: Created signer grant.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignerGrantView"
+        default:
+          $ref: "#/components/responses/ProblemDetails"
+
+  /v1/mandates/signers/{id}/revoke:
+    post:
+      operationId: mandate_signers_revoke
+      tags: [Governance]
+      summary: Revoke an active signer grant without a passkey ceremony
+      security:
+        - bearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/MandateId"
+      responses:
+        "200":
+          description: Revoked signer grant summary and count of ended mandates.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignerRevoked"
+        default:
+          $ref: "#/components/responses/ProblemDetails"
+
+  /v1/mandates/policy:
+    get:
+      operationId: mandate_policy_read
+      tags: [Governance]
+      summary: Read the organization mandate policy ceilings, defaults, and version history
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: Current organization mandate policy and version history.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MandatePolicyView"
+        default:
+          $ref: "#/components/responses/ProblemDetails"
+    put:
+      operationId: mandate_policy_save
+      tags: [Governance]
+      summary: Save organization mandate policy (widening requires an org:configure handle)
+      security:
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MandatePolicyPutBody"
+      responses:
+        "200":
+          description: Saved policy version metadata.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MandatePolicySaved"
+        default:
+          $ref: "#/components/responses/ProblemDetails"
+
+  /v1/mandates/ratchet:
+    post:
+      operationId: mandate_ratchet_enable
+      tags: [Governance]
+      summary: Enable the irreversible two-owner floor using an org:configure mandate
+      security:
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MandateHandleSessionBody"
+      responses:
+        "200":
+          description: Two-owner floor confirmation and spent use id.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RatchetEnabled"
+        default:
+          $ref: "#/components/responses/ProblemDetails"
+
+  /v1/mandates/break-glass/{id}/veto:
+    post:
+      operationId: mandate_break_glass_veto
+      tags: [Governance]
+      summary: Veto a pending 72-hour break-glass recovery ceremony
+      security:
+        - bearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/MandateId"
+      responses:
+        "200":
+          description: Vetoed break-glass record.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BreakGlassVetoed"
+        default:
+          $ref: "#/components/responses/ProblemDetails"
+
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      description: "API bearer token (`sib_...`) with `mandate:read` or `mandate:write` access."
+    claimToken:
+      type: apiKey
+      in: header
+      name: mandate-claim-token
+      description: One-time `mct_` claim token returned by `POST /v1/mandates/requests`.
+
+  responses:
+    ProblemDetails:
+      description: RFC 7807 `application/problem+json` error carrying a stable `code`.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+
+  schemas:
+    MandateId:
+      type: string
+      pattern: "^[0-9A-HJKMNP-TV-Z]{26}$"
+      description: Crockford Base32 26-character ULID.
+    MemberId:
+      type: string
+      pattern: "^mem_[0-9A-HJKMNP-TV-Z]{26}$"
+      description: Human member principal identifier (`mem_<ULID>`).
+    MandateDigest:
+      type: string
+      pattern: "^[A-Za-z0-9_-]{43}$"
+      description: Unpadded base64url SHA-256 digest (43 chars).
+    MandateHandle:
+      type: string
+      pattern: "^mnd_[0-9A-HJKMNP-TV-Z]{26}_[A-Za-z0-9_-]{43}$"
+      description: One-time secret bearer handle (`mnd_<orgUlid>_<secret>`). Never logged or placed inside scopes.
+    MandateClaimToken:
+      type: string
+      pattern: "^mct_[A-Za-z0-9_-]{43}$"
+      description: One-time claim secret (`mct_<secret>`) presented in the `mandate-claim-token` header.
+    MandateScope:
+      type: string
+      minLength: 1
+      maxLength: 512
+      description: "Canonical Mandate scope URI (`mandate:<domain>:<action>[@v][?k=v&...]` or `sr:us:mandate:` alias)."
+    MandateScopes:
+      type: array
+      minItems: 1
+      maxItems: 16
+      items:
+        $ref: "#/components/schemas/MandateScope"
+    MandateSessionId:
+      type: string
+      minLength: 1
+      maxLength: 128
+      description: Presenting agent or operator session identifier.
+    MandateSessionClaim:
+      type: string
+      pattern: "^[A-Za-z0-9_:.-]{1,128}$"
+      description: Query parameter identifying a presenting session.
+    Base64Url:
+      type: string
+      pattern: "^[A-Za-z0-9_-]{1,8192}$"
+    MandateAttestationJws:
+      type: string
+      pattern: "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$"
+      maxLength: 4096
+      description: Compact ES256 JWS (`header.payload.signature`).
+    MandateRefusalCode:
+      type: string
+      enum:
+        - agent_root
+        - widened
+        - mandate_out_of_path
+        - revoked
+        - expired
+        - not_covered
+        - exhausted
+        - unknown_mandate
+    MandateRequestRefusalCode:
+      type: string
+      enum:
+        - unknown_request
+        - request_expired
+        - already_signed
+        - already_claimed
+    MandateRefusal:
+      type: object
+      additionalProperties: false
+      required: [_tag, code]
+      properties:
+        _tag:
+          const: refused
+        code:
+          $ref: "#/components/schemas/MandateRefusalCode"
+    MandateRequestRefusal:
+      type: object
+      additionalProperties: false
+      required: [_tag, code]
+      properties:
+        _tag:
+          const: request_refused
+        code:
+          $ref: "#/components/schemas/MandateRequestRefusalCode"
+    ProblemDetails:
+      type: object
+      required: [type, title, status, detail, code]
+      properties:
+        type:
+          type: string
+          pattern: "^urn:hera:error:[a-z][a-z0-9_]*$"
+        title:
+          type: string
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        detail:
+          type: string
+        code:
+          type: string
+          description: Stable snake_case error or refusal code (see `docs/ERRORS.md`).
+        request_id:
+          type: string
+        retry_after:
+          type: number
+    P256PublicJwk:
+      type: object
+      additionalProperties: false
+      required: [kty, crv, x, y]
+      properties:
+        kty:
+          const: EC
+        crv:
+          const: P-256
+        x:
+          $ref: "#/components/schemas/Base64Url"
+        y:
+          $ref: "#/components/schemas/Base64Url"
+    MandateJwk:
+      type: object
+      additionalProperties: false
+      required: [kty, crv, x, y, kid, alg, use]
+      properties:
+        kty:
+          const: EC
+        crv:
+          const: P-256
+        x:
+          $ref: "#/components/schemas/Base64Url"
+        y:
+          $ref: "#/components/schemas/Base64Url"
+        kid:
+          type: string
+        alg:
+          const: ES256
+        use:
+          const: sig
+    MandateJwks:
+      type: object
+      additionalProperties: false
+      required: [keys]
+      properties:
+        keys:
+          type: array
+          items:
+            $ref: "#/components/schemas/MandateJwk"
+    MandateCnf:
+      type: object
+      additionalProperties: false
+      required: [jwk]
+      properties:
+        jwk:
+          $ref: "#/components/schemas/P256PublicJwk"
+    MandateMemberPrincipal:
+      type: object
+      additionalProperties: false
+      required: [_tag, member_id]
+      properties:
+        _tag:
+          const: member
+        member_id:
+          $ref: "#/components/schemas/MemberId"
+    MandateSessionPrincipal:
+      type: object
+      additionalProperties: false
+      required: [_tag, session_id]
+      properties:
+        _tag:
+          const: session
+        session_id:
+          $ref: "#/components/schemas/MandateSessionId"
+    MandatePrincipal:
+      oneOf:
+        - $ref: "#/components/schemas/MandateMemberPrincipal"
+        - $ref: "#/components/schemas/MandateSessionPrincipal"
+    MandateParentRef:
+      type: object
+      additionalProperties: false
+      required: [id, digest]
+      properties:
+        id:
+          $ref: "#/components/schemas/MandateId"
+        digest:
+          $ref: "#/components/schemas/MandateDigest"
+    MandateNodeClaims:
+      type: object
+      required: [id, parent, root_id, iat, exp, max_depth, max_uses, scopes, principal, holder_session]
+      properties:
+        id:
+          $ref: "#/components/schemas/MandateId"
+        parent:
+          oneOf:
+            - $ref: "#/components/schemas/MandateParentRef"
+            - type: "null"
+        root_id:
+          $ref: "#/components/schemas/MandateId"
+        iat:
+          type: integer
+          minimum: 0
+        exp:
+          type: integer
+          minimum: 1
+        max_depth:
+          type: integer
+          minimum: 0
+          maximum: 16
+        max_uses:
+          type: integer
+          minimum: 1
+          maximum: 10000
+        scopes:
+          $ref: "#/components/schemas/MandateScopes"
+        principal:
+          $ref: "#/components/schemas/MandatePrincipal"
+        holder_session:
+          type: [string, "null"]
+        cnf:
+          $ref: "#/components/schemas/MandateCnf"
+    MandateRootRequest:
+      type: object
+      required: [request_id, iat, exp, max_depth, max_uses, scopes, principal]
+      properties:
+        request_id:
+          $ref: "#/components/schemas/MandateId"
+        iat:
+          type: integer
+          minimum: 0
+        exp:
+          type: integer
+          minimum: 1
+        max_depth:
+          type: integer
+          minimum: 0
+          maximum: 16
+        max_uses:
+          type: integer
+          minimum: 1
+          maximum: 10000
+        scopes:
+          $ref: "#/components/schemas/MandateScopes"
+        principal:
+          $ref: "#/components/schemas/MandateMemberPrincipal"
+        cnf:
+          $ref: "#/components/schemas/MandateCnf"
+    WebAuthnAssertion:
+      type: object
+      required: [credential_id, client_data_json, authenticator_data, signature]
+      properties:
+        credential_id:
+          $ref: "#/components/schemas/Base64Url"
+        client_data_json:
+          $ref: "#/components/schemas/Base64Url"
+        authenticator_data:
+          $ref: "#/components/schemas/Base64Url"
+        signature:
+          $ref: "#/components/schemas/Base64Url"
+        user_handle:
+          $ref: "#/components/schemas/Base64Url"
+    MandateMintRootRequest:
+      type: object
+      required: [request, assertion]
+      properties:
+        request:
+          $ref: "#/components/schemas/MandateRootRequest"
+        assertion:
+          oneOf:
+            - $ref: "#/components/schemas/WebAuthnAssertion"
+            - type: "null"
+    MandateChildTerms:
+      type: object
+      required: [exp, max_depth, max_uses, scopes, principal]
+      properties:
+        exp:
+          type: integer
+          minimum: 1
+        max_depth:
+          type: integer
+          minimum: 0
+          maximum: 16
+        max_uses:
+          type: integer
+          minimum: 1
+          maximum: 10000
+        scopes:
+          $ref: "#/components/schemas/MandateScopes"
+        principal:
+          $ref: "#/components/schemas/MandatePrincipal"
+    MandateMintChildRequest:
+      type: object
+      required: [parent, session, child]
+      properties:
+        parent:
+          $ref: "#/components/schemas/MandateHandle"
+        session:
+          $ref: "#/components/schemas/MandateSessionId"
+        child:
+          $ref: "#/components/schemas/MandateChildTerms"
+    MandateMinted:
+      type: object
+      required: [_tag, mandate_id, handle, digest, claims]
+      properties:
+        _tag:
+          const: minted
+        mandate_id:
+          $ref: "#/components/schemas/MandateId"
+        handle:
+          $ref: "#/components/schemas/MandateHandle"
+        digest:
+          $ref: "#/components/schemas/MandateDigest"
+        claims:
+          $ref: "#/components/schemas/MandateNodeClaims"
+    MandateUseRequest:
+      type: object
+      required: [handle, session, scope]
+      properties:
+        handle:
+          $ref: "#/components/schemas/MandateHandle"
+        session:
+          $ref: "#/components/schemas/MandateSessionId"
+        scope:
+          $ref: "#/components/schemas/MandateScope"
+    MandateUseGranted:
+      type: object
+      required: [_tag, id, use_id, root_id, scope, chain_digest, attestation, used_at]
+      properties:
+        _tag:
+          const: granted
+        id:
+          $ref: "#/components/schemas/MandateId"
+        use_id:
+          $ref: "#/components/schemas/MandateId"
+        root_id:
+          $ref: "#/components/schemas/MandateId"
+        scope:
+          $ref: "#/components/schemas/MandateScope"
+        chain_digest:
+          $ref: "#/components/schemas/MandateDigest"
+        attestation:
+          $ref: "#/components/schemas/MandateAttestationJws"
+        used_at:
+          type: integer
+          minimum: 0
+    MandateHandleSessionBody:
+      type: object
+      required: [handle, session]
+      properties:
+        handle:
+          $ref: "#/components/schemas/MandateHandle"
+        session:
+          $ref: "#/components/schemas/MandateSessionId"
+    MandateRequestTerms:
+      type: object
+      required: [exp, max_depth, max_uses, scopes]
+      properties:
+        exp:
+          type: integer
+          minimum: 1
+        max_depth:
+          type: integer
+          minimum: 0
+          maximum: 16
+        max_uses:
+          type: integer
+          minimum: 1
+          maximum: 10000
+        scopes:
+          $ref: "#/components/schemas/MandateScopes"
+    MandateRequestCreate:
+      type: object
+      required: [terms]
+      properties:
+        terms:
+          $ref: "#/components/schemas/MandateRequestTerms"
+        ttl_seconds:
+          type: integer
+          minimum: 60
+          maximum: 86400
+    MandateRequestCreated:
+      type: object
+      required: [request_id, sign_url, claim_token, expires_at]
+      properties:
+        request_id:
+          $ref: "#/components/schemas/MandateId"
+        sign_url:
+          type: string
+          format: uri
+          maxLength: 2048
+        claim_token:
+          $ref: "#/components/schemas/MandateClaimToken"
+        expires_at:
+          type: integer
+          minimum: 1
+    MandateRequestView:
+      type: object
+      required: [request_id, status, terms, iat, expires_at, mandate_id]
+      properties:
+        request_id:
+          $ref: "#/components/schemas/MandateId"
+        status:
+          type: string
+          enum: [pending, signed, claimed, expired]
+        terms:
+          $ref: "#/components/schemas/MandateRequestTerms"
+        iat:
+          type: integer
+        expires_at:
+          type: integer
+        mandate_id:
+          oneOf:
+            - $ref: "#/components/schemas/MandateId"
+            - type: "null"
+    MandateRequestList:
+      type: object
+      required: [requests]
+      properties:
+        requests:
+          type: array
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/MandateRequestView"
+    MandateRequestSign:
+      type: object
+      required: [assertion]
+      properties:
+        assertion:
+          $ref: "#/components/schemas/WebAuthnAssertion"
+    MandateRequestSigned:
+      type: object
+      required: [_tag, request_id, mandate_id, digest]
+      properties:
+        _tag:
+          const: signed
+        request_id:
+          $ref: "#/components/schemas/MandateId"
+        mandate_id:
+          $ref: "#/components/schemas/MandateId"
+        digest:
+          $ref: "#/components/schemas/MandateDigest"
+    MandateRequestSignResult:
+      oneOf:
+        - $ref: "#/components/schemas/MandateRequestSigned"
+        - $ref: "#/components/schemas/MandateRefusal"
+        - $ref: "#/components/schemas/MandateRequestRefusal"
+    MandateClaimPending:
+      type: object
+      required: [_tag, request_id, expires_at]
+      properties:
+        _tag:
+          const: pending
+        request_id:
+          $ref: "#/components/schemas/MandateId"
+        expires_at:
+          type: integer
+    MandateClaimSuccess:
+      oneOf:
+        - $ref: "#/components/schemas/MandateMinted"
+        - $ref: "#/components/schemas/MandateClaimPending"
+    MandateRevokeBody:
+      type: object
+      properties:
+        handle:
+          $ref: "#/components/schemas/MandateHandle"
+        session:
+          $ref: "#/components/schemas/MandateSessionId"
+    MandateRevoked:
+      type: object
+      required: [revoked]
+      properties:
+        revoked:
+          type: array
+          items:
+            $ref: "#/components/schemas/MandateId"
+    MandateUseView:
+      type: object
+      required: [use_id, mandate_id, scope, used_at, widened_by]
+      properties:
+        use_id:
+          $ref: "#/components/schemas/MandateId"
+        mandate_id:
+          $ref: "#/components/schemas/MandateId"
+        scope:
+          $ref: "#/components/schemas/MandateScope"
+        used_at:
+          type: string
+        widened_by:
+          type: array
+          items:
+            $ref: "#/components/schemas/MandateId"
+    MandateNodeRead:
+      type: object
+      required: [claims, digest, jws, revoked, uses_spent, uses]
+      properties:
+        claims:
+          $ref: "#/components/schemas/MandateNodeClaims"
+        digest:
+          $ref: "#/components/schemas/MandateDigest"
+        jws:
+          oneOf:
+            - $ref: "#/components/schemas/MandateAttestationJws"
+            - type: "null"
+        revoked:
+          type: boolean
+        uses_spent:
+          type: integer
+          minimum: 0
+        uses:
+          type: array
+          items:
+            $ref: "#/components/schemas/MandateUseView"
+    MandateNodeSummary:
+      type: object
+      required: [id, parent_id, root_id, digest, claims, jws, revoked, revoked_at, uses_spent, signer_grant_id, created_at]
+      properties:
+        id:
+          $ref: "#/components/schemas/MandateId"
+        parent_id:
+          oneOf:
+            - $ref: "#/components/schemas/MandateId"
+            - type: "null"
+        root_id:
+          $ref: "#/components/schemas/MandateId"
+        digest:
+          $ref: "#/components/schemas/MandateDigest"
+        claims:
+          $ref: "#/components/schemas/MandateNodeClaims"
+        jws:
+          oneOf:
+            - $ref: "#/components/schemas/MandateAttestationJws"
+            - type: "null"
+        revoked:
+          type: boolean
+        revoked_at:
+          type: [string, "null"]
+        uses_spent:
+          type: integer
+          minimum: 0
+        signer_grant_id:
+          oneOf:
+            - $ref: "#/components/schemas/MandateId"
+            - type: "null"
+        created_at:
+          type: string
+    MandateTreeView:
+      type: object
+      required: [visibility, nodes, uses]
+      properties:
+        visibility:
+          type: string
+          enum: [org, subtree, leaf]
+        nodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/MandateNodeSummary"
+        uses:
+          type: array
+          items:
+            $ref: "#/components/schemas/MandateUseView"
+    BreakGlassView:
+      type: object
+      required: [id, status, initiated_at, completes_at, notified_at, vetoed_at, vetoed_by, completed_at, target_member_ids]
+      properties:
+        id:
+          $ref: "#/components/schemas/MandateId"
+        status:
+          type: string
+          enum: [pending, vetoed, completed]
+        initiated_at:
+          type: string
+        completes_at:
+          type: string
+        notified_at:
+          type: [string, "null"]
+        vetoed_at:
+          type: [string, "null"]
+        vetoed_by:
+          oneOf:
+            - $ref: "#/components/schemas/MemberId"
+            - type: "null"
+        completed_at:
+          type: [string, "null"]
+        target_member_ids:
+          type: array
+          items:
+            $ref: "#/components/schemas/MemberId"
+    MandateStatus:
+      type: object
+      required: [has_owner, two_owner_ratchet, active_owner_count, frozen, break_glass, me]
+      properties:
+        has_owner:
+          type: boolean
+        two_owner_ratchet:
+          type: boolean
+        active_owner_count:
+          type: integer
+          minimum: 0
+        frozen:
+          type: boolean
+        break_glass:
+          oneOf:
+            - $ref: "#/components/schemas/BreakGlassView"
+            - type: "null"
+        me:
+          type: object
+          required:
+            - member_id
+            - owner
+            - passkeys
+            - keys
+            - pending_owner
+            - admin_signer
+            - auditor
+            - break_glass_target
+            - can_enrol
+            - can_sign
+            - can_veto_break_glass
+          properties:
+            member_id:
+              $ref: "#/components/schemas/MemberId"
+            owner:
+              type: boolean
+            passkeys:
+              type: integer
+              minimum: 0
+            keys:
+              type: array
+              items:
+                type: object
+                required: [credential_id, created_at]
+                properties:
+                  credential_id:
+                    type: string
+                  created_at:
+                    type: string
+            pending_owner:
+              type: boolean
+            admin_signer:
+              type: boolean
+            auditor:
+              type: boolean
+            break_glass_target:
+              type: boolean
+            can_enrol:
+              type: boolean
+            can_sign:
+              type: boolean
+            can_veto_break_glass:
+              type: boolean
+    PasskeyRegistrationOptions:
+      type: object
+      additionalProperties: true
+      description: WebAuthn `PublicKeyCredentialCreationOptionsJSON` challenge (ES256, userVerification required, attestation none).
+    PasskeyRegistrationBody:
+      type: object
+      required: [id, rawId, type, response, clientExtensionResults]
+      properties:
+        id:
+          $ref: "#/components/schemas/Base64Url"
+        rawId:
+          $ref: "#/components/schemas/Base64Url"
+        type:
+          const: public-key
+        response:
+          type: object
+          required: [clientDataJSON, attestationObject]
+          properties:
+            clientDataJSON:
+              $ref: "#/components/schemas/Base64Url"
+            attestationObject:
+              $ref: "#/components/schemas/Base64Url"
+            transports:
+              type: array
+              maxItems: 8
+              items:
+                type: string
+                maxLength: 32
+        clientExtensionResults:
+          type: object
+          additionalProperties: true
+        authenticatorAttachment:
+          type: string
+          enum: [platform, cross-platform]
+    PasskeyEnrolled:
+      type: object
+      required: [credential_id, owner]
+      properties:
+        credential_id:
+          type: string
+        owner:
+          type: boolean
+    PasskeyRemoveBody:
+      type: object
+      required: [credential_id]
+      properties:
+        credential_id:
+          type: string
+          minLength: 1
+          maxLength: 1024
+    PasskeyRemoved:
+      type: object
+      required: [removed]
+      properties:
+        removed:
+          const: true
+    SignerGrantRequest:
+      type: object
+      required: [request_id, iat, exp, scope, principal, grantee, ceiling]
+      properties:
+        request_id:
+          $ref: "#/components/schemas/MandateId"
+        iat:
+          type: integer
+          minimum: 0
+        exp:
+          type: integer
+          minimum: 1
+        scope:
+          $ref: "#/components/schemas/MandateScope"
+        principal:
+          $ref: "#/components/schemas/MandateMemberPrincipal"
+        grantee:
+          $ref: "#/components/schemas/MemberId"
+        ceiling:
+          oneOf:
+            - $ref: "#/components/schemas/MandateScopes"
+            - type: "null"
+    SignerGrantBody:
+      type: object
+      required: [request, assertion]
+      properties:
+        request:
+          $ref: "#/components/schemas/SignerGrantRequest"
+        assertion:
+          $ref: "#/components/schemas/WebAuthnAssertion"
+    SignerGrantView:
+      type: object
+      required: [id, kind, grantor_member_id, grantee_member_id, ceiling, exp, status, active, created_at, revoked_at, revoked_by]
+      properties:
+        id:
+          $ref: "#/components/schemas/MandateId"
+        kind:
+          type: string
+          enum: [owner, admin, auditor]
+        grantor_member_id:
+          $ref: "#/components/schemas/MemberId"
+        grantee_member_id:
+          $ref: "#/components/schemas/MemberId"
+        ceiling:
+          oneOf:
+            - $ref: "#/components/schemas/MandateScopes"
+            - type: "null"
+        exp:
+          type: integer
+        status:
+          type: string
+          enum: [active, revoked]
+        active:
+          type: boolean
+        created_at:
+          type: string
+        revoked_at:
+          type: [string, "null"]
+        revoked_by:
+          type: [string, "null"]
+    SignerGrantList:
+      type: object
+      required: [grants]
+      properties:
+        grants:
+          type: array
+          items:
+            $ref: "#/components/schemas/SignerGrantView"
+    SignerRevoked:
+      type: object
+      required: [id, status, ended]
+      properties:
+        id:
+          $ref: "#/components/schemas/MandateId"
+        status:
+          const: revoked
+        ended:
+          type: integer
+          minimum: 0
+    MandatePolicyTerms:
+      type: object
+      properties:
+        exp_seconds:
+          type: integer
+          minimum: 60
+          maximum: 2592000
+        max_depth:
+          type: integer
+          minimum: 0
+          maximum: 16
+        max_uses:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+    MandateOrgPolicy:
+      type: object
+      required: [ceilings, defaults, browser_mode, browser_deny]
+      properties:
+        ceilings:
+          $ref: "#/components/schemas/MandatePolicyTerms"
+        defaults:
+          $ref: "#/components/schemas/MandatePolicyTerms"
+        browser_mode:
+          type: string
+          enum: [off, audit, enforce]
+        browser_deny:
+          type: array
+          maxItems: 256
+          items:
+            type: string
+            maxLength: 253
+    MandatePolicyVersion:
+      type: object
+      required: [version, saved_at, saved_by, widened, reasons, use_id]
+      properties:
+        version:
+          type: integer
+          minimum: 0
+        saved_at:
+          type: string
+        saved_by:
+          type: string
+        widened:
+          type: boolean
+        reasons:
+          type: array
+          items:
+            type: string
+        use_id:
+          oneOf:
+            - $ref: "#/components/schemas/MandateId"
+            - type: "null"
+    MandatePolicyView:
+      type: object
+      required: [version, saved_at, policy, history]
+      properties:
+        version:
+          type: integer
+          minimum: 0
+        saved_at:
+          type: [string, "null"]
+        policy:
+          $ref: "#/components/schemas/MandateOrgPolicy"
+        history:
+          type: array
+          items:
+            $ref: "#/components/schemas/MandatePolicyVersion"
+    MandatePolicyPutBody:
+      type: object
+      required: [policy]
+      properties:
+        policy:
+          $ref: "#/components/schemas/MandateOrgPolicy"
+        expected_version:
+          type: integer
+          minimum: 0
+        handle:
+          $ref: "#/components/schemas/MandateHandle"
+        session:
+          $ref: "#/components/schemas/MandateSessionId"
+    MandatePolicySaved:
+      type: object
+      required: [version, widened, reasons, use_id]
+      properties:
+        version:
+          type: integer
+          minimum: 0
+        widened:
+          type: boolean
+        reasons:
+          type: array
+          items:
+            type: string
+        use_id:
+          oneOf:
+            - $ref: "#/components/schemas/MandateId"
+            - type: "null"
+    RatchetEnabled:
+      type: object
+      required: [two_owner_ratchet, use_id]
+      properties:
+        two_owner_ratchet:
+          const: true
+        use_id:
+          $ref: "#/components/schemas/MandateId"
+    BreakGlassVetoed:
+      type: object
+      required: [id, status, vetoed_at]
+      properties:
+        id:
+          $ref: "#/components/schemas/MandateId"
+        status:
+          const: vetoed
+        vetoed_at:
+          type: string

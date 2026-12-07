@@ -8,13 +8,16 @@
     "packages/*"
   ],
   "scripts": {
-    "build": "bunx tsc -p packages/core/tsconfig.json && bunx tsc -p packages/mcp/tsconfig.json && bunx tsc -p packages/executor/tsconfig.json",
-    "typecheck": "bunx tsc --noEmit -p packages/core/tsconfig.core.json && bunx tsc --noEmit -p packages/core/tsconfig.json && bunx tsc --noEmit -p packages/mcp/tsconfig.core.json && bunx tsc --noEmit -p packages/mcp/tsconfig.json && bunx tsc --noEmit -p packages/executor/tsconfig.core.json && bunx tsc --noEmit -p packages/executor/tsconfig.json && bunx tsc --noEmit -p examples/executor-app/tsconfig.json && bunx tsc --noEmit -p tsconfig.json",
+    "build:playground": "bun scripts/build-playground.ts",
+    "build": "bunx tsc -p packages/core/tsconfig.json && bunx tsc -p packages/mcp/tsconfig.json && bunx tsc -p packages/executor/tsconfig.json && bun run build:playground",
+    "typecheck": "bunx tsc --noEmit -p packages/core/tsconfig.core.json && bunx tsc --noEmit -p packages/core/tsconfig.json && bunx tsc --noEmit -p packages/mcp/tsconfig.core.json && bunx tsc --noEmit -p packages/mcp/tsconfig.json && bunx tsc --noEmit -p packages/executor/tsconfig.core.json && bunx tsc --noEmit -p packages/executor/tsconfig.json && bunx tsc --noEmit -p examples/executor-app/tsconfig.json && bunx tsc --noEmit -p playground/tsconfig.json && bunx tsc --noEmit -p tsconfig.json",
     "lint:ast-grep": "ast-grep scan && ast-grep test --skip-snapshot-tests",
     "lint:hygiene": "bun scripts/check-hygiene.ts",
     "lint:scrub": "bun scripts/scrub-check.ts --history",
+    "playground:dev": "bun playground/serve.ts",
     "test:bun": "bun test ./tests/*.test.ts ./tests/runtimes/bun-vectors.test.ts",
     "test:executor-e2e": "bun test ./tests/e2e/executor-live.test.ts",
+    "test:playground-e2e": "bun test ./tests/e2e/playground-webauthn.test.ts",
     "test:node": "node --test tests/runtimes/node-vectors.test.mjs",
     "test:workerd": "bun scripts/test-workerd.ts",
     "test": "bun run build && bun run test:bun && bun run test:node && bun run test:workerd",
