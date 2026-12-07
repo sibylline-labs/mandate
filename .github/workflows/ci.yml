@@ -177,3 +177,4 @@ jobs:
         working-directory: packages/executor
         run: npm publish --dry-run --ignore-scripts --tag ci-dry-run
       - run: bun test tests/package.test.ts
+      - run: bun run test:clean-room

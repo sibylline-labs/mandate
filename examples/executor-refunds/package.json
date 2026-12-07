@@ -1,0 +1,12 @@
+{
+  "name": "mandate-example-executor-refunds",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node index.mjs"
+  },
+  "dependencies": {
+    "@sibylline-labs/mandate": "^0.1.0",
+    "@sibylline-labs/mandate-executor": "^0.1.0"
+  }
+}

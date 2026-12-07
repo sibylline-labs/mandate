@@ -64,6 +64,9 @@ examples/executor-app/              # Deployable Mandate Executor app (SQLite + 
 ├── demo-tools.ts                   # review-refunds & github-merge demo operations
 ├── index.ts                        # defineApp entry with withMandateApprovals
 └── ui/                             # React 19 + Tailwind v4 SPA (passkey WYSIWYS sign/attenuate/inspect)
+examples/executor-refunds/          # Standalone < 5-min zero-account Executor refunds quickstart (Node ESM)
+examples/mcp-gateway/               # Standalone < 5-min zero-account local HTTP MCP gateway quickstart (Node ESM)
+examples/git-commit-guard/          # Standalone < 5-min zero-account git pre-push hook & mandate exec quickstart
 playground/                         # Zero-backend interactive Touch ID Passkey Playground
 ├── index.html                      # Static SPA entry (no backend, no external CDNs)
 ├── style.css                       # Self-contained dark cryptographic studio stylesheet
@@ -90,7 +93,7 @@ scripts/
 ├── scrub-check.ts                  # public-repo tree & git-history scrub gate
 ├── generate-vectors.ts             # deterministic golden vector generator
 └── test-workerd.ts                 # bundles core + executor/core + mcp into workerd (zero nodejs_compat)
-tests/                              # Bun unit/integration/CLI/OpenAPI/package tests, Node/Bun runners, e2e/{executor-live,playground-webauthn}.test.ts
-docs/                               # ARCHITECTURE.md, ERRORS.md, dev/LAYOUT.md, openapi/mandate-v1.yaml
+tests/                              # Bun unit/integration/CLI/OpenAPI/package tests, Node/Bun runners, e2e/{clean-room-examples,executor-live,playground-webauthn}.test.ts
+docs/                               # ARCHITECTURE.md, ERRORS.md, UPSTREAM-EXECUTOR-RFC.md, dev/LAYOUT.md, openapi/mandate-v1.yaml
 .github/workflows/                  # ci.yml (cross-runtime PR gates) & release.yml (OIDC npm publish)
 ```

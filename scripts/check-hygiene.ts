@@ -12,7 +12,16 @@ import { join, relative } from "node:path";
 
 const MAX_LOC = 300;
 const ZERO_DEP_PACKAGES = ["packages/core", "packages/executor", "packages/mcp"];
-const LOC_ROOTS = ["packages/core/src", "packages/executor/src", "packages/mcp/src", "examples/executor-app", "playground/src"];
+const LOC_ROOTS = [
+  "packages/core/src",
+  "packages/executor/src",
+  "packages/mcp/src",
+  "examples/executor-app",
+  "examples/executor-refunds",
+  "examples/mcp-gateway",
+  "examples/git-commit-guard",
+  "playground/src",
+];
 const CORE_SRC_ROOT = "packages/core/src";
 const ALLOWED_CORE_TOP_ENTRIES = new Set(["index.ts", "core", "testing", "cli"]);
 const REQUIRED_DOCS = [
@@ -29,10 +38,14 @@ const REQUIRED_DOCS = [
   "packages/mcp/README.md",
   "packages/mcp/LICENSE",
   "examples/executor-app/README.md",
+  "examples/executor-refunds/README.md",
+  "examples/mcp-gateway/README.md",
+  "examples/git-commit-guard/README.md",
   "playground/README.md",
   "docs/README.md",
   "docs/ARCHITECTURE.md",
   "docs/ERRORS.md",
+  "docs/UPSTREAM-EXECUTOR-RFC.md",
   "docs/dev/LAYOUT.md",
   "docs/openapi/mandate-v1.yaml",
 ];
@@ -50,7 +63,7 @@ function walkSourceFiles(dir: string): string[] {
     const full = join(dir, entry);
     const st = statSync(full);
     if (st.isDirectory()) out.push(...walkSourceFiles(full));
-    else if (entry.endsWith(".ts") || entry.endsWith(".tsx")) out.push(full);
+    else if (entry.endsWith(".ts") || entry.endsWith(".tsx") || entry.endsWith(".mjs")) out.push(full);
   }
   return out;
 }

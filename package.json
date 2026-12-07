@@ -16,6 +16,7 @@
     "lint:scrub": "bun scripts/scrub-check.ts --history",
     "playground:dev": "bun playground/serve.ts",
     "test:bun": "bun test ./tests/*.test.ts ./tests/runtimes/bun-vectors.test.ts",
+    "test:clean-room": "bun test ./tests/e2e/clean-room-examples.test.ts",
     "test:executor-e2e": "bun test ./tests/e2e/executor-live.test.ts",
     "test:playground-e2e": "bun test ./tests/e2e/playground-webauthn.test.ts",
     "test:node": "node --test tests/runtimes/node-vectors.test.mjs",
