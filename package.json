@@ -1,0 +1,29 @@
+{
+  "name": "@sibylline-labs/mandate-workspace",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "packageManager": "bun@1.4.4",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "bunx tsc -p packages/core/tsconfig.json",
+    "typecheck": "bunx tsc --noEmit -p packages/core/tsconfig.core.json && bunx tsc --noEmit -p packages/core/tsconfig.json && bunx tsc --noEmit -p tsconfig.json",
+    "lint:ast-grep": "ast-grep scan && ast-grep test --skip-snapshot-tests",
+    "lint:hygiene": "bun scripts/check-hygiene.ts",
+    "lint:scrub": "bun scripts/scrub-check.ts --history",
+    "test:bun": "bun test ./tests",
+    "test:node": "node --test tests/runtimes/node-vectors.test.mjs",
+    "test:workerd": "bun scripts/test-workerd.ts",
+    "test": "bun run build && bun run test:bun && bun run test:node && bun run test:workerd",
+    "vectors:generate": "bun run build && bun scripts/generate-vectors.ts",
+    "ci": "bun run build && bun run typecheck && bun run lint:ast-grep && bun run lint:hygiene && bun run lint:scrub && bun run test:bun && bun run test:node && bun run test:workerd"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "bun-types": "1.4.4",
+    "typescript": "6.0.3",
+    "workerd": "1.20261123.1"
+  }
+}

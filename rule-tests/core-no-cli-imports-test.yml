@@ -1,0 +1,13 @@
+id: core-no-cli-imports
+valid:
+  - import { sha256 } from "../crypto/hash.js";
+  - import { createMemoryAuthority } from "../testing/index.js";
+  - import { createAuthorityClient } from "./online/client.js";
+  - const help = "use ./cli/bin.js from command line";
+invalid:
+  - import { runCli } from "../cli/main.js";
+  - import { parseArgs } from "../../cli/args.js";
+  - export * from "../cli/index.js";
+  - export { runCli } from "./cli/main.js";
+  - const cli = await import("../cli/main.js");
+  - const cli = require("../cli/args.js");

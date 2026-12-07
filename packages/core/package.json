@@ -1,0 +1,63 @@
+{
+  "name": "@sibylline-labs/mandate",
+  "version": "0.1.0",
+  "description": "Passkey-signed, monotonically attenuating cryptographic authority for AI agents (Spec v1, zero-dependency WebCrypto core and CLI)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sibylline-labs/mandate.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://github.com/sibylline-labs/mandate#readme",
+  "bugs": {
+    "url": "https://github.com/sibylline-labs/mandate/issues"
+  },
+  "keywords": [
+    "mandate",
+    "webauthn",
+    "passkey",
+    "jws",
+    "es256",
+    "webcrypto",
+    "ai-agents",
+    "authorization",
+    "capability",
+    "attenuation",
+    "mcp"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "sideEffects": false,
+  "bin": {
+    "mandate": "dist/cli/bin.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./testing": {
+      "types": "./dist/testing/index.d.ts",
+      "import": "./dist/testing/index.js"
+    },
+    "./cli": {
+      "types": "./dist/cli/main.d.ts",
+      "import": "./dist/cli/main.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.core.json && tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {}
+}

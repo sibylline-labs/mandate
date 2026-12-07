@@ -1,0 +1,223 @@
+{
+  "version": "mandate-vectors/stamp-v1",
+  "cases": [
+    {
+      "id": "valid_stamp",
+      "stamp": {
+        "id": "01K742SG004RCKMCBE5MY8KYNP",
+        "use_id": "01K742SG007846QQDHT3C5VR0H",
+        "root_id": "01K742SG004RCKMCBE5MY8KYNP",
+        "scope": "mandate:work:admin?work_ref=github:acme/repo",
+        "chain_digest": "Pb7wl5YDI55jo3Q2bbZ8HpcXKzsrvlYj3LShFuroosY",
+        "attestation": "eyJhbGciOiJFUzI1NiIsImtpZCI6Im1hbmRhdGUtbWVtb3J5LTEiLCJ0eXAiOiJtYW5kYXRlLXVzZStqd3MifQ.eyJjaGFpbl9kaWdlc3QiOiJQYjd3bDVZREk1NWpvM1EyYmJaOEhwY1hLenNydmxZajNMU2hGdXJvb3NZIiwiaWF0IjoxNzYwMDAwMDAwLCJpc3MiOiJodHRwczovL2F1dGhvcml0eS5tYW5kYXRlLnRlc3QiLCJtYW5kYXRlX2lkIjoiMDFLNzQyU0cwMDRSQ0tNQ0JFNU1ZOEtZTlAiLCJvcmdfaWQiOiJvcmdfMDFKMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJyb290X2lkIjoiMDFLNzQyU0cwMDRSQ0tNQ0JFNU1ZOEtZTlAiLCJzY29wZSI6Im1hbmRhdGU6d29yazphZG1pbj93b3JrX3JlZj1naXRodWI6YWNtZS9yZXBvIiwidXNlX2lkIjoiMDFLNzQyU0cwMDc4NDZRUURIVDNDNVZSMEgifQ.0xB7dhmpG_7Wt-k9JypMyEvo-XZBnB_-H4Mao5crkO-eD6D2TzztRb3vneVYGpRXsAB8BE0ZjcCDg77lqfM-3A"
+      },
+      "jwks": {
+        "keys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "ZcBg2kQoyGAoE20dtr3tcu3xbYc-H-gMED2daPefV18",
+            "y": "H-HeVlCHvgi5XY8kym6OYl46PS-tbYeMbnXQMBg3hmU",
+            "kid": "mandate-memory-1",
+            "alg": "ES256",
+            "use": "sig"
+          }
+        ]
+      },
+      "options": {
+        "expectedOrgId": "org_01J00000000000000000000000",
+        "expectedIssuer": "https://authority.mandate.test",
+        "requireOrgId": true,
+        "requireIssuer": true
+      },
+      "expect": {
+        "verified": true
+      }
+    },
+    {
+      "id": "jwks_unavailable",
+      "stamp": {
+        "id": "01K742SG004RCKMCBE5MY8KYNP",
+        "use_id": "01K742SG007846QQDHT3C5VR0H",
+        "root_id": "01K742SG004RCKMCBE5MY8KYNP",
+        "scope": "mandate:work:admin?work_ref=github:acme/repo",
+        "chain_digest": "Pb7wl5YDI55jo3Q2bbZ8HpcXKzsrvlYj3LShFuroosY",
+        "attestation": "eyJhbGciOiJFUzI1NiIsImtpZCI6Im1hbmRhdGUtbWVtb3J5LTEiLCJ0eXAiOiJtYW5kYXRlLXVzZStqd3MifQ.eyJjaGFpbl9kaWdlc3QiOiJQYjd3bDVZREk1NWpvM1EyYmJaOEhwY1hLenNydmxZajNMU2hGdXJvb3NZIiwiaWF0IjoxNzYwMDAwMDAwLCJpc3MiOiJodHRwczovL2F1dGhvcml0eS5tYW5kYXRlLnRlc3QiLCJtYW5kYXRlX2lkIjoiMDFLNzQyU0cwMDRSQ0tNQ0JFNU1ZOEtZTlAiLCJvcmdfaWQiOiJvcmdfMDFKMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJyb290X2lkIjoiMDFLNzQyU0cwMDRSQ0tNQ0JFNU1ZOEtZTlAiLCJzY29wZSI6Im1hbmRhdGU6d29yazphZG1pbj93b3JrX3JlZj1naXRodWI6YWNtZS9yZXBvIiwidXNlX2lkIjoiMDFLNzQyU0cwMDc4NDZRUURIVDNDNVZSMEgifQ.0xB7dhmpG_7Wt-k9JypMyEvo-XZBnB_-H4Mao5crkO-eD6D2TzztRb3vneVYGpRXsAB8BE0ZjcCDg77lqfM-3A"
+      },
+      "jwks": null,
+      "options": {},
+      "expect": {
+        "verified": false,
+        "reason": "jwks_unavailable"
+      }
+    },
+    {
+      "id": "unknown_key",
+      "stamp": {
+        "id": "01K742SG004RCKMCBE5MY8KYNP",
+        "use_id": "01K742SG007846QQDHT3C5VR0H",
+        "root_id": "01K742SG004RCKMCBE5MY8KYNP",
+        "scope": "mandate:work:admin?work_ref=github:acme/repo",
+        "chain_digest": "Pb7wl5YDI55jo3Q2bbZ8HpcXKzsrvlYj3LShFuroosY",
+        "attestation": "eyJhbGciOiJFUzI1NiIsImtpZCI6Im1hbmRhdGUtbWVtb3J5LTEiLCJ0eXAiOiJtYW5kYXRlLXVzZStqd3MifQ.eyJjaGFpbl9kaWdlc3QiOiJQYjd3bDVZREk1NWpvM1EyYmJaOEhwY1hLenNydmxZajNMU2hGdXJvb3NZIiwiaWF0IjoxNzYwMDAwMDAwLCJpc3MiOiJodHRwczovL2F1dGhvcml0eS5tYW5kYXRlLnRlc3QiLCJtYW5kYXRlX2lkIjoiMDFLNzQyU0cwMDRSQ0tNQ0JFNU1ZOEtZTlAiLCJvcmdfaWQiOiJvcmdfMDFKMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJyb290X2lkIjoiMDFLNzQyU0cwMDRSQ0tNQ0JFNU1ZOEtZTlAiLCJzY29wZSI6Im1hbmRhdGU6d29yazphZG1pbj93b3JrX3JlZj1naXRodWI6YWNtZS9yZXBvIiwidXNlX2lkIjoiMDFLNzQyU0cwMDc4NDZRUURIVDNDNVZSMEgifQ.0xB7dhmpG_7Wt-k9JypMyEvo-XZBnB_-H4Mao5crkO-eD6D2TzztRb3vneVYGpRXsAB8BE0ZjcCDg77lqfM-3A"
+      },
+      "jwks": {
+        "keys": []
+      },
+      "options": {},
+      "expect": {
+        "verified": false,
+        "reason": "unknown_key"
+      }
+    },
+    {
+      "id": "malformed_jws",
+      "stamp": {
+        "id": "01K742SG004RCKMCBE5MY8KYNP",
+        "use_id": "01K742SG007846QQDHT3C5VR0H",
+        "root_id": "01K742SG004RCKMCBE5MY8KYNP",
+        "scope": "mandate:work:admin?work_ref=github:acme/repo",
+        "chain_digest": "Pb7wl5YDI55jo3Q2bbZ8HpcXKzsrvlYj3LShFuroosY",
+        "attestation": "not-a-jws"
+      },
+      "jwks": {
+        "keys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "ZcBg2kQoyGAoE20dtr3tcu3xbYc-H-gMED2daPefV18",
+            "y": "H-HeVlCHvgi5XY8kym6OYl46PS-tbYeMbnXQMBg3hmU",
+            "kid": "mandate-memory-1",
+            "alg": "ES256",
+            "use": "sig"
+          }
+        ]
+      },
+      "options": {},
+      "expect": {
+        "verified": false,
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "bad_signature",
+      "stamp": {
+        "id": "01K742SG004RCKMCBE5MY8KYNP",
+        "use_id": "01K742SG007846QQDHT3C5VR0H",
+        "root_id": "01K742SG004RCKMCBE5MY8KYNP",
+        "scope": "mandate:work:admin?work_ref=github:acme/repo",
+        "chain_digest": "Pb7wl5YDI55jo3Q2bbZ8HpcXKzsrvlYj3LShFuroosY",
+        "attestation": "eyJhbGciOiJFUzI1NiIsImtpZCI6Im1hbmRhdGUtbWVtb3J5LTEiLCJ0eXAiOiJtYW5kYXRlLXVzZStqd3MifQ.eyJjaGFpbl9kaWdlc3QiOiJQYjd3bDVZREk1NWpvM1EyYmJaOEhwY1hLenNydmxZajNMU2hGdXJvb3NZIiwiaWF0IjoxNzYwMDAwMDAwLCJpc3MiOiJodHRwczovL2F1dGhvcml0eS5tYW5kYXRlLnRlc3QiLCJtYW5kYXRlX2lkIjoiMDFLNzQyU0cwMDRSQ0tNQ0JFNU1ZOEtZTlAiLCJvcmdfaWQiOiJvcmdfMDFKMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJyb290X2lkIjoiMDFLNzQyU0cwMDRSQ0tNQ0JFNU1ZOEtZTlAiLCJzY29wZSI6Im1hbmRhdGU6d29yazphZG1pbj93b3JrX3JlZj1naXRodWI6YWNtZS9yZXBvIiwidXNlX2lkIjoiMDFLNzQyU0cwMDc4NDZRUURIVDNDNVZSMEgifQ.0xB7dhmpG_7Wt-k9JypMyEvo-XZBnB_-H4Mao5crkO-eD6D2TzztRb3vneVYGpRXsAB8BE0ZjcCDg77lqfM-AA"
+      },
+      "jwks": {
+        "keys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "ZcBg2kQoyGAoE20dtr3tcu3xbYc-H-gMED2daPefV18",
+            "y": "H-HeVlCHvgi5XY8kym6OYl46PS-tbYeMbnXQMBg3hmU",
+            "kid": "mandate-memory-1",
+            "alg": "ES256",
+            "use": "sig"
+          }
+        ]
+      },
+      "options": {},
+      "expect": {
+        "verified": false,
+        "reason": "bad_signature"
+      }
+    },
+    {
+      "id": "scope_mismatch",
+      "stamp": {
+        "id": "01K742SG004RCKMCBE5MY8KYNP",
+        "use_id": "01K742SG007846QQDHT3C5VR0H",
+        "root_id": "01K742SG004RCKMCBE5MY8KYNP",
+        "scope": "mandate:work:admin?work_ref=github:acme/other",
+        "chain_digest": "Pb7wl5YDI55jo3Q2bbZ8HpcXKzsrvlYj3LShFuroosY",
+        "attestation": "eyJhbGciOiJFUzI1NiIsImtpZCI6Im1hbmRhdGUtbWVtb3J5LTEiLCJ0eXAiOiJtYW5kYXRlLXVzZStqd3MifQ.eyJjaGFpbl9kaWdlc3QiOiJQYjd3bDVZREk1NWpvM1EyYmJaOEhwY1hLenNydmxZajNMU2hGdXJvb3NZIiwiaWF0IjoxNzYwMDAwMDAwLCJpc3MiOiJodHRwczovL2F1dGhvcml0eS5tYW5kYXRlLnRlc3QiLCJtYW5kYXRlX2lkIjoiMDFLNzQyU0cwMDRSQ0tNQ0JFNU1ZOEtZTlAiLCJvcmdfaWQiOiJvcmdfMDFKMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJyb290X2lkIjoiMDFLNzQyU0cwMDRSQ0tNQ0JFNU1ZOEtZTlAiLCJzY29wZSI6Im1hbmRhdGU6d29yazphZG1pbj93b3JrX3JlZj1naXRodWI6YWNtZS9yZXBvIiwidXNlX2lkIjoiMDFLNzQyU0cwMDc4NDZRUURIVDNDNVZSMEgifQ.0xB7dhmpG_7Wt-k9JypMyEvo-XZBnB_-H4Mao5crkO-eD6D2TzztRb3vneVYGpRXsAB8BE0ZjcCDg77lqfM-3A"
+      },
+      "jwks": {
+        "keys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "ZcBg2kQoyGAoE20dtr3tcu3xbYc-H-gMED2daPefV18",
+            "y": "H-HeVlCHvgi5XY8kym6OYl46PS-tbYeMbnXQMBg3hmU",
+            "kid": "mandate-memory-1",
+            "alg": "ES256",
+            "use": "sig"
+          }
+        ]
+      },
+      "options": {},
+      "expect": {
+        "verified": false,
+        "reason": "stamp_mismatch"
+      }
+    },
+    {
+      "id": "org_id_mismatch",
+      "stamp": {
+        "id": "01K742SG004RCKMCBE5MY8KYNP",
+        "use_id": "01K742SG007846QQDHT3C5VR0H",
+        "root_id": "01K742SG004RCKMCBE5MY8KYNP",
+        "scope": "mandate:work:admin?work_ref=github:acme/repo",
+        "chain_digest": "Pb7wl5YDI55jo3Q2bbZ8HpcXKzsrvlYj3LShFuroosY",
+        "attestation": "eyJhbGciOiJFUzI1NiIsImtpZCI6Im1hbmRhdGUtbWVtb3J5LTEiLCJ0eXAiOiJtYW5kYXRlLXVzZStqd3MifQ.eyJjaGFpbl9kaWdlc3QiOiJQYjd3bDVZREk1NWpvM1EyYmJaOEhwY1hLenNydmxZajNMU2hGdXJvb3NZIiwiaWF0IjoxNzYwMDAwMDAwLCJpc3MiOiJodHRwczovL2F1dGhvcml0eS5tYW5kYXRlLnRlc3QiLCJtYW5kYXRlX2lkIjoiMDFLNzQyU0cwMDRSQ0tNQ0JFNU1ZOEtZTlAiLCJvcmdfaWQiOiJvcmdfMDFKMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJyb290X2lkIjoiMDFLNzQyU0cwMDRSQ0tNQ0JFNU1ZOEtZTlAiLCJzY29wZSI6Im1hbmRhdGU6d29yazphZG1pbj93b3JrX3JlZj1naXRodWI6YWNtZS9yZXBvIiwidXNlX2lkIjoiMDFLNzQyU0cwMDc4NDZRUURIVDNDNVZSMEgifQ.0xB7dhmpG_7Wt-k9JypMyEvo-XZBnB_-H4Mao5crkO-eD6D2TzztRb3vneVYGpRXsAB8BE0ZjcCDg77lqfM-3A"
+      },
+      "jwks": {
+        "keys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "ZcBg2kQoyGAoE20dtr3tcu3xbYc-H-gMED2daPefV18",
+            "y": "H-HeVlCHvgi5XY8kym6OYl46PS-tbYeMbnXQMBg3hmU",
+            "kid": "mandate-memory-1",
+            "alg": "ES256",
+            "use": "sig"
+          }
+        ]
+      },
+      "options": {
+        "expectedOrgId": "org_01J99999999999999999999999"
+      },
+      "expect": {
+        "verified": false,
+        "reason": "stamp_mismatch"
+      }
+    },
+    {
+      "id": "issuer_mismatch",
+      "stamp": {
+        "id": "01K742SG004RCKMCBE5MY8KYNP",
+        "use_id": "01K742SG007846QQDHT3C5VR0H",
+        "root_id": "01K742SG004RCKMCBE5MY8KYNP",
+        "scope": "mandate:work:admin?work_ref=github:acme/repo",
+        "chain_digest": "Pb7wl5YDI55jo3Q2bbZ8HpcXKzsrvlYj3LShFuroosY",
+        "attestation": "eyJhbGciOiJFUzI1NiIsImtpZCI6Im1hbmRhdGUtbWVtb3J5LTEiLCJ0eXAiOiJtYW5kYXRlLXVzZStqd3MifQ.eyJjaGFpbl9kaWdlc3QiOiJQYjd3bDVZREk1NWpvM1EyYmJaOEhwY1hLenNydmxZajNMU2hGdXJvb3NZIiwiaWF0IjoxNzYwMDAwMDAwLCJpc3MiOiJodHRwczovL2F1dGhvcml0eS5tYW5kYXRlLnRlc3QiLCJtYW5kYXRlX2lkIjoiMDFLNzQyU0cwMDRSQ0tNQ0JFNU1ZOEtZTlAiLCJvcmdfaWQiOiJvcmdfMDFKMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJyb290X2lkIjoiMDFLNzQyU0cwMDRSQ0tNQ0JFNU1ZOEtZTlAiLCJzY29wZSI6Im1hbmRhdGU6d29yazphZG1pbj93b3JrX3JlZj1naXRodWI6YWNtZS9yZXBvIiwidXNlX2lkIjoiMDFLNzQyU0cwMDc4NDZRUURIVDNDNVZSMEgifQ.0xB7dhmpG_7Wt-k9JypMyEvo-XZBnB_-H4Mao5crkO-eD6D2TzztRb3vneVYGpRXsAB8BE0ZjcCDg77lqfM-3A"
+      },
+      "jwks": {
+        "keys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "ZcBg2kQoyGAoE20dtr3tcu3xbYc-H-gMED2daPefV18",
+            "y": "H-HeVlCHvgi5XY8kym6OYl46PS-tbYeMbnXQMBg3hmU",
+            "kid": "mandate-memory-1",
+            "alg": "ES256",
+            "use": "sig"
+          }
+        ]
+      },
+      "options": {
+        "expectedIssuer": "https://other.mandate.test"
+      },
+      "expect": {
+        "verified": false,
+        "reason": "stamp_mismatch"
+      }
+    }
+  ]
+}
