@@ -92,6 +92,13 @@ jobs:
       - run: bun run test:node
       - run: bun run test:workerd
 
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mandate-core-dist
+          path: packages/core/dist
+          if-no-files-found: error
+          retention-days: 1
+
   npm:
     name: publish @sibylline-labs/mandate (OIDC)
     needs: [plan, verify]
@@ -107,17 +114,15 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          bun-version-file: .bun-version
+          name: mandate-core-dist
+          path: packages/core/dist
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "24"
           package-manager-cache: false
-
-      - run: bun install --frozen-lockfile
-      - run: bun run build
 
       - name: Verify npm supports trusted publishing
         run: |
