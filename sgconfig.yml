@@ -1,0 +1,6 @@
+# Code-quality and plane-boundary rules for @sibylline-labs/mandate.
+# Run `ast-grep scan` and `ast-grep test --skip-snapshot-tests` from the repo root.
+ruleDirs:
+  - rules
+testConfigs:
+  - testDir: rule-tests

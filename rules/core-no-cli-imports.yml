@@ -1,0 +1,38 @@
+# Core and testing modules must never depend on the CLI plane (`packages/core/src/cli/`).
+id: core-no-cli-imports
+language: typescript
+severity: error
+message: >-
+  Core and testing modules must never import from the CLI plane (src/cli/).
+note: docs/dev/LAYOUT.md
+files:
+  - packages/core/src/core/**/*.ts
+  - packages/core/src/testing/**/*.ts
+  - packages/core/src/index.ts
+utils:
+  specifier:
+    any:
+      - inside:
+          any:
+            - kind: import_statement
+            - kind: export_statement
+            - kind: import_require_clause
+          field: source
+      - inside:
+          kind: arguments
+          inside:
+            kind: call_expression
+            field: arguments
+            has:
+              field: function
+              any:
+                - kind: import
+                - kind: identifier
+                  regex: ^require$
+rule:
+  any:
+    - kind: string
+    - kind: template_string
+  all:
+    - matches: specifier
+    - regex: ^["'`](\./)?(\.\./)+cli(/[^"'`]*)?["'`]$|^["'`]\./cli(/[^"'`]*)?["'`]$

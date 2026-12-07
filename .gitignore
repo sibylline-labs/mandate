@@ -1,0 +1,9 @@
+node_modules/
+dist/
+packages/*/dist/
+.claude/
+data/scratch/
+data/workerd-test/
+*.tgz
+*.tsbuildinfo
+.DS_Store
