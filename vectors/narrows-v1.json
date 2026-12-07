@@ -1,0 +1,168 @@
+{
+  "version": "mandate-vectors/narrows-v1",
+  "registry": {
+    "pay:transfer": {
+      "params": {
+        "amount": {
+          "type": "int",
+          "required": true,
+          "min": 0,
+          "max": 1000000
+        },
+        "currency": {
+          "type": "enum",
+          "required": true,
+          "values": [
+            "USD",
+            "EUR"
+          ]
+        },
+        "window": {
+          "type": "timestamp",
+          "required": false
+        },
+        "rails": {
+          "type": "set",
+          "required": false,
+          "values": [
+            "ach",
+            "sepa",
+            "wire"
+          ]
+        },
+        "tier": {
+          "type": "level",
+          "required": false,
+          "values": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        "target": {
+          "type": "ref",
+          "required": false
+        }
+      },
+      "role_eligible": false,
+      "enforcement_locus": "server",
+      "move_grace": null,
+      "internal": false,
+      "defaults": {},
+      "template": "Transfer up to {amount} {currency}"
+    }
+  },
+  "cases": [
+    {
+      "id": "narrow_all_six_types",
+      "useCustomRegistry": true,
+      "parents": [
+        "mandate:pay:transfer?amount=500&currency=USD&rails=ach,wire&target=url:bank.example/v1&tier=medium&window=2026-01-01T00:00:00Z/2026-12-31T23:59:59Z"
+      ],
+      "child": "mandate:pay:transfer?amount=250&currency=USD&rails=ach&target=url:bank.example/v1/ach&tier=low&window=2026-06-01T00:00:00Z/2026-06-30T23:59:59Z",
+      "expect": true
+    },
+    {
+      "id": "widen_int",
+      "useCustomRegistry": true,
+      "parents": [
+        "mandate:pay:transfer?amount=500&currency=USD&rails=ach,wire&target=url:bank.example/v1&tier=medium&window=2026-01-01T00:00:00Z/2026-12-31T23:59:59Z"
+      ],
+      "child": "mandate:pay:transfer?amount=501&currency=USD&rails=ach&target=url:bank.example/v1/ach&tier=low&window=2026-06-01T00:00:00Z/2026-06-30T23:59:59Z",
+      "expect": false
+    },
+    {
+      "id": "widen_enum",
+      "useCustomRegistry": true,
+      "parents": [
+        "mandate:pay:transfer?amount=500&currency=USD&rails=ach,wire&target=url:bank.example/v1&tier=medium&window=2026-01-01T00:00:00Z/2026-12-31T23:59:59Z"
+      ],
+      "child": "mandate:pay:transfer?amount=250&currency=EUR&rails=ach&target=url:bank.example/v1/ach&tier=low&window=2026-06-01T00:00:00Z/2026-06-30T23:59:59Z",
+      "expect": false
+    },
+    {
+      "id": "widen_set",
+      "useCustomRegistry": true,
+      "parents": [
+        "mandate:pay:transfer?amount=500&currency=USD&rails=ach,wire&target=url:bank.example/v1&tier=medium&window=2026-01-01T00:00:00Z/2026-12-31T23:59:59Z"
+      ],
+      "child": "mandate:pay:transfer?amount=250&currency=USD&rails=ach,sepa&target=url:bank.example/v1/ach&tier=low&window=2026-06-01T00:00:00Z/2026-06-30T23:59:59Z",
+      "expect": false
+    },
+    {
+      "id": "widen_level",
+      "useCustomRegistry": true,
+      "parents": [
+        "mandate:pay:transfer?amount=500&currency=USD&rails=ach,wire&target=url:bank.example/v1&tier=medium&window=2026-01-01T00:00:00Z/2026-12-31T23:59:59Z"
+      ],
+      "child": "mandate:pay:transfer?amount=250&currency=USD&rails=ach&target=url:bank.example/v1/ach&tier=high&window=2026-06-01T00:00:00Z/2026-06-30T23:59:59Z",
+      "expect": false
+    },
+    {
+      "id": "widen_timestamp",
+      "useCustomRegistry": true,
+      "parents": [
+        "mandate:pay:transfer?amount=500&currency=USD&rails=ach,wire&target=url:bank.example/v1&tier=medium&window=2026-01-01T00:00:00Z/2026-12-31T23:59:59Z"
+      ],
+      "child": "mandate:pay:transfer?amount=250&currency=USD&rails=ach&target=url:bank.example/v1/ach&tier=low&window=2026-06-01T00:00:00Z/2027-01-01T00:00:00Z",
+      "expect": false
+    },
+    {
+      "id": "widen_ref_prefix",
+      "useCustomRegistry": true,
+      "parents": [
+        "mandate:pay:transfer?amount=500&currency=USD&rails=ach,wire&target=url:bank.example/v1&tier=medium&window=2026-01-01T00:00:00Z/2026-12-31T23:59:59Z"
+      ],
+      "child": "mandate:pay:transfer?amount=250&currency=USD&rails=ach&target=url:bank.example/v10/ach&tier=low&window=2026-06-01T00:00:00Z/2026-06-30T23:59:59Z",
+      "expect": false
+    },
+    {
+      "id": "no_cross_scope_merging",
+      "useCustomRegistry": true,
+      "parents": [
+        "mandate:pay:transfer?amount=500&currency=USD&tier=medium",
+        "mandate:pay:transfer?amount=200&currency=USD&tier=high"
+      ],
+      "child": "mandate:pay:transfer?amount=300&currency=USD&tier=high",
+      "expect": false
+    },
+    {
+      "id": "ordering_independent_covering_scope",
+      "useCustomRegistry": true,
+      "parents": [
+        "mandate:pay:transfer?amount=500&currency=USD&tier=medium",
+        "mandate:pay:transfer?amount=200&currency=USD&tier=high"
+      ],
+      "child": "mandate:pay:transfer?amount=150&currency=USD&tier=medium",
+      "expect": true,
+      "expectCovering": "mandate:pay:transfer?amount=200&currency=USD&tier=high"
+    },
+    {
+      "id": "dual_scheme_role_narrowing",
+      "useCustomRegistry": false,
+      "parents": [
+        "sr:us:mandate:role:tpm@2?work_ref=github:acme/repo"
+      ],
+      "child": "mandate:gate:skip?gate=plan-review&work_ref=github:acme/repo/pull/9",
+      "expect": true
+    },
+    {
+      "id": "reject_unsorted_params",
+      "useCustomRegistry": true,
+      "parents": [
+        "mandate:pay:transfer?amount=500&currency=USD&rails=ach,wire&target=url:bank.example/v1&tier=medium&window=2026-01-01T00:00:00Z/2026-12-31T23:59:59Z"
+      ],
+      "child": "mandate:pay:transfer?currency=USD&amount=100",
+      "expect": false
+    },
+    {
+      "id": "reject_wildcard",
+      "useCustomRegistry": false,
+      "parents": [
+        "mandate:gate:skip?gate=*&work_ref=github:acme/repo"
+      ],
+      "child": "mandate:gate:skip?gate=plan-review&work_ref=github:acme/repo",
+      "expect": false
+    }
+  ]
+}

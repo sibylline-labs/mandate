@@ -1,0 +1,205 @@
+{
+  "version": "mandate-vectors/legacy-attestation-v1",
+  "cases": [
+    {
+      "id": "valid_legacy_root_and_child",
+      "bundle": {
+        "version": "mandate-offline-proof@1",
+        "root": {
+          "payload": {
+            "type": "mandate.root.human_attestation@1",
+            "signer": "Jane Doe",
+            "context": "Open Standard Conformance",
+            "statement": "I reviewed and signed this test artifact.",
+            "signed_at": "2026-12-01T00:00:00.000Z"
+          },
+          "statement_sha256": "7c14cd7edefb402bb211b15d0a7ed78ff4d82ba4c4b3d0ec3f58979d21af9cf6",
+          "public_key_jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "pjUt9Q_jeeMfZmSU7qtzifKzYR8n72hRgwoCe-C5lpM",
+            "y": "ptm3UjvKkQVdCAD3n_pHTF0tJ2phDhSBUKDlK-pti7I"
+          },
+          "webauthn": {
+            "rpId": "localhost",
+            "credentialId": "cred-legacy-1",
+            "authenticatorData": "SZYN5YgOjGh0NBcPZHZgW4_krrmihjLHmVzzuoMdl2MFAAAAAQ",
+            "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiZkJUTmZ0NzdRQ3V5RWJGZENuN1hqX1RZSzZURXM5RHNQMWlYblNHdm5QWSIsIm9yaWdpbiI6Imh0dHA6Ly9sb2NhbGhvc3Q6ODc4NyJ9",
+            "signature": "MEYCIQDtHpINeV5tWdRsnrO4XcCJrXCqCQbefKvRCc-GWw6H6QIhANvhmTiOM2WyrqxxHe8g0VcLTK3XzKSkS7Iqa-uijSmZ"
+          }
+        },
+        "child_attestation": {
+          "jws": "eyJhbGciOiJFUzI1NiIsInR5cCI6Im1hbmRhdGUtY2hpbGQtYXR0ZXN0YXRpb24randzIn0.eyJhZ2VudF9pZCI6ImNvbmZvcm1hbmNlLWFnZW50IiwicGFyZW50X2RpZ2VzdCI6ImFiY2ZjMjM0NDBlMWM5NWEzNjUzZTgzMDljOGNmZTc2ZjIyNWE1ZmFkZGM1MWY4MGM1MjQzMjFkOGU2MjAzMTEiLCJzdGF0ZW1lbnRfc2hhMjU2IjoiN2MxNGNkN2VkZWZiNDAyYmIyMTFiMTVkMGE3ZWQ3OGZmNGQ4MmJhNGM0YjNkMGVjM2Y1ODk3OWQyMWFmOWNmNiIsInR5cGUiOiJtYW5kYXRlLmNoaWxkLmFjY3VyYWN5X2F0dGVzdGF0aW9uQDEifQ.mFuCer0RRFb_f207zzF84PMiuf4156-ZtLZdI1LmJBdp-F_tH8kt2ERU9VcGx6MetCm__y36UZ1Zl1N34Sa3iA",
+          "public_key_jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "0DA0fMpuLDkpqDXg5Fe0oVcxsnIxMI02Fjz4iXorAO8",
+            "y": "XVAmWJ0VfdtyZDyuBUcn_rz3oSut7DCHfWMcAJMCiv8"
+          }
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "tampered_statement",
+      "bundle": {
+        "version": "mandate-offline-proof@1",
+        "root": {
+          "payload": {
+            "type": "mandate.root.human_attestation@1",
+            "signer": "Jane Doe",
+            "context": "Open Standard Conformance",
+            "statement": "I reviewed and signed this test artifact. (mutated)",
+            "signed_at": "2026-12-01T00:00:00.000Z"
+          },
+          "statement_sha256": "7c14cd7edefb402bb211b15d0a7ed78ff4d82ba4c4b3d0ec3f58979d21af9cf6",
+          "public_key_jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "pjUt9Q_jeeMfZmSU7qtzifKzYR8n72hRgwoCe-C5lpM",
+            "y": "ptm3UjvKkQVdCAD3n_pHTF0tJ2phDhSBUKDlK-pti7I"
+          },
+          "webauthn": {
+            "rpId": "localhost",
+            "credentialId": "cred-legacy-1",
+            "authenticatorData": "SZYN5YgOjGh0NBcPZHZgW4_krrmihjLHmVzzuoMdl2MFAAAAAQ",
+            "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiZkJUTmZ0NzdRQ3V5RWJGZENuN1hqX1RZSzZURXM5RHNQMWlYblNHdm5QWSIsIm9yaWdpbiI6Imh0dHA6Ly9sb2NhbGhvc3Q6ODc4NyJ9",
+            "signature": "MEYCIQDtHpINeV5tWdRsnrO4XcCJrXCqCQbefKvRCc-GWw6H6QIhANvhmTiOM2WyrqxxHe8g0VcLTK3XzKSkS7Iqa-uijSmZ"
+          }
+        },
+        "child_attestation": {
+          "jws": "eyJhbGciOiJFUzI1NiIsInR5cCI6Im1hbmRhdGUtY2hpbGQtYXR0ZXN0YXRpb24randzIn0.eyJhZ2VudF9pZCI6ImNvbmZvcm1hbmNlLWFnZW50IiwicGFyZW50X2RpZ2VzdCI6ImFiY2ZjMjM0NDBlMWM5NWEzNjUzZTgzMDljOGNmZTc2ZjIyNWE1ZmFkZGM1MWY4MGM1MjQzMjFkOGU2MjAzMTEiLCJzdGF0ZW1lbnRfc2hhMjU2IjoiN2MxNGNkN2VkZWZiNDAyYmIyMTFiMTVkMGE3ZWQ3OGZmNGQ4MmJhNGM0YjNkMGVjM2Y1ODk3OWQyMWFmOWNmNiIsInR5cGUiOiJtYW5kYXRlLmNoaWxkLmFjY3VyYWN5X2F0dGVzdGF0aW9uQDEifQ.mFuCer0RRFb_f207zzF84PMiuf4156-ZtLZdI1LmJBdp-F_tH8kt2ERU9VcGx6MetCm__y36UZ1Zl1N34Sa3iA",
+          "public_key_jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "0DA0fMpuLDkpqDXg5Fe0oVcxsnIxMI02Fjz4iXorAO8",
+            "y": "XVAmWJ0VfdtyZDyuBUcn_rz3oSut7DCHfWMcAJMCiv8"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "code": "digest_mismatch"
+      }
+    },
+    {
+      "id": "missing_uv_flag",
+      "bundle": {
+        "version": "mandate-offline-proof@1",
+        "root": {
+          "payload": {
+            "type": "mandate.root.human_attestation@1",
+            "signer": "Jane Doe",
+            "context": "Open Standard Conformance",
+            "statement": "I reviewed and signed this test artifact.",
+            "signed_at": "2026-12-01T00:00:00.000Z"
+          },
+          "statement_sha256": "7c14cd7edefb402bb211b15d0a7ed78ff4d82ba4c4b3d0ec3f58979d21af9cf6",
+          "public_key_jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "pjUt9Q_jeeMfZmSU7qtzifKzYR8n72hRgwoCe-C5lpM",
+            "y": "ptm3UjvKkQVdCAD3n_pHTF0tJ2phDhSBUKDlK-pti7I"
+          },
+          "webauthn": {
+            "rpId": "localhost",
+            "credentialId": "cred-legacy-1",
+            "authenticatorData": "SZYN5YgOjGh0NBcPZHZgW4_krrmihjLHmVzzuoMdl2MBAAAAAg",
+            "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiZkJUTmZ0NzdRQ3V5RWJGZENuN1hqX1RZSzZURXM5RHNQMWlYblNHdm5QWSIsIm9yaWdpbiI6Imh0dHA6Ly9sb2NhbGhvc3Q6ODc4NyJ9",
+            "signature": "MEQCIBR0PERuWLHCo2oxiLSxr7fh1SE1SE7zuB3E0KoOGsqdAiACQfwkTsCt2jc2F7moGENcwwJ_cf4BRfmzO0R9xg-VSQ"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "code": "user_verification_required"
+      }
+    },
+    {
+      "id": "tampered_child_jws",
+      "bundle": {
+        "version": "mandate-offline-proof@1",
+        "root": {
+          "payload": {
+            "type": "mandate.root.human_attestation@1",
+            "signer": "Jane Doe",
+            "context": "Open Standard Conformance",
+            "statement": "I reviewed and signed this test artifact.",
+            "signed_at": "2026-12-01T00:00:00.000Z"
+          },
+          "statement_sha256": "7c14cd7edefb402bb211b15d0a7ed78ff4d82ba4c4b3d0ec3f58979d21af9cf6",
+          "public_key_jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "pjUt9Q_jeeMfZmSU7qtzifKzYR8n72hRgwoCe-C5lpM",
+            "y": "ptm3UjvKkQVdCAD3n_pHTF0tJ2phDhSBUKDlK-pti7I"
+          },
+          "webauthn": {
+            "rpId": "localhost",
+            "credentialId": "cred-legacy-1",
+            "authenticatorData": "SZYN5YgOjGh0NBcPZHZgW4_krrmihjLHmVzzuoMdl2MFAAAAAQ",
+            "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiZkJUTmZ0NzdRQ3V5RWJGZENuN1hqX1RZSzZURXM5RHNQMWlYblNHdm5QWSIsIm9yaWdpbiI6Imh0dHA6Ly9sb2NhbGhvc3Q6ODc4NyJ9",
+            "signature": "MEYCIQDtHpINeV5tWdRsnrO4XcCJrXCqCQbefKvRCc-GWw6H6QIhANvhmTiOM2WyrqxxHe8g0VcLTK3XzKSkS7Iqa-uijSmZ"
+          }
+        },
+        "child_attestation": {
+          "jws": "eyJhbGciOiJFUzI1NiIsInR5cCI6Im1hbmRhdGUtY2hpbGQtYXR0ZXN0YXRpb24randzIn0.eyJhZ2VudF9pZCI6ImNvbmZvcm1hbmNlLWFnZW50IiwicGFyZW50X2RpZ2VzdCI6ImFiY2ZjMjM0NDBlMWM5NWEzNjUzZTgzMDljOGNmZTc2ZjIyNWE1ZmFkZGM1MWY4MGM1MjQzMjFkOGU2MjAzMTEiLCJzdGF0ZW1lbnRfc2hhMjU2IjoiN2MxNGNkN2VkZWZiNDAyYmIyMTFiMTVkMGE3ZWQ3OGZmNGQ4MmJhNGM0YjNkMGVjM2Y1ODk3OWQyMWFmOWNmNiIsInR5cGUiOiJtYW5kYXRlLmNoaWxkLmFjY3VyYWN5X2F0dGVzdGF0aW9uQDEifQ.mFuCer0RRFb_f207zzF84PMiuf4156-ZtLZdI1LmJBdp-F_tH8kt2ERU9VcGx6MetCm__y36UZ1Zl1N34Sa3AA",
+          "public_key_jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "0DA0fMpuLDkpqDXg5Fe0oVcxsnIxMI02Fjz4iXorAO8",
+            "y": "XVAmWJ0VfdtyZDyuBUcn_rz3oSut7DCHfWMcAJMCiv8"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "code": "invalid_signature"
+      }
+    },
+    {
+      "id": "broken_parent_digest",
+      "bundle": {
+        "version": "mandate-offline-proof@1",
+        "root": {
+          "payload": {
+            "type": "mandate.root.human_attestation@1",
+            "signer": "Jane Doe",
+            "context": "Open Standard Conformance",
+            "statement": "I reviewed and signed this test artifact.",
+            "signed_at": "2026-12-01T00:00:00.000Z"
+          },
+          "statement_sha256": "7c14cd7edefb402bb211b15d0a7ed78ff4d82ba4c4b3d0ec3f58979d21af9cf6",
+          "public_key_jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "pjUt9Q_jeeMfZmSU7qtzifKzYR8n72hRgwoCe-C5lpM",
+            "y": "ptm3UjvKkQVdCAD3n_pHTF0tJ2phDhSBUKDlK-pti7I"
+          },
+          "webauthn": {
+            "rpId": "localhost",
+            "credentialId": "other-cred",
+            "authenticatorData": "SZYN5YgOjGh0NBcPZHZgW4_krrmihjLHmVzzuoMdl2MFAAAAAQ",
+            "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiZkJUTmZ0NzdRQ3V5RWJGZENuN1hqX1RZSzZURXM5RHNQMWlYblNHdm5QWSIsIm9yaWdpbiI6Imh0dHA6Ly9sb2NhbGhvc3Q6ODc4NyJ9",
+            "signature": "MEYCIQDtHpINeV5tWdRsnrO4XcCJrXCqCQbefKvRCc-GWw6H6QIhANvhmTiOM2WyrqxxHe8g0VcLTK3XzKSkS7Iqa-uijSmZ"
+          }
+        },
+        "child_attestation": {
+          "jws": "eyJhbGciOiJFUzI1NiIsInR5cCI6Im1hbmRhdGUtY2hpbGQtYXR0ZXN0YXRpb24randzIn0.eyJhZ2VudF9pZCI6ImNvbmZvcm1hbmNlLWFnZW50IiwicGFyZW50X2RpZ2VzdCI6ImFiY2ZjMjM0NDBlMWM5NWEzNjUzZTgzMDljOGNmZTc2ZjIyNWE1ZmFkZGM1MWY4MGM1MjQzMjFkOGU2MjAzMTEiLCJzdGF0ZW1lbnRfc2hhMjU2IjoiN2MxNGNkN2VkZWZiNDAyYmIyMTFiMTVkMGE3ZWQ3OGZmNGQ4MmJhNGM0YjNkMGVjM2Y1ODk3OWQyMWFmOWNmNiIsInR5cGUiOiJtYW5kYXRlLmNoaWxkLmFjY3VyYWN5X2F0dGVzdGF0aW9uQDEifQ.mFuCer0RRFb_f207zzF84PMiuf4156-ZtLZdI1LmJBdp-F_tH8kt2ERU9VcGx6MetCm__y36UZ1Zl1N34Sa3iA",
+          "public_key_jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "0DA0fMpuLDkpqDXg5Fe0oVcxsnIxMI02Fjz4iXorAO8",
+            "y": "XVAmWJ0VfdtyZDyuBUcn_rz3oSut7DCHfWMcAJMCiv8"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "code": "chain_link_broken"
+      }
+    }
+  ]
+}
