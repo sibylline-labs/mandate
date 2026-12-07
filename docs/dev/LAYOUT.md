@@ -30,6 +30,40 @@ packages/core/
         ├── args.ts                 #   zero-dep argv parser
         ├── format.ts               #   human & JSON output formatting
         └── commands/               #   verify, inspect, attenuate, exec (argv_sha256 pinning)
+packages/executor/                  # @sibylline-labs/mandate-executor ("dependencies": {}, peer apps)
+├── package.json                    # exports "." (apps adapter) and "./core" (pure WebCrypto/Fetch)
+├── tsconfig.json                   # Full package ESM build -> dist/ (.js + .d.ts)
+├── tsconfig.core.json              # Pure WebCrypto check ("types": []) over core.ts graph
+└── src/
+    ├── index.ts                    # Main barrel (re-exports core + apps adapter)
+    ├── core.ts                     # Zero-apps barrel (verifier, approval, credential, guard)
+    ├── types.ts                    # Closed EXECUTOR_DENIAL_CODES & verifier/approval contracts
+    ├── credential.ts               # Credential parsing, extraction, transport-field stripping
+    ├── verifier.ts                 # Lazy Tier 1 offline + Tier 2 online + JWKS + sign_url verifier
+    ├── approval.ts                 # Approval<Input>, policy picker, and inline guardMandateHandler
+    └── apps-adapter.ts             # withMandateApprovals & withMandateApproval over apps
+packages/mcp/                       # @sibylline-labs/mandate-mcp ("dependencies": {})
+├── package.json                    # Pure WebCrypto/Fetch MCP JSON-RPC & HTTP gateway middleware
+├── tsconfig.json                   # Full package ESM build -> dist/ (.js + .d.ts)
+├── tsconfig.core.json              # Pure WebCrypto check ("types": [])
+└── src/
+    ├── index.ts                    # Main barrel export
+    ├── types.ts                    # Closed MCP_DENIAL_CODES & JSON-RPC/MCP middleware types
+    ├── extract.ts                  # _meta.mandate & X-Mandate* extraction + size/bearer bounds
+    ├── verify.ts                   # Lazy Tier 1 offline + Tier 2 online + JWKS + sign_url engine
+    ├── response.ts                 # Structured mandate_required tool-error & JSON-RPC formatters
+    └── middleware.ts               # handleToolCall, handleJsonRpc, wrapFetchHandler, wrapToolHandler
+examples/executor-app/              # Deployable Mandate Executor app (SQLite + React 19 UI + demos)
+├── package.json                    # Pins apps@0.0.1-beta.143 + react@19.3.1 + react-dom@19.3.1
+├── tsconfig.json                   # Strict TS check over server + React UI
+├── migrations/0001_mandate_audit.sql # App-scoped SQLite schema (config, decisions, demo tables)
+├── scopes.ts                       # Custom MandateRegistry (refund:issue, github:merge) & mapper
+├── schema.ts                       # Shared apps schemas for server & React UI
+├── config.ts                       # Runtime verifier configuration defaults
+├── mandate-ops.ts                  # Runtime verifier state, ring buffer, inspect/verify helpers
+├── demo-tools.ts                   # review-refunds & github-merge demo operations
+├── index.ts                        # defineApp entry with withMandateApprovals
+└── ui/                             # React 19 + Tailwind v4 SPA (passkey WYSIWYS sign/attenuate/inspect)
 vectors/                            # Language-agnostic JSON golden test vectors
 ├── README.md
 ├── offline-v1.json                 # Tier 1 positive & negative WebAuthn + JWS chain vectors
@@ -42,8 +76,8 @@ scripts/
 ├── check-hygiene.ts                # dependencies:{}, 300-LOC cap, layout, docs/ERRORS.md parity
 ├── scrub-check.ts                  # public-repo tree & git-history scrub gate
 ├── generate-vectors.ts             # deterministic golden vector generator
-└── test-workerd.ts                 # bundles dist/ + vectors into workerd (zero nodejs_compat)
-tests/                              # Bun unit/integration/CLI/package tests + Node/Bun vector runners
+└── test-workerd.ts                 # bundles core + executor/core + mcp into workerd (zero nodejs_compat)
+tests/                              # Bun unit/integration/CLI/package tests, Node/Bun runners, e2e/executor-live.test.ts
 docs/                               # ARCHITECTURE.md, ERRORS.md, dev/LAYOUT.md
 .github/workflows/                  # ci.yml (cross-runtime PR gates) & release.yml (OIDC npm publish)
 ```

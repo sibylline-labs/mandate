@@ -15,15 +15,25 @@ AI agent gateways typically force a false choice between per-call approval popup
 
 > **Security boundary:** Stateless Tier 1 proofs cannot enforce cross-process `max_uses` counts or pre-expiry instant revocation without shared state. Use short TTLs for Tier 1 proofs and upgrade to a Tier 2 Authority whenever single-use spend or instant revocation is required.
 
+## Packages
+
+| Package | Purpose | Runtime dependencies |
+|---|---|---|
+| [`@sibylline-labs/mandate`](packages/core/) | Mandate Spec v1 core verifier, `narrows()` lattice, Tier 2 Authority client/JWKS stamp verifier, and CLI | `dependencies: {}` |
+| [`@sibylline-labs/mandate-executor`](packages/executor/) | Drop-in `withMandateApprovals(router, scopeMapper, verifier)` middleware for [Executor](https://executor.sh) (`withApprovals` / `Approval<Input>`) | `dependencies: {}` (peers: `@sibylline-labs/mandate`, optional `apps`) |
+| [`@sibylline-labs/mandate-mcp`](packages/mcp/) | MCP JSON-RPC & Fetch HTTP gateway middleware (`_meta.mandate` / `X-Mandate` -> `mandate_required` + `sign_url`) | `dependencies: {}` (peer: `@sibylline-labs/mandate`) |
+| [`examples/executor-app`](examples/executor-app/) | Deployable Mandate Executor app with React 19 passkey UI, SQLite audit log, and `review-refunds` + `github-merge` demos | Executor app manifest |
+
 ## Install
 
 ```bash
 npm install @sibylline-labs/mandate
-# or
-bun add @sibylline-labs/mandate
+# Optional middleware packages:
+npm install @sibylline-labs/mandate-executor
+npm install @sibylline-labs/mandate-mcp
 ```
 
-Zero runtime dependencies (`"dependencies": {}`).
+Zero third-party runtime dependencies across all published packages (`"dependencies": {}`).
 
 ## Quickstart
 
@@ -81,6 +91,44 @@ npx mandate attenuate --proof parent.json --key agent-key.jwk.json \
 
 # Gate command execution with canonical argv_sha256 pinning
 npx mandate exec --proof child.json --scope "mandate:exec:run" -- git status --short
+```
+
+### Executor Approval Middleware (`@sibylline-labs/mandate-executor`)
+
+```ts
+import { defineApp, router } from "apps";
+import { createMandateVerifier, withMandateApprovals } from "@sibylline-labs/mandate-executor";
+
+const verifier = createMandateVerifier({
+  offline: { expectedRpId: "example.com" },
+  signUrl: ({ scope }) => `https://signer.example.com/sign?scope=${encodeURIComponent(scope)}`,
+});
+
+export default defineApp({}, {
+  tools: withMandateApprovals(
+    router({ /* queries and mutations */ }),
+    ({ toolName, toolInput }) => (toolName === "refunds.issue"
+      ? `mandate:refund:issue?amount_cents=${Number((toolInput as { amountCents: number }).amountCents)}&currencies=USD`
+      : null),
+    verifier,
+  ),
+});
+```
+
+### MCP Gateway Middleware (`@sibylline-labs/mandate-mcp`)
+
+```ts
+import { createMcpMandateMiddleware } from "@sibylline-labs/mandate-mcp";
+
+const mandate = createMcpMandateMiddleware({
+  scopeMapper: (toolName, args) => (toolName === "issue_refund"
+    ? `mandate:refund:issue?amount_cents=${Number(args.amountCents)}&currencies=USD`
+    : null),
+  offline: { expectedRpId: "example.com" },
+  signUrl: ({ scope }) => `https://signer.example.com/sign?scope=${encodeURIComponent(scope)}`,
+});
+
+export const fetchHandler = mandate.wrapFetchHandler(upstreamMcpHandler);
 ```
 
 ## Golden Test Vectors

@@ -1,0 +1,35 @@
+# @sibylline-labs/mandate-mcp
+
+Pure WebCrypto + Fetch **Mandate Spec v1** authorization middleware for Model Context Protocol (MCP) servers and HTTP JSON-RPC gateways.
+
+Runs identically in Node.js (`>= 20`), Bun, Cloudflare Workers (`workerd` without `nodejs_compat`), and browsers with zero third-party runtime dependencies (`"dependencies": {}`; peer dependency `@sibylline-labs/mandate`).
+
+## Features
+
+- **Standard MCP transport extraction**: reads credentials from `params._meta.mandate` (and `X-Mandate` / `X-Mandate-Proof` / `X-Mandate-Session` HTTP headers) and strips `X-Mandate*` headers before proxying upstream.
+- **Two verification tiers**:
+  - **Tier 1 offline (`mandate-proof@1`)**: pure WebCrypto WebAuthn + `cnf.jwk` ES256 JWS chain verification and optional in-process `max_uses` accounting (`< 1 ms`, zero network calls).
+  - **Tier 2 online (`mandate-authority@1`)**: spends `mnd_` bearer handles against any Mandate Authority (`createAuthorityClient` or `createMemoryAuthority`), optionally verifies `MandateStamp` against JWKS, and mints a `sign_url` on missing or exceeded authority.
+- **Structured `mandate_required` responses**: returns MCP `isError: true` + `structuredContent` (or JSON-RPC error `-32003`) containing `code`, `scope`, plain-English `description`, and `sign_url` — while redacting any `mnd_` or `mct_` bearer credentials.
+- **Drop-in adapters**: `handleToolCall`, `handleJsonRpc` (single + batch), `wrapFetchHandler` (HTTP gateway), and `wrapToolHandler` (`McpServer` tool wrapper).
+
+## Quickstart
+
+```ts
+import { createMcpMandateMiddleware } from "@sibylline-labs/mandate-mcp";
+
+const mandate = createMcpMandateMiddleware({
+  scopeMapper: (toolName, args) => {
+    if (toolName === "issue_refund") {
+      return `mandate:tool:call?max_amount=${Number(args.amountCents)}&tool=issue_refund`;
+    }
+    return null;
+  },
+  offline: { expectedRpId: "example.com" },
+  signUrl: ({ scope }) => `https://signer.example.com/sign?scope=${encodeURIComponent(scope)}`,
+});
+
+const guardedFetch = mandate.wrapFetchHandler(upstreamMcpHandler);
+```
+
+Full specification and examples: https://github.com/sibylline-labs/mandate

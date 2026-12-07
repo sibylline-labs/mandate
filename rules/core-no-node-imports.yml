@@ -12,6 +12,8 @@ files:
   - packages/core/src/core/**/*.ts
   - packages/core/src/testing/**/*.ts
   - packages/core/src/index.ts
+  - packages/executor/src/**/*.ts
+  - packages/mcp/src/**/*.ts
 utils:
   specifier:
     any:

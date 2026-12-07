@@ -14,30 +14,45 @@ function walkJs(dir: string): string[] {
 }
 
 describe("package zero-dependency and tarball contract", () => {
-  // admits: boundary-io: asserts packages/core/package.json declares zero runtime dependencies and compiled dist/core+dist/testing emit zero external or node:* imports; TS cannot check package.json or built JS imports.
-  test("packages/core/package.json has dependencies:{} and built dist/core+dist/testing import zero external packages", () => {
-    const pkg = JSON.parse(readFileSync("packages/core/package.json", "utf8")) as {
-      name: string;
-      license: string;
-      dependencies?: Record<string, string>;
-    };
-    expect(pkg.name).toBe("@sibylline-labs/mandate");
-    expect(pkg.license).toBe("MIT");
-    expect(pkg.dependencies).toEqual({});
+  // admits: boundary-io: asserts packages/{core,executor,mcp}/package.json declare zero runtime dependencies and compiled pure-WebCrypto dist modules emit zero node:* or third-party imports.
+  test("all published packages declare dependencies:{} and compiled dist imports only allowed peers/relatives", () => {
+    const specs: ReadonlyArray<{ readonly dir: string; readonly name: string; readonly allowedExternal: ReadonlySet<string> }> = [
+      { dir: "packages/core", name: "@sibylline-labs/mandate", allowedExternal: new Set() },
+      { dir: "packages/mcp", name: "@sibylline-labs/mandate-mcp", allowedExternal: new Set(["@sibylline-labs/mandate"]) },
+      {
+        dir: "packages/executor",
+        name: "@sibylline-labs/mandate-executor",
+        allowedExternal: new Set(["@sibylline-labs/mandate", "apps", "apps/operations/approval"]),
+      },
+    ];
 
-    const jsFiles = [...walkJs("packages/core/dist/core"), ...walkJs("packages/core/dist/testing")];
-    expect(jsFiles.length).toBeGreaterThan(10);
-    for (const file of jsFiles) {
-      const src = readFileSync(file, "utf8");
-      for (const m of src.matchAll(/\b(?:import|export)\b[^"']*from\s+["']([^"']+)["']/g)) {
-        const spec = m[1]!;
-        expect(spec.startsWith("./") || spec.startsWith("../")).toBe(true);
+    for (const spec of specs) {
+      const pkg = JSON.parse(readFileSync(join(spec.dir, "package.json"), "utf8")) as {
+        name: string;
+        license: string;
+        dependencies?: Record<string, string>;
+      };
+      expect(pkg.name).toBe(spec.name);
+      expect(pkg.license).toBe("MIT");
+      expect(pkg.dependencies).toEqual({});
+
+      const jsFiles = spec.dir === "packages/core"
+        ? [...walkJs("packages/core/dist/core"), ...walkJs("packages/core/dist/testing")]
+        : walkJs(join(spec.dir, "dist"));
+      expect(jsFiles.length).toBeGreaterThan(2);
+      for (const file of jsFiles) {
+        const src = readFileSync(file, "utf8");
+        for (const m of src.matchAll(/\b(?:import|export)\b[^"']*from\s+["']([^"']+)["']/g)) {
+          const imported = m[1]!;
+          const allowed = imported.startsWith("./") || imported.startsWith("../") || spec.allowedExternal.has(imported);
+          expect(allowed).toBe(true);
+        }
       }
     }
   });
 
-  // admits: boundary-io: packs packages/core with npm pack and installs the tarball into an isolated consumer directory to verify Node ESM import and CLI binary execution with zero workspace links.
-  test("npm pack tarball installs cleanly and executes ESM API and mandate CLI in an isolated Node consumer", () => {
+  // admits: boundary-io: packs core, executor, and mcp with npm pack and installs all three tarballs into an isolated Node consumer directory to verify ESM imports and CLI execution with zero workspace links.
+  test("npm pack tarballs for core, executor, and mcp install cleanly and run in an isolated Node consumer", () => {
     const scratchBase = join(process.cwd(), "data/scratch");
     mkdirSync(scratchBase, { recursive: true });
     const dir = mkdtempSync(join(scratchBase, "pkg-"));
@@ -47,33 +62,45 @@ describe("package zero-dependency and tarball contract", () => {
       mkdirSync(packDir, { recursive: true });
       mkdirSync(consumerDir, { recursive: true });
 
-      const pack = spawnSync("npm", ["pack", "--ignore-scripts", "--silent", "--pack-destination", packDir], {
-        cwd: join(process.cwd(), "packages/core"),
-        encoding: "utf8",
-      });
-      expect(pack.status).toBe(0);
-      const tarball = join(packDir, pack.stdout.trim());
+      const tarballs: Array<string> = [];
+      for (const pkgDir of ["packages/core", "packages/mcp", "packages/executor"]) {
+        const pack = spawnSync("npm", ["pack", "--ignore-scripts", "--silent", "--pack-destination", packDir], {
+          cwd: join(process.cwd(), pkgDir),
+          encoding: "utf8",
+        });
+        expect(pack.status).toBe(0);
+        tarballs.push(join(packDir, pack.stdout.trim()));
+      }
 
       writeFileSync(
         join(consumerDir, "package.json"),
         JSON.stringify({ name: "isolated-consumer", private: true, type: "module" }),
       );
-      const inst = spawnSync("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", tarball], {
+      const inst = spawnSync("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", ...tarballs], {
         cwd: consumerDir,
         encoding: "utf8",
       });
       expect(inst.status).toBe(0);
 
-      // Verify ESM import in Node directly from installed package
+      // Verify ESM imports in Node across all three installed packages
       const check = spawnSync(
         "node",
         [
           "--input-type=module",
           "-e",
           `import { narrows, describeMandateScope, createMemoryAuthority } from "@sibylline-labs/mandate";
+           import { createMcpMandateMiddleware } from "@sibylline-labs/mandate-mcp";
+           import { createMandateVerifier, createMandateApproval } from "@sibylline-labs/mandate-executor/core";
            if (!narrows(["mandate:browser:act?ops=write&origin=docs.example"], "mandate:browser:act?ops=read&origin=docs.example")) throw new Error("narrows failed");
            if (!describeMandateScope("mandate:browser:act?ops=read&origin=docs.example")) throw new Error("describe failed");
            if (typeof createMemoryAuthority !== "function") throw new Error("missing createMemoryAuthority");
+           const mw = createMcpMandateMiddleware({ scopeMapper: () => "mandate:browser:act?ops=read&origin=docs.example" });
+           const denied = await mw.verify({ name: "browse", arguments: {} });
+           if (denied.ok || denied.code !== "missing_mandate") throw new Error("mcp verify failed");
+           const verifier = createMandateVerifier();
+           const approval = createMandateApproval(() => "mandate:browser:act?ops=read&origin=docs.example", verifier);
+           const decision = await approval({ toolName: "browse", toolInput: {}, signal: new AbortController().signal });
+           if (decision !== "denied") throw new Error("executor approval failed");
            console.log("CONSUMER_OK");`,
         ],
         { cwd: consumerDir, encoding: "utf8" },

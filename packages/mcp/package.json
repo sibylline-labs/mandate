@@ -1,0 +1,53 @@
+{
+  "name": "@sibylline-labs/mandate-mcp",
+  "version": "0.1.0",
+  "description": "Zero-dependency Mandate v1 authorization middleware for MCP servers and JSON-RPC HTTP gateways",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sibylline-labs/mandate.git",
+    "directory": "packages/mcp"
+  },
+  "homepage": "https://github.com/sibylline-labs/mandate#readme",
+  "bugs": {
+    "url": "https://github.com/sibylline-labs/mandate/issues"
+  },
+  "keywords": [
+    "mandate",
+    "mcp",
+    "model-context-protocol",
+    "json-rpc",
+    "webauthn",
+    "passkey",
+    "ai-agents",
+    "authorization",
+    "middleware"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.core.json && tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {},
+  "peerDependencies": {
+    "@sibylline-labs/mandate": "^0.1.0"
+  }
+}
