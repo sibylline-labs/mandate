@@ -1,0 +1,281 @@
+/**
+ * Unified Tier 1 (offline WebCrypto) + Tier 2 (online Authority + JWKS + sign_url)
+ * Mandate verifier for `@sibylline-labs/mandate-executor`.
+ *
+ * Strictly lazy on construction (zero network/storage I/O). In-process Tier 1
+ * `max_uses` accounting checks and increments synchronously after async checks succeed.
+ */
+
+import {
+  createAuthorityClient,
+  describeMandateScope,
+  holdsMandateBearer,
+  isMandateSignUrl,
+  MANDATE_REGISTRY,
+  mandateStampOf,
+  redactSecrets,
+  verifyMandateStamp,
+  verifyOfflineProof,
+  type MandateJwks,
+  type MandateRegistry,
+  type MandateUseGranted,
+} from "@sibylline-labs/mandate";
+import type {
+  ExecutorAuthorityLike,
+  MandateDenialCode,
+  MandateRequiredPayload,
+  MandateSignPrompt,
+  MandateVerifier,
+  MandateVerifierOptions,
+  MandateVerifyResult,
+} from "./types.js";
+
+const SIGN_URL_ELIGIBLE = new Set<MandateDenialCode>([
+  "missing_mandate",
+  "not_covered",
+  "exhausted",
+  "expired",
+]);
+
+function safeDescribeScope(scope: string | null, registry: MandateRegistry): string | null {
+  if (scope === null) return null;
+  try {
+    return describeMandateScope(scope, registry);
+  } catch {
+    return null;
+  }
+}
+
+/** Construct a lazy Tier 1 + Tier 2 `MandateVerifier` for Executor approvals and handlers. */
+export function createMandateVerifier(options: MandateVerifierOptions = {}): MandateVerifier {
+  const registry = options.registry ?? options.offline?.registry ?? MANDATE_REGISTRY;
+  const refContains = options.refContains ?? options.offline?.refContains ?? options.offline?.workRefContains;
+  const offlineUses = new Map<string, number>();
+
+  let cachedAuthority: ExecutorAuthorityLike | null = null;
+  let cachedJwks: MandateJwks | null = options.online?.verifyStamp?.jwks ?? null;
+
+  const getAuthority = (): ExecutorAuthorityLike | null => {
+    if (options.online === undefined) return null;
+    if (options.online.authority !== undefined) return options.online.authority;
+    if (options.online.client !== undefined) {
+      cachedAuthority ??= createAuthorityClient(options.online.client);
+      return cachedAuthority;
+    }
+    return null;
+  };
+
+  async function requestMandate(
+    scope: string,
+    hint: {
+      readonly toolName?: string;
+      readonly code?: MandateDenialCode;
+      readonly expSeconds?: number;
+      readonly maxDepth?: number;
+      readonly maxUses?: number;
+      readonly ttlSeconds?: number;
+    } = {},
+  ): Promise<MandateSignPrompt> {
+    const authority = getAuthority();
+    const shouldCreate = options.online?.requestOnDenied ?? (authority?.createRequest !== undefined);
+    if (authority?.createRequest !== undefined && shouldCreate) {
+      try {
+        const defaults = options.online?.requestDefaults;
+        const now = options.now?.() ?? Math.floor(Date.now() / 1000);
+        const created = await authority.createRequest({
+          terms: {
+            scopes: [scope],
+            exp: now + (hint.expSeconds ?? defaults?.exp_seconds ?? 3600),
+            max_depth: hint.maxDepth ?? defaults?.max_depth ?? 1,
+            max_uses: hint.maxUses ?? defaults?.max_uses ?? 1,
+          },
+          ...(hint.ttlSeconds !== undefined
+            ? { ttl_seconds: hint.ttlSeconds }
+            : defaults?.ttl_seconds !== undefined
+              ? { ttl_seconds: defaults.ttl_seconds }
+              : {}),
+        });
+        await options.online?.onRequestCreated?.(created, {
+          toolName: hint.toolName ?? "",
+          scope,
+        });
+        return {
+          sign_url: isMandateSignUrl(created.sign_url) ? created.sign_url : null,
+          request_id: created.request_id,
+          expires_at: created.expires_at,
+        };
+      } catch {
+        // Fall through to configured signUrl builder or null.
+      }
+    }
+
+    if (options.signUrl !== undefined) {
+      const built = typeof options.signUrl === "function"
+        ? await options.signUrl({
+            toolName: hint.toolName ?? "",
+            scope,
+            code: hint.code ?? "missing_mandate",
+          })
+        : options.signUrl;
+      if (typeof built === "string" && built.length > 0 && !holdsMandateBearer(built)) {
+        return { sign_url: built, request_id: null, expires_at: null };
+      }
+    }
+
+    return { sign_url: null, request_id: null, expires_at: null };
+  }
+
+  async function deny(
+    toolName: string,
+    scope: string | null,
+    code: MandateDenialCode,
+    rawDetail: string,
+    tamper: boolean,
+    rawSecrets: ReadonlyArray<string>,
+  ): Promise<MandateVerifyResult> {
+    const detail = redactSecrets(rawDetail, rawSecrets);
+    const prompt: MandateSignPrompt = !tamper && scope !== null && SIGN_URL_ELIGIBLE.has(code)
+      ? await requestMandate(scope, { toolName, code })
+      : { sign_url: null, request_id: null, expires_at: null };
+
+    const required: MandateRequiredPayload = {
+      error: "mandate_required",
+      code,
+      tool: toolName,
+      scope,
+      description: safeDescribeScope(scope, registry),
+      detail,
+      sign_url: prompt.sign_url,
+      request_id: prompt.request_id,
+      expires_at: prompt.expires_at,
+    };
+    return { ok: false, code, detail, tamper, required };
+  }
+
+  async function checkStamp(
+    authority: ExecutorAuthorityLike,
+    granted: MandateUseGranted,
+    rawSecrets: ReadonlyArray<string>,
+  ): Promise<{ readonly ok: true } | { readonly ok: false; readonly code: MandateDenialCode; readonly detail: string }> {
+    const stampCfg = options.online?.verifyStamp;
+    if (!stampCfg?.enabled) return { ok: true };
+    const stamp = mandateStampOf(granted);
+    const checkOpts = {
+      ...(stampCfg.expectedOrgId !== undefined ? { expectedOrgId: stampCfg.expectedOrgId } : {}),
+      ...(stampCfg.expectedIssuer !== undefined ? { expectedIssuer: stampCfg.expectedIssuer } : {}),
+    };
+    if (cachedJwks === null && authority.jwks !== undefined) {
+      cachedJwks = await authority.jwks();
+    }
+    let check = await verifyMandateStamp(stamp, cachedJwks, checkOpts);
+    if (!check.verified && check.reason === "unknown_key" && authority.jwks !== undefined && stampCfg.jwks === undefined) {
+      cachedJwks = await authority.jwks();
+      check = await verifyMandateStamp(stamp, cachedJwks, checkOpts);
+    }
+    if (!check.verified) {
+      return { ok: false, code: check.reason, detail: redactSecrets(`Mandate stamp rejected: ${check.reason}`, rawSecrets) };
+    }
+    return { ok: true };
+  }
+
+  return {
+    requestMandate: (scope, opts) => requestMandate(scope, opts),
+    verify: async ({ toolName, requiredScope, extracted, session }) => {
+      if (typeof requiredScope !== "string" || requiredScope.length === 0 || holdsMandateBearer(requiredScope)) {
+        return deny(toolName, null, "scope_mapping_failed", "Invalid mapped Mandate scope", true, extracted.rawSecrets);
+      }
+
+      if (!extracted.present) {
+        return deny(toolName, requiredScope, "missing_mandate", "A valid Mandate is required for this tool", false, extracted.rawSecrets);
+      }
+      if (extracted.credential === null) {
+        return deny(toolName, requiredScope, "invalid_credential", "Malformed Mandate credential", true, extracted.rawSecrets);
+      }
+
+      // Tier 1: Stateless offline verification
+      if (extracted.credential.kind === "offline") {
+        if (options.offline?.enabled === false) {
+          return deny(toolName, requiredScope, "invalid_credential", "Offline Mandate proofs are disabled", true, extracted.rawSecrets);
+        }
+        const now = options.now?.() ?? options.offline?.now;
+        const verified = await verifyOfflineProof(extracted.credential.proof, {
+          ...options.offline,
+          registry,
+          ...(refContains !== undefined ? { refContains } : {}),
+          ...(now !== undefined ? { now } : {}),
+          requiredScope,
+        });
+        if (!verified.ok) {
+          return deny(toolName, requiredScope, verified.code, verified.detail, !SIGN_URL_ELIGIBLE.has(verified.code), extracted.rawSecrets);
+        }
+
+        // Synchronous post-await check and increment (no TOCTOU / never burns on failure)
+        if (options.offline?.enforceLocalMaxUses !== false) {
+          const spent = offlineUses.get(verified.chainDigest) ?? 0;
+          if (spent >= verified.leaf.max_uses) {
+            return deny(toolName, requiredScope, "exhausted", "Offline mandate local max_uses budget exhausted", false, extracted.rawSecrets);
+          }
+          offlineUses.set(verified.chainDigest, spent + 1);
+        }
+
+        return {
+          ok: true,
+          grant: {
+            tier: "offline",
+            tool: toolName,
+            scope: requiredScope,
+            coveredBy: verified.coveredBy,
+            rootDigest: verified.rootDigest,
+            chainDigest: verified.chainDigest,
+          },
+        };
+      }
+
+      // Tier 2: Stateful online Authority spend
+      const authority = getAuthority();
+      if (authority === null) {
+        return deny(toolName, requiredScope, "authority_error", "Online Mandate Authority is not configured", true, extracted.rawSecrets);
+      }
+
+      const resolvedSession = extracted.credential.session ?? session ?? options.online?.defaultSession ?? "executor:default";
+      let spendResult: Awaited<ReturnType<ExecutorAuthorityLike["use"]>>;
+      try {
+        spendResult = await authority.use({
+          handle: extracted.credential.handle,
+          session: resolvedSession,
+          scope: requiredScope,
+        });
+      } catch (err) {
+        const name = err instanceof Error ? err.name : "AuthorityError";
+        return deny(toolName, requiredScope, "authority_error", `Online authority request failed (${name})`, true, extracted.rawSecrets);
+      }
+
+      if (typeof spendResult !== "object" || spendResult === null || spendResult._tag !== "granted") {
+        const code: MandateDenialCode =
+          typeof spendResult === "object" && spendResult !== null && spendResult._tag === "refused" && typeof spendResult.code === "string"
+            ? spendResult.code
+            : "authority_error";
+        return deny(toolName, requiredScope, code, `Authority refused mandate spend: ${code}`, !SIGN_URL_ELIGIBLE.has(code), extracted.rawSecrets);
+      }
+
+      const stampCheck = await checkStamp(authority, spendResult, extracted.rawSecrets);
+      if (!stampCheck.ok) {
+        return deny(toolName, requiredScope, stampCheck.code, stampCheck.detail, true, extracted.rawSecrets);
+      }
+
+      return {
+        ok: true,
+        grant: {
+          tier: "online",
+          tool: toolName,
+          scope: requiredScope,
+          coveredBy: spendResult.scope,
+          chainDigest: spendResult.chain_digest,
+          useId: spendResult.use_id,
+          mandateId: spendResult.id,
+          stamp: mandateStampOf(spendResult),
+        },
+      };
+    },
+  };
+}

@@ -161,3 +161,23 @@ The stamp attestation's ES256 signature failed verification under the matching J
 ### `stamp_mismatch`
 The signed JWS payload's `use_id`, `mandate_id`, `root_id`, `scope`, `chain_digest`, `org_id`, or `iss` does not match the surrounding stamp fields or expected tenant/issuer.
 **Fix:** Reject the stamp; the attestation belongs to a different use, scope, issuer, or organization.
+
+## Middleware Denial Codes
+
+Returned by `@sibylline-labs/mandate-executor` and `@sibylline-labs/mandate-mcp` inside `MandateRequiredPayload` / `McpMandateRequiredPayload` in addition to the core authority, offline, and stamp codes above.
+
+### `missing_mandate`
+The tool call mapped to a governed Mandate scope, but no Mandate credential was present in `_meta.mandate`, `X-Mandate*` headers, or the configured tool input field.
+**Fix:** Sign a Mandate covering the reported `scope` (for example by visiting `sign_url`) and retry the call with the proof or handle attached.
+
+### `invalid_credential`
+A Mandate credential was present in the request, but failed format, size, or policy validation (for example malformed JSON/base64url, an unrecognized handle shape, or an offline proof sent to an online-only gateway).
+**Fix:** Supply a well-formed `mandate-proof@1` bundle or `mnd_` bearer handle allowed by the target middleware configuration.
+
+### `scope_mapping_failed`
+The configured `scopeMapper` threw an error or returned an empty/invalid scope (or a string containing a bearer token prefix).
+**Fix:** Inspect the `scopeMapper` implementation for the called tool and ensure it returns either a canonical Mandate scope literal or `null`.
+
+### `authority_error`
+The middleware could not reach or validate a response from the configured Tier 2 online Mandate Authority, or received an online `mnd_` handle when no online authority was configured.
+**Fix:** Verify the online Authority client `baseUrl`, credentials, and network reachability, or supply a Tier 1 offline proof if the gateway supports offline verification.

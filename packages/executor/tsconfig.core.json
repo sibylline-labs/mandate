@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": [],
+    "noEmit": true
+  },
+  "include": [
+    "src/types.ts",
+    "src/credential.ts",
+    "src/verifier.ts",
+    "src/approval.ts",
+    "src/core.ts"
+  ]
+}

@@ -2,12 +2,16 @@ id: core-no-node-imports
 valid:
   - import { sha256 } from "../crypto/hash.js";
   - import { narrows } from "../core/scope/narrows.js";
+  - import { verifyOfflineProof } from "@sibylline-labs/mandate";
+  - import { withApprovals } from "apps";
   - export * from "./encoding/index.js";
   - const msg = "runs without node:fs or crypto";
   - const name = "fs";
 invalid:
   - import { createHash } from "node:crypto";
   - import fs from "node:fs";
+  - import http from "http";
+  - import type { IncomingMessage } from "node:http";
   - import * as cp from "node:child_process";
   - import "node:buffer";
   - export { readFileSync } from "node:fs";

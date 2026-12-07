@@ -8,12 +8,13 @@
     "packages/*"
   ],
   "scripts": {
-    "build": "bunx tsc -p packages/core/tsconfig.json",
-    "typecheck": "bunx tsc --noEmit -p packages/core/tsconfig.core.json && bunx tsc --noEmit -p packages/core/tsconfig.json && bunx tsc --noEmit -p tsconfig.json",
+    "build": "bunx tsc -p packages/core/tsconfig.json && bunx tsc -p packages/mcp/tsconfig.json && bunx tsc -p packages/executor/tsconfig.json",
+    "typecheck": "bunx tsc --noEmit -p packages/core/tsconfig.core.json && bunx tsc --noEmit -p packages/core/tsconfig.json && bunx tsc --noEmit -p packages/mcp/tsconfig.core.json && bunx tsc --noEmit -p packages/mcp/tsconfig.json && bunx tsc --noEmit -p packages/executor/tsconfig.core.json && bunx tsc --noEmit -p packages/executor/tsconfig.json && bunx tsc --noEmit -p tsconfig.json",
     "lint:ast-grep": "ast-grep scan && ast-grep test --skip-snapshot-tests",
     "lint:hygiene": "bun scripts/check-hygiene.ts",
     "lint:scrub": "bun scripts/scrub-check.ts --history",
-    "test:bun": "bun test ./tests",
+    "test:bun": "bun test ./tests/*.test.ts ./tests/runtimes/bun-vectors.test.ts",
+    "test:executor-e2e": "bun test ./tests/e2e/executor-live.test.ts",
     "test:node": "node --test tests/runtimes/node-vectors.test.mjs",
     "test:workerd": "bun scripts/test-workerd.ts",
     "test": "bun run build && bun run test:bun && bun run test:node && bun run test:workerd",
@@ -22,7 +23,12 @@
   },
   "devDependencies": {
     "@types/node": "24.19.4",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "apps": "0.0.1-beta.143",
     "bun-types": "1.4.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "typescript": "6.0.3",
     "workerd": "1.20261123.1"
   }

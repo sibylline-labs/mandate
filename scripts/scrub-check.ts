@@ -15,8 +15,22 @@ import { parseArgs } from "node:util";
 
 const SELF = "scripts/scrub-check.ts";
 const PATTERN_FILES = new Set([SELF]);
-const CONTACT_FILES = new Set(["README.md", "CONTRIBUTING.md", "SECURITY.md", "packages/core/README.md"]);
-const LICENCE_FILES = new Set(["LICENSE", "packages/core/LICENSE", "NOTICE"]);
+const CONTACT_FILES = new Set([
+  "README.md",
+  "CONTRIBUTING.md",
+  "SECURITY.md",
+  "packages/core/README.md",
+  "packages/executor/README.md",
+  "packages/mcp/README.md",
+  "examples/executor-app/README.md",
+]);
+const LICENCE_FILES = new Set([
+  "LICENSE",
+  "packages/core/LICENSE",
+  "packages/executor/LICENSE",
+  "packages/mcp/LICENSE",
+  "NOTICE",
+]);
 const PUBLIC_HOSTS = new Set(["api.sibylline.group", "docs.sibylline.group"]);
 const CONTACT_ADDRESSES = new Set(["security@sibylline.group", "support@sibylline.group"]);
 const SKIP = new Set(["bun.lock"]);
