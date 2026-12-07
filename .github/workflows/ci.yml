@@ -166,7 +166,13 @@ jobs:
 
       - run: bun install --frozen-lockfile
       - run: bun run build
-      - name: Dry-run npm publish
+      - name: Dry-run npm publish (@sibylline-labs/mandate)
         working-directory: packages/core
+        run: npm publish --dry-run --ignore-scripts --tag ci-dry-run
+      - name: Dry-run npm publish (@sibylline-labs/mandate-mcp)
+        working-directory: packages/mcp
+        run: npm publish --dry-run --ignore-scripts --tag ci-dry-run
+      - name: Dry-run npm publish (@sibylline-labs/mandate-executor)
+        working-directory: packages/executor
         run: npm publish --dry-run --ignore-scripts --tag ci-dry-run
       - run: bun test tests/package.test.ts

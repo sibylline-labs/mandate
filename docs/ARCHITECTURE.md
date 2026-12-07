@@ -89,3 +89,24 @@ Online authorities issue bearer handles (`mnd_<orgUlid>_<43-char-secret>`) and o
 ## 6. CLI Command Execution (`argv_sha256` Pinning)
 
 `mandate exec --scope <scope> -- <cmd> [args...]` computes `argv_sha256 = hex(SHA-256(canonicalJson([cmd, ...args])))` and binds or checks it against the verified scope before spawning `<cmd>` with `shell: false`. Any mismatch or verification failure exits non-zero without spawning the child process.
+
+## 7. Executor Approval Middleware & MCP Gateway Middleware
+
+Two pure WebCrypto/Fetch workspace middleware packages adapt Mandate verification directly onto tool execution boundaries without introducing runtime dependencies (`"dependencies": {}`):
+
+### Executor Approvals (`@sibylline-labs/mandate-executor`)
+
+`withMandateApprovals(router, scopeMapper, verifier)` and `withMandateApproval(operation, scopeMapper, verifier)` compose directly over Executor's `withApprovals` / `Approval<Input>` (`apps` optional `peerDependency` so host framework symbols stay single-instance). The zero-`apps` subpath `@sibylline-labs/mandate-executor/core` exports `createMandateVerifier`, `createMandateApproval`, `createMandatePolicyPicker`, `withMandateApprovalsWith`, and `guardMandateHandler`.
+
+- **In-bounds grant**: valid Tier 1 offline `mandate-proof@1` bundle (with synchronous post-await in-process `max_uses` accounting) or Tier 2 online `mnd_` handle spend returns `"approved"` with zero browser click-prompt.
+- **Tamper / revocation fail-closed**: invalid signatures, challenge mismatches, missing `UP`/`UV`, widened bounds, revoked handles, holder-session mismatches (`mandate_out_of_path`), malformed credentials, or throwing `scopeMapper` calls ALWAYS return `"denied"`, never increment `max_uses`, and never mint a `sign_url`.
+- **Actionable escalation**: missing, out-of-bounds (`not_covered`), expired, or exhausted authority invokes `onMandateRequired` with a redacted `MandateRequiredPayload` carrying `code`, `scope`, plain-English `description`, and an Authority-minted or configured `sign_url`.
+
+### MCP Server & HTTP JSON-RPC Gateway (`@sibylline-labs/mandate-mcp`)
+
+`createMcpMandateMiddleware` inspects MCP `tools/call` requests across `handleToolCall`, `handleJsonRpc` (single and batch), `wrapFetchHandler`, and `wrapToolHandler`:
+
+1. Extracts Mandate credentials in precedence order: `params._meta.mandate`, request context metadata, `X-Mandate` / `X-Mandate-Proof` headers (with optional `X-Mandate-Session`), and opt-in `params.arguments._mandate`.
+2. Maps `(toolName, args, context) -> scope | null` (unmapped tools pass through; non-`tools/call` methods such as `initialize` and `tools/list` pass through untouched).
+3. Verifies Tier 1 offline or Tier 2 online (with optional JWKS `MandateStamp` verification) and strips `X-Mandate*` headers before forwarding upstream in `wrapFetchHandler`.
+4. Returns structured `mandate_required` responses (`isError: true` + `structuredContent`, or JSON-RPC `-32003` error) containing `code`, `scope`, `description`, and `sign_url` while redacting any `mnd_` / `mct_` bearer credentials.
