@@ -46,6 +46,7 @@ jobs:
       - run: bun run build
       - run: bun run typecheck
       - run: bun run test:bun
+      - run: bun run test:playground-e2e
 
   node:
     name: node (${{ matrix.node }}, golden vectors)

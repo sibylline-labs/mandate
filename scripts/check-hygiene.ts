@@ -12,7 +12,7 @@ import { join, relative } from "node:path";
 
 const MAX_LOC = 300;
 const ZERO_DEP_PACKAGES = ["packages/core", "packages/executor", "packages/mcp"];
-const LOC_ROOTS = ["packages/core/src", "packages/executor/src", "packages/mcp/src", "examples/executor-app"];
+const LOC_ROOTS = ["packages/core/src", "packages/executor/src", "packages/mcp/src", "examples/executor-app", "playground/src"];
 const CORE_SRC_ROOT = "packages/core/src";
 const ALLOWED_CORE_TOP_ENTRIES = new Set(["index.ts", "core", "testing", "cli"]);
 const REQUIRED_DOCS = [
@@ -29,10 +29,12 @@ const REQUIRED_DOCS = [
   "packages/mcp/README.md",
   "packages/mcp/LICENSE",
   "examples/executor-app/README.md",
+  "playground/README.md",
   "docs/README.md",
   "docs/ARCHITECTURE.md",
   "docs/ERRORS.md",
   "docs/dev/LAYOUT.md",
+  "docs/openapi/mandate-v1.yaml",
 ];
 const ERROR_CODE_SOURCES = [
   "packages/core/src/core/errors/codes.ts",

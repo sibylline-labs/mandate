@@ -64,6 +64,18 @@ examples/executor-app/              # Deployable Mandate Executor app (SQLite + 
 ├── demo-tools.ts                   # review-refunds & github-merge demo operations
 ├── index.ts                        # defineApp entry with withMandateApprovals
 └── ui/                             # React 19 + Tailwind v4 SPA (passkey WYSIWYS sign/attenuate/inspect)
+playground/                         # Zero-backend interactive Touch ID Passkey Playground
+├── index.html                      # Static SPA entry (no backend, no external CDNs)
+├── style.css                       # Self-contained dark cryptographic studio stylesheet
+├── serve.ts                        # Local localhost static server (WebAuthn secure context)
+├── tsconfig.json                   # Pure browser WebCrypto/DOM TS check ("types": [])
+└── src/                            # Modular TS bundled via Bun.build -> playground/dist/playground.js
+    ├── presets.ts                  #   6-type narrows() lattice presets
+    ├── webauthn.ts                 #   WebAuthn ES256 enrolment + frozen WYSIWYS signing
+    ├── tamper.ts                   #   1-byte tamper helpers (scope, sig, UV flag, child JWS)
+    ├── render.ts                   #   Escaped DOM renderers for WYSIWYS, chain, and checks
+    ├── verifier-tab.ts             #   Standalone offline proof verifier tab (v1 + legacy)
+    └── main.ts                     #   4-step playground orchestration
 vectors/                            # Language-agnostic JSON golden test vectors
 ├── README.md
 ├── offline-v1.json                 # Tier 1 positive & negative WebAuthn + JWS chain vectors
@@ -73,11 +85,12 @@ vectors/                            # Language-agnostic JSON golden test vectors
 rules/                              # ast-grep plane-boundary lint rules (severity: error)
 rule-tests/                         # ast-grep rule verification fixtures
 scripts/
+├── build-playground.ts             # bundles playground/src/main.ts -> playground/dist/playground.js
 ├── check-hygiene.ts                # dependencies:{}, 300-LOC cap, layout, docs/ERRORS.md parity
 ├── scrub-check.ts                  # public-repo tree & git-history scrub gate
 ├── generate-vectors.ts             # deterministic golden vector generator
 └── test-workerd.ts                 # bundles core + executor/core + mcp into workerd (zero nodejs_compat)
-tests/                              # Bun unit/integration/CLI/package tests, Node/Bun runners, e2e/executor-live.test.ts
-docs/                               # ARCHITECTURE.md, ERRORS.md, dev/LAYOUT.md
+tests/                              # Bun unit/integration/CLI/OpenAPI/package tests, Node/Bun runners, e2e/{executor-live,playground-webauthn}.test.ts
+docs/                               # ARCHITECTURE.md, ERRORS.md, dev/LAYOUT.md, openapi/mandate-v1.yaml
 .github/workflows/                  # ci.yml (cross-runtime PR gates) & release.yml (OIDC npm publish)
 ```

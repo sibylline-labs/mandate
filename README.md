@@ -139,8 +139,11 @@ Language-agnostic JSON test vectors live in [`vectors/`](vectors/) so implementa
 
 - [Documentation Index](docs/README.md)
 - [Architecture & Wire Specification](docs/ARCHITECTURE.md)
+- [Tier 2 Online Authority OpenAPI 3.1 Spec](docs/openapi/mandate-v1.yaml)
+- [Interactive Touch ID Passkey Playground](playground/README.md)
 - [Error Codes Reference](docs/ERRORS.md)
 - [Repository Layout](docs/dev/LAYOUT.md)
+- [Hosted Docs (`docs.sibylline.group/mandate`)](https://docs.sibylline.group/mandate)
 
 ## Contributing
 
