@@ -1,0 +1,14 @@
+{
+  "name": "mandate-executor-app",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Mandate v1 Executor app — inspect, sign, attenuate, and enforce cryptographic Mandates on Executor tools",
+  "dependencies": {
+    "apps": "0.0.1-beta.143",
+    "@sibylline-labs/mandate": "^0.1.0",
+    "@sibylline-labs/mandate-executor": "^0.1.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

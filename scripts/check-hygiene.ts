@@ -28,6 +28,7 @@ const REQUIRED_DOCS = [
   "packages/executor/LICENSE",
   "packages/mcp/README.md",
   "packages/mcp/LICENSE",
+  "examples/executor-app/README.md",
   "docs/README.md",
   "docs/ARCHITECTURE.md",
   "docs/ERRORS.md",
