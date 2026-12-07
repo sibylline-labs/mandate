@@ -23,6 +23,9 @@ AI agent gateways typically force a false choice between per-call approval popup
 | [`@sibylline-labs/mandate-executor`](packages/executor/) | Drop-in `withMandateApprovals(router, scopeMapper, verifier)` middleware for [Executor](https://executor.sh) (`withApprovals` / `Approval<Input>`) | `dependencies: {}` (peers: `@sibylline-labs/mandate`, optional `apps`) |
 | [`@sibylline-labs/mandate-mcp`](packages/mcp/) | MCP JSON-RPC & Fetch HTTP gateway middleware (`_meta.mandate` / `X-Mandate` -> `mandate_required` + `sign_url`) | `dependencies: {}` (peer: `@sibylline-labs/mandate`) |
 | [`examples/executor-app`](examples/executor-app/) | Deployable Mandate Executor app with React 19 passkey UI, SQLite audit log, and `review-refunds` + `github-merge` demos | Executor app manifest |
+| [`examples/executor-refunds`](examples/executor-refunds/) | Standalone `< 5`-min zero-account Executor refunds quickstart (Tier 1 offline + Tier 2 online) | `@sibylline-labs/mandate`, `@sibylline-labs/mandate-executor` |
+| [`examples/mcp-gateway`](examples/mcp-gateway/) | Standalone `< 5`-min zero-account local HTTP MCP JSON-RPC 2.0 gateway quickstart | `@sibylline-labs/mandate`, `@sibylline-labs/mandate-mcp` |
+| [`examples/git-commit-guard`](examples/git-commit-guard/) | Standalone `< 5`-min zero-account git `pre-push` hook + `mandate exec` `argv_sha256` quickstart | `@sibylline-labs/mandate` |
 
 ## Install
 
@@ -140,6 +143,7 @@ Language-agnostic JSON test vectors live in [`vectors/`](vectors/) so implementa
 - [Documentation Index](docs/README.md)
 - [Architecture & Wire Specification](docs/ARCHITECTURE.md)
 - [Tier 2 Online Authority OpenAPI 3.1 Spec](docs/openapi/mandate-v1.yaml)
+- [Upstream Executor Native Approval Mode RFC](docs/UPSTREAM-EXECUTOR-RFC.md)
 - [Interactive Touch ID Passkey Playground](playground/README.md)
 - [Error Codes Reference](docs/ERRORS.md)
 - [Repository Layout](docs/dev/LAYOUT.md)

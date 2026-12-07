@@ -1,0 +1,12 @@
+{
+  "name": "mandate-example-git-commit-guard",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node demo.mjs",
+    "guard": "node guard.mjs"
+  },
+  "dependencies": {
+    "@sibylline-labs/mandate": "^0.1.0"
+  }
+}
