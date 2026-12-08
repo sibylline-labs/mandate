@@ -169,12 +169,20 @@ jobs:
       - run: bun run build
       - name: Dry-run npm publish (@sibylline-labs/mandate)
         working-directory: packages/core
-        run: npm publish --dry-run --ignore-scripts --tag ci-dry-run
+        run: |
+          npm pkg set "version=0.0.0-ci.${GITHUB_RUN_ID:-0}" --ignore-scripts
+          npm publish --dry-run --ignore-scripts --tag ci-dry-run
       - name: Dry-run npm publish (@sibylline-labs/mandate-mcp)
         working-directory: packages/mcp
-        run: npm publish --dry-run --ignore-scripts --tag ci-dry-run
+        run: |
+          npm pkg set "version=0.0.0-ci.${GITHUB_RUN_ID:-0}" --ignore-scripts
+          npm publish --dry-run --ignore-scripts --tag ci-dry-run
       - name: Dry-run npm publish (@sibylline-labs/mandate-executor)
         working-directory: packages/executor
-        run: npm publish --dry-run --ignore-scripts --tag ci-dry-run
+        run: |
+          npm pkg set "version=0.0.0-ci.${GITHUB_RUN_ID:-0}" --ignore-scripts
+          npm publish --dry-run --ignore-scripts --tag ci-dry-run
+      - name: Restore package manifests after dry-run publish
+        run: git checkout -- packages/core/package.json packages/mcp/package.json packages/executor/package.json
       - run: bun test tests/package.test.ts
       - run: bun run test:clean-room
