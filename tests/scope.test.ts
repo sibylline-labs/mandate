@@ -2,9 +2,11 @@ import { describe, expect, test } from "bun:test";
 import {
   canonicalScope,
   checkMandateRegistry,
+  CORE_MANDATE_REGISTRY,
   formatMandateHandle,
   generateMandateClaimToken,
   generateMandateHandleSecret,
+  GOVERNANCE_MANDATE_REGISTRY,
   hashMandateClaimToken,
   MANDATE_REGISTRY,
   parseMandateHandle,
@@ -106,5 +108,18 @@ describe("scope grammar, refs, handles, and registry", () => {
     };
     const problems = checkMandateRegistry(broken);
     expect(problems.length).toBeGreaterThanOrEqual(5);
+  });
+
+  // admits: algorithmic: verifies disjoint split, independent checkMandateRegistry validity, and exact union equality with MANDATE_REGISTRY.
+  test("CORE_MANDATE_REGISTRY and GOVERNANCE_MANDATE_REGISTRY are disjoint, independently valid, and union to MANDATE_REGISTRY", () => {
+    expect(checkMandateRegistry(CORE_MANDATE_REGISTRY)).toEqual([]);
+    expect(checkMandateRegistry(GOVERNANCE_MANDATE_REGISTRY)).toEqual([]);
+
+    const coreKeys = Object.keys(CORE_MANDATE_REGISTRY).sort();
+    const govKeys = Object.keys(GOVERNANCE_MANDATE_REGISTRY).sort();
+    expect(coreKeys).toEqual(["browser:act", "exec:run", "file:write", "git:push", "http:request", "tool:call"]);
+    const overlap = coreKeys.filter((k) => Object.hasOwn(GOVERNANCE_MANDATE_REGISTRY, k));
+    expect(overlap).toEqual([]);
+    expect(Object.keys(MANDATE_REGISTRY).sort()).toEqual([...coreKeys, ...govKeys].sort());
   });
 });

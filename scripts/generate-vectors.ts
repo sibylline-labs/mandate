@@ -10,18 +10,25 @@ import {
   base64UrlEncode,
   canonicalJson,
   computeArgvSha256,
+  CORE_MANDATE_REGISTRY,
+  createMemoryReplayStore,
   exportPrivateJwk,
   exportPublicJwk,
   generateP256KeyPair,
   hexEncode,
   MANDATE_LINK_JWS_TYP,
+  MANDATE_POP_HEADER,
+  MANDATE_POP_JWS_TYP,
+  MANDATE_PROOF_HEADER,
   mandateStampOf,
   rootRequestDigest,
   sha256,
   sha256Base64Url,
   signCompactEs256Jws,
+  signHttpRequest,
   utf8Encode,
   verifyAttestationBundle,
+  verifyHttpRequest,
   verifyMandateStamp,
   verifyOfflineProof,
   type MandateOfflineProof,
@@ -548,17 +555,312 @@ async function generateLegacyAttestationVectors() {
   return { version: "mandate-vectors/legacy-attestation-v1", cases };
 }
 
+async function generateHttpPopVectors() {
+  const auth = await createSoftAuthenticator({ rpId: RP_ID, origin: ORIGIN, credentialId: "cred-vector-http-1" });
+  const rootHolder = await generateP256KeyPair();
+  const leafHolder = await generateP256KeyPair();
+  const attacker = await generateP256KeyPair();
+
+  const rootProof = await auth.signRootProof({
+    request_id: "01J00000000000000000000301",
+    iat: NOW - 30,
+    exp: NOW + 3600,
+    max_depth: 2,
+    max_uses: 10,
+    scopes: [
+      "mandate:http:request?methods=DELETE,GET,POST&target=url:api.bank.example/v1",
+      "mandate:browser:act?ops=write&origin=app.bank.example",
+    ],
+    principal: { _tag: "member", member_id: "mem_01J00000000000000000000001" },
+    cnf: { jwk: await exportPublicJwk(rootHolder.publicKey) },
+  });
+
+  const childRes = await attenuateOfflineProof(
+    rootProof,
+    await exportPrivateJwk(rootHolder.privateKey),
+    {
+      scopes: [
+        "mandate:http:request?methods=GET,POST&target=url:api.bank.example/v1/accounts",
+        "mandate:browser:act?ops=read&origin=app.bank.example",
+      ],
+      exp: NOW + 900,
+      max_depth: 0,
+      max_uses: 5,
+      cnf: { jwk: await exportPublicJwk(leafHolder.publicKey) },
+    },
+    { now: NOW, expectedRpId: RP_ID, registry: CORE_MANDATE_REGISTRY },
+  );
+  if (!childRes.ok) throw new Error(`httpPop child failed: ${childRes.code}`);
+
+  const noCnfProof = await auth.signRootProof({
+    request_id: "01J00000000000000000000302",
+    iat: NOW - 10,
+    exp: NOW + 3600,
+    max_depth: 0,
+    max_uses: 1,
+    scopes: ["mandate:http:request?methods=GET&target=url:api.bank.example/v1/accounts"],
+    principal: { _tag: "member", member_id: "mem_01J00000000000000000000001" },
+  });
+
+  const uvZeroProof = await auth.signRootProof(rootProof.root.request, { flags: 0x01 });
+
+  const getUrl = "https://api.bank.example/v1/accounts/acct_42?limit=10";
+  const postUrl = "https://api.bank.example/v1/accounts/acct_42/notes";
+  const postBody = JSON.stringify({ amount: 1500, currency: "USD" });
+
+  const signedRootGet = await signHttpRequest(
+    { method: "GET", url: getUrl },
+    rootProof,
+    rootHolder.privateKey,
+    { iat: NOW - 5, jti: "01J00000000000000000000901" },
+  );
+  const signedLeafPost = await signHttpRequest(
+    { method: "POST", url: postUrl, body: postBody },
+    childRes.proof,
+    leafHolder.privateKey,
+    { iat: NOW - 2, jti: "01J00000000000000000000902" },
+  );
+  const signedWrongKey = await signHttpRequest(
+    { method: "GET", url: getUrl },
+    childRes.proof,
+    attacker.privateKey,
+    { iat: NOW, jti: "01J00000000000000000000903" },
+  );
+  const signedOutOfScopeMethod = await signHttpRequest(
+    { method: "DELETE", url: "https://api.bank.example/v1/accounts/acct_42" },
+    childRes.proof,
+    leafHolder.privateKey,
+    { iat: NOW, jti: "01J00000000000000000000904" },
+  );
+  const signedOutOfScopePath = await signHttpRequest(
+    { method: "GET", url: "https://api.bank.example/v1/admin/keys" },
+    childRes.proof,
+    leafHolder.privateKey,
+    { iat: NOW, jti: "01J00000000000000000000905" },
+  );
+  const signedUvZero = await signHttpRequest(
+    { method: "GET", url: getUrl },
+    uvZeroProof,
+    rootHolder.privateKey,
+    { iat: NOW, jti: "01J00000000000000000000906" },
+  );
+  const signedNoCnf = await signHttpRequest(
+    { method: "GET", url: getUrl },
+    noCnfProof,
+    attacker.privateKey,
+    { iat: NOW, jti: "01J00000000000000000000907" },
+  );
+
+  const wrongTypPop = await signCompactEs256Jws(
+    signedRootGet.payload as unknown as Record<string, unknown>,
+    rootHolder.privateKey,
+    { typ: MANDATE_LINK_JWS_TYP },
+  );
+  const rootPopParts = signedRootGet.pop.split(".");
+  const algNonePop = `${base64UrlEncode(utf8Encode(canonicalJson({ alg: "none", typ: MANDATE_POP_JWS_TYP })))}.${rootPopParts[1]}.${rootPopParts[2]}`;
+  const wrongChainPop = await signCompactEs256Jws(
+    { ...signedRootGet.payload, chain_digest: await sha256Base64Url("other-chain") },
+    rootHolder.privateKey,
+    { typ: MANDATE_POP_JWS_TYP },
+  );
+
+  const baseOpts = { now: NOW, expectedRpId: RP_ID, expectedWebAuthnOrigin: ORIGIN, expectedRequestOrigin: "https://api.bank.example" };
+  const cases = [
+    {
+      id: "valid_root_get_pop",
+      request: { method: "GET", url: getUrl, headers: signedRootGet.headers },
+      options: baseOpts,
+      expect: { ok: true, depth: 0 },
+    },
+    {
+      id: "valid_attenuated_post_with_body",
+      request: { method: "POST", url: postUrl, headers: signedLeafPost.headers, body: postBody },
+      options: baseOpts,
+      expect: { ok: true, depth: 1 },
+    },
+    {
+      id: "valid_custom_scope_mapper_browser_act",
+      request: { method: "POST", url: postUrl, headers: signedLeafPost.headers, body: postBody },
+      options: { ...baseOpts, requiredCustomScope: "mandate:browser:act?ops=read&origin=app.bank.example" },
+      expect: { ok: true, depth: 1 },
+    },
+    {
+      id: "missing_proof_header",
+      request: { method: "GET", url: getUrl, headers: {} },
+      options: baseOpts,
+      expect: { ok: false, code: "missing_proof" },
+    },
+    {
+      id: "missing_pop_header",
+      request: { method: "GET", url: getUrl, headers: { [MANDATE_PROOF_HEADER]: signedRootGet.proofHeader } },
+      options: baseOpts,
+      expect: { ok: false, code: "missing_pop" },
+    },
+    {
+      id: "pop_wrong_signing_key",
+      request: { method: "GET", url: getUrl, headers: signedWrongKey.headers },
+      options: baseOpts,
+      expect: { ok: false, code: "pop_invalid_signature" },
+    },
+    {
+      id: "pop_tampered_signature",
+      request: {
+        method: "GET",
+        url: getUrl,
+        headers: { [MANDATE_PROOF_HEADER]: signedRootGet.proofHeader, [MANDATE_POP_HEADER]: flipSignatureTail(signedRootGet.pop) },
+      },
+      options: baseOpts,
+      expect: { ok: false, code: "pop_invalid_signature" },
+    },
+    {
+      id: "pop_wrong_typ_header",
+      request: {
+        method: "GET",
+        url: getUrl,
+        headers: { [MANDATE_PROOF_HEADER]: signedRootGet.proofHeader, [MANDATE_POP_HEADER]: wrongTypPop },
+      },
+      options: baseOpts,
+      expect: { ok: false, code: "invalid_pop" },
+    },
+    {
+      id: "pop_alg_none",
+      request: {
+        method: "GET",
+        url: getUrl,
+        headers: { [MANDATE_PROOF_HEADER]: signedRootGet.proofHeader, [MANDATE_POP_HEADER]: algNonePop },
+      },
+      options: baseOpts,
+      expect: { ok: false, code: "invalid_pop" },
+    },
+    {
+      id: "pop_chain_digest_mismatch",
+      request: {
+        method: "GET",
+        url: getUrl,
+        headers: { [MANDATE_PROOF_HEADER]: signedRootGet.proofHeader, [MANDATE_POP_HEADER]: wrongChainPop },
+      },
+      options: baseOpts,
+      expect: { ok: false, code: "pop_chain_mismatch" },
+    },
+    {
+      id: "pop_method_mismatch",
+      request: { method: "POST", url: getUrl, headers: signedRootGet.headers },
+      options: baseOpts,
+      expect: { ok: false, code: "pop_request_mismatch" },
+    },
+    {
+      id: "pop_path_mismatch",
+      request: { method: "GET", url: "https://api.bank.example/v1/transfers", headers: signedRootGet.headers },
+      options: baseOpts,
+      expect: { ok: false, code: "pop_request_mismatch" },
+    },
+    {
+      id: "pop_query_mismatch",
+      request: { method: "GET", url: "https://api.bank.example/v1/accounts/acct_42?limit=999", headers: signedRootGet.headers },
+      options: baseOpts,
+      expect: { ok: false, code: "pop_request_mismatch" },
+    },
+    {
+      id: "pop_origin_mismatch",
+      request: { method: "GET", url: "https://evil.bank.example/v1/accounts/acct_42?limit=10", headers: signedRootGet.headers },
+      options: { now: NOW, expectedRpId: RP_ID, expectedWebAuthnOrigin: ORIGIN },
+      expect: { ok: false, code: "pop_request_mismatch" },
+    },
+    {
+      id: "pop_body_tampered",
+      request: { method: "POST", url: postUrl, headers: signedLeafPost.headers, body: JSON.stringify({ amount: 99999, currency: "USD" }) },
+      options: baseOpts,
+      expect: { ok: false, code: "pop_body_mismatch" },
+    },
+    {
+      id: "pop_body_added_without_hash",
+      request: { method: "GET", url: getUrl, headers: signedRootGet.headers, body: "unexpected-body" },
+      options: baseOpts,
+      expect: { ok: false, code: "pop_body_mismatch" },
+    },
+    {
+      id: "pop_expired_past_age",
+      request: { method: "GET", url: getUrl, headers: signedRootGet.headers },
+      options: { ...baseOpts, now: NOW + 56 },
+      expect: { ok: false, code: "pop_expired" },
+    },
+    {
+      id: "pop_future_beyond_skew",
+      request: { method: "GET", url: getUrl, headers: signedRootGet.headers },
+      options: { ...baseOpts, now: NOW - 36 },
+      expect: { ok: false, code: "pop_expired" },
+    },
+    {
+      id: "pop_replayed_jti",
+      useReplayStore: true,
+      request: { method: "GET", url: getUrl, headers: signedRootGet.headers },
+      options: baseOpts,
+      expect: { ok: false, code: "pop_replayed" },
+    },
+    {
+      id: "proof_missing_cnf_jwk",
+      request: { method: "GET", url: getUrl, headers: signedNoCnf.headers },
+      options: baseOpts,
+      expect: { ok: false, code: "missing_cnf_jwk" },
+    },
+    {
+      id: "proof_uv_zero",
+      request: { method: "GET", url: getUrl, headers: signedUvZero.headers },
+      options: baseOpts,
+      expect: { ok: false, code: "user_verification_required" },
+    },
+    {
+      id: "out_of_scope_method",
+      request: { method: "DELETE", url: "https://api.bank.example/v1/accounts/acct_42", headers: signedOutOfScopeMethod.headers },
+      options: baseOpts,
+      expect: { ok: false, code: "not_covered" },
+    },
+    {
+      id: "out_of_scope_path",
+      request: { method: "GET", url: "https://api.bank.example/v1/admin/keys", headers: signedOutOfScopePath.headers },
+      options: baseOpts,
+      expect: { ok: false, code: "not_covered" },
+    },
+  ];
+
+  // Self-verify every HTTP PoP case before saving
+  for (const c of cases) {
+    const opts = { ...c.options } as Record<string, unknown>;
+    if (typeof opts.requiredCustomScope === "string") {
+      const fixed = opts.requiredCustomScope;
+      delete opts.requiredCustomScope;
+      opts.scopeMapper = () => fixed;
+    }
+    if (c.useReplayStore) {
+      const store = createMemoryReplayStore();
+      const first = await verifyHttpRequest(c.request, { ...opts, replayStore: store });
+      const second = await verifyHttpRequest(c.request, { ...opts, replayStore: store });
+      if (!first.ok || second.ok || second.code !== c.expect.code) {
+        throw new Error(`HTTP PoP replay vector ${c.id} mismatch: first=${JSON.stringify(first)} second=${JSON.stringify(second)}`);
+      }
+      continue;
+    }
+    const res = await verifyHttpRequest(c.request, opts);
+    if (res.ok !== c.expect.ok || (!res.ok && res.code !== c.expect.code)) {
+      throw new Error(`HTTP PoP vector ${c.id} mismatch: got ${JSON.stringify(res)}, expected ${JSON.stringify(c.expect)}`);
+    }
+  }
+  return { version: "mandate-vectors/http-pop-v1", cases };
+}
+
 mkdirSync("vectors", { recursive: true });
 const offline = await generateOfflineVectors();
 const narrowsVec = generateNarrowsVectors();
 const stamp = await generateStampVectors();
 const legacy = await generateLegacyAttestationVectors();
+const httpPop = await generateHttpPopVectors();
 
 writeFileSync("vectors/offline-v1.json", `${JSON.stringify(offline, null, 2)}\n`);
 writeFileSync("vectors/narrows-v1.json", `${JSON.stringify(narrowsVec, null, 2)}\n`);
 writeFileSync("vectors/stamp-v1.json", `${JSON.stringify(stamp, null, 2)}\n`);
 writeFileSync("vectors/legacy-attestation-v1.json", `${JSON.stringify(legacy, null, 2)}\n`);
+writeFileSync("vectors/http-pop.json", `${JSON.stringify(httpPop, null, 2)}\n`);
 
 console.log(
-  `Generated golden vectors: offline=${offline.cases.length}, narrows=${narrowsVec.cases.length}, stamp=${stamp.cases.length}, legacy=${legacy.cases.length}`,
+  `Generated golden vectors: offline=${offline.cases.length}, narrows=${narrowsVec.cases.length}, stamp=${stamp.cases.length}, legacy=${legacy.cases.length}, httpPop=${httpPop.cases.length}`,
 );

@@ -1,9 +1,12 @@
 /**
- * Built-in Mandate v1 verb registry.
+ * Built-in Mandate v1 verb registries.
  *
- * Includes general-purpose open-standard agent verbs (`exec:run`, `tool:call`,
- * `http:request`, `file:write`, `git:push`) alongside governance/workflow verbs
- * for drop-in interoperability with existing Mandate authorities.
+ * - `CORE_MANDATE_REGISTRY`: general open-standard agent, browser, HTTP, CLI/exec,
+ *   file, and git verbs (`exec:run`, `tool:call`, `http:request`, `file:write`,
+ *   `git:push`, `browser:act`).
+ * - `GOVERNANCE_MANDATE_REGISTRY`: workflow, review, role, secret, and deployment
+ *   governance preset verbs for drop-in interoperability with Mandate authorities.
+ * - `MANDATE_REGISTRY`: full backwards-compatible union of both registries.
  */
 
 import type { MandateParamSpec, MandateRegistry, MandateRegistryEntry } from "./registry-schema.js";
@@ -32,8 +35,8 @@ const TPM_V1 = ["gate:skip", "work:admin"] as const;
 const TPM_V2 = [...TPM_V1, "gate:waive_evidence"] as const;
 const TPM_V3 = [...TPM_V2, "gate:lower_impact"] as const;
 
-export const MANDATE_REGISTRY: MandateRegistry = {
-  // General-purpose agent & CLI verbs
+/** General-purpose open-standard agent, browser, HTTP, exec, tool, file, and git verbs. */
+export const CORE_MANDATE_REGISTRY: MandateRegistry = {
   "exec:run": verb({
     params: {
       argv_sha256: token,
@@ -79,7 +82,15 @@ export const MANDATE_REGISTRY: MandateRegistry = {
     enforcement_locus: "ci_ruleset",
     template: "Push commits to {repo}",
   }),
+  "browser:act": localVerb({
+    params: { origin: token, ops: { type: "level", required: true, values: ["read", "write"] }, work_ref: refOptional },
+    role_eligible: true,
+    template: "Let a browser agent {ops} on {origin}",
+  }),
+};
 
+/** Workflow, review, role delegation, secret, and deployment governance preset verbs. */
+export const GOVERNANCE_MANDATE_REGISTRY: MandateRegistry = {
   // Governance, review, and delegation verbs
   "gate:skip": verb({
     params: { gate: token, work_ref: refRequired },
@@ -161,9 +172,10 @@ export const MANDATE_REGISTRY: MandateRegistry = {
     template: "Deploy {service} to production",
   }),
   "ruleset:edit": verb({ params: { repo: token }, enforcement_locus: "ci_ruleset", template: "Edit the {repo} rulesets" }),
-  "browser:act": localVerb({
-    params: { origin: token, ops: { type: "level", required: true, values: ["read", "write"] }, work_ref: refOptional },
-    role_eligible: true,
-    template: "Let a browser agent {ops} on {origin}",
-  }),
+};
+
+/** Combined default Mandate v1 registry (`CORE_MANDATE_REGISTRY` + `GOVERNANCE_MANDATE_REGISTRY`). */
+export const MANDATE_REGISTRY: MandateRegistry = {
+  ...CORE_MANDATE_REGISTRY,
+  ...GOVERNANCE_MANDATE_REGISTRY,
 };

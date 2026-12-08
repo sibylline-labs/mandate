@@ -61,6 +61,22 @@ export const OFFLINE_ERROR_CODES = [
 ] as const;
 export type OfflineErrorCode = (typeof OFFLINE_ERROR_CODES)[number];
 
+export const HTTP_POP_ERROR_CODES = [
+  "missing_proof",
+  "missing_pop",
+  "invalid_pop",
+  "pop_invalid_signature",
+  "pop_chain_mismatch",
+  "pop_request_mismatch",
+  "pop_body_mismatch",
+  "pop_expired",
+  "pop_replayed",
+  "invalid_http_request",
+  "scope_mapping_failed",
+] as const;
+export type HttpPopErrorCode = (typeof HTTP_POP_ERROR_CODES)[number];
+export type VerifyHttpErrorCode = OfflineErrorCode | HttpPopErrorCode;
+
 export const MANDATE_STAMP_REFUSALS = [
   "jwks_unavailable",
   "malformed",

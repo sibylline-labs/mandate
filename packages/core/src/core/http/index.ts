@@ -1,0 +1,36 @@
+export { createMemoryReplayStore } from "./replay.js";
+export {
+  computeProofChainDigest,
+  decodeProofHeader,
+  defaultHttpScopeMapper,
+  encodeProofHeader,
+  normalizeHttpRequest,
+  readHttpBodyBytes,
+  readHttpHeader,
+  signHttpRequest,
+} from "./sign.js";
+export {
+  DEFAULT_MAX_CLOCK_SKEW_SECONDS,
+  DEFAULT_MAX_POP_AGE_SECONDS,
+  DEFAULT_MAX_POP_HEADER_BYTES,
+  DEFAULT_MAX_PROOF_HEADER_BYTES,
+  MANDATE_POP_HEADER,
+  MANDATE_POP_JWS_TYP,
+  MANDATE_POP_VERSION,
+  MANDATE_PROOF_HEADER,
+  type HttpBodyInput,
+  type HttpHeadersInput,
+  type HttpRequestLike,
+  type HttpScopeMapper,
+  type HttpScopeMapperContext,
+  type MandateHttpPopPayload,
+  type MemoryReplayStore,
+  type MemoryReplayStoreOptions,
+  type NormalizedHttpRequest,
+  type ReplayStore,
+  type SignedHttpRequest,
+  type SignHttpRequestOptions,
+  type VerifyHttpRequestOptions,
+  type VerifyHttpRequestResult,
+} from "./types.js";
+export { verifyHttpRequest } from "./verify.js";

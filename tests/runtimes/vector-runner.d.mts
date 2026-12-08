@@ -14,5 +14,11 @@ export interface VectorSummary {
 
 export function runGoldenVectors(
   mandate: unknown,
-  suites: { readonly offline: unknown; readonly narrows: unknown; readonly stamp: unknown; readonly legacy: unknown },
+  suites: {
+    readonly offline: unknown;
+    readonly narrows: unknown;
+    readonly stamp: unknown;
+    readonly legacy: unknown;
+    readonly httpPop?: unknown;
+  },
 ): Promise<VectorSummary>;
