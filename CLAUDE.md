@@ -27,7 +27,7 @@ bun run ci                      # run all gates end-to-end
 - **Isolated pure-WebCrypto source planes**:
   - `packages/core/src/core/`, `packages/core/src/testing/`, `packages/executor/src/`, and `packages/mcp/src/` — pure ES2022 + WebCrypto + Fetch API (`tsconfig.core.json` sets `"types": []`; `ast-grep` bans `node:*`, bare Node built-ins, and `cli/` imports).
   - `packages/core/src/cli/` — thin Node/Bun CLI (`verify`, `inspect`, `attenuate`, `exec`); the only published plane allowed to import `node:*`.
-- **Small, focused modules**: target 80–220 lines per source file; `scripts/check-hygiene.ts` enforces a 300-line ceiling across `packages/{core,executor,mcp}/src/`, `examples/{executor-app,executor-refunds,mcp-gateway,git-commit-guard}/`, and `playground/src/`.
+- **Small, focused modules**: target 80–220 lines per source file; `scripts/check-hygiene.ts` enforces a 300-line ceiling across `packages/{core,executor,mcp}/src/`, `examples/{edge-agent-auth,executor-app,executor-refunds,mcp-gateway,git-commit-guard}/`, and `playground/src/`.
 - **Fail closed and redact bearers**: untrusted inputs are `unknown`; malformed, expired, widened, or unknown inputs are refused; `mnd_` handles and `mct_` claim tokens are never printed, logged, or placed inside scopes or error strings.
 - **Error code documentation**: every refusal/error code declared in `packages/core/src/core/errors/codes.ts`, `packages/executor/src/types.ts`, and `packages/mcp/src/types.ts` must have a `### <code>` heading in `docs/ERRORS.md`.
 - **Public repository hygiene**: never commit internal org references, issue tracker keys, private document labels, or session paths. Run `bun run lint:scrub` before pushing.
@@ -35,6 +35,7 @@ bun run ci                      # run all gates end-to-end
 ## Documentation Map
 
 - `docs/README.md` — documentation index
-- `docs/ARCHITECTURE.md` — wire format, two-tier verification flow, and security boundaries
+- `docs/ARCHITECTURE.md` — wire format, two-tier verification flow, HTTP PoP, and security boundaries
+- `docs/THREAT-MODEL.md` — adversary model, anti-fraud threat analysis, and protocol comparison
 - `docs/ERRORS.md` — stable error/refusal code catalog and remediation
 - `docs/dev/LAYOUT.md` — annotated source tree

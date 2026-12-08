@@ -1,27 +1,44 @@
 # Mandate
 
-Passkey-signed, monotonically attenuating cryptographic authority for AI agents.
+[![CI](https://github.com/sibylline-labs/mandate/actions/workflows/ci.yml/badge.svg)](https://github.com/sibylline-labs/mandate/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/%40sibylline-labs%2Fmandate.svg)](https://www.npmjs.com/package/@sibylline-labs/mandate)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Zero Dependencies](https://img.shields.io/badge/dependencies-0-emerald.svg)](packages/core/package.json)
 
-`@sibylline-labs/mandate` is the zero-dependency, pure WebCrypto reference implementation of **Mandate Spec v1**. It runs identically on Node.js (`>= 20`), Bun, Cloudflare Workers (`workerd` without `nodejs_compat`), and browsers.
+Passkey-signed, monotonically attenuating cryptographic authority for AI agents and agent browsers.
+
+> **[Try Live with Touch ID → https://docs.sibylline.group/mandate/playground/](https://docs.sibylline.group/mandate/playground/)**
+> Sign a real WebAuthn ES256 root mandate, attenuate child scopes live with `narrows()`, verify an Edge HTTP Request PoP (`mandate-pop+jws`) in `< 1 ms`, and flip a single byte to watch pure browser WebCrypto fail closed. Zero backend, zero account required.
+
+`@sibylline-labs/mandate` is the zero-dependency, pure WebCrypto reference implementation of **Mandate Spec v1**. It runs identically on **Node.js (`>= 20`)**, **Bun**, **Cloudflare Workers (`workerd` without `nodejs_compat`)**, and **browsers**.
 
 ## Why Mandate
 
-AI agent gateways typically force a false choice between per-call approval popups (click fatigue) and unbounded static API keys (blind trust). Mandate gives a human operator a hardware-backed passkey ceremony (WebAuthn ES256, `UP=1` and `UV=1`) that delegates narrowly scoped, expiring authority to an agent. Each agent may attenuate that authority further to sub-agents — narrowing scopes, shortening expiry, reducing remaining depth and uses — and never widening it.
+AI agent gateways and anti-fraud edge teams face a false choice between per-call approval popups (click fatigue) and unbounded static API keys (blind trust). Mandate anchors agent authority in a hardware-backed human passkey ceremony (WebAuthn ES256, `UP=1` and `UV=1`) that delegates narrowly scoped, expiring authority to an agent. Each agent can monotonically attenuate that authority further to sub-agents — narrowing scopes, shortening expiry, and reducing depth/uses — and prove live key possession on every HTTP request via `X-Mandate-Pop` (`mandate-pop+jws`).
+
+```mermaid
+flowchart LR
+  H["Human Signer<br/>WebAuthn ES256 (UP=1, UV=1)"] -->|"root_digest challenge<br/>binds root cnf.jwk"| R["Root Mandate<br/>mandate-proof@1"]
+  R -->|"narrows() + ES256 JWS<br/>mandate-link+jws"| L["Leaf Agent / Browser<br/>holds leaf cnf.jwk"]
+  L -->|"X-Mandate-Proof +<br/>X-Mandate-Pop (ES256)"| E["Edge / MCP / Executor<br/>&lt; 1 ms Pure WebCrypto"]
+  E -.->|"Optional Tier 2<br/>instant revoke & max_uses"| A["Online Authority<br/>mandate-authority@1 (JWKS)"]
+```
 
 ## Two Verification Tiers
 
-1. **Tier 1 — Stateless Offline Proof (`mandate-proof@1`)**: 100% server-free verification over pure WebCrypto (`< 1 ms` per check). The human's WebAuthn passkey signs a canonical root request binding an agent's ephemeral P-256 key (`cnf.jwk`). Each delegation hop is a compact ES256 JWS (`typ: "mandate-link+jws"`) linked by `parent_digest`.
+1. **Tier 1 — Stateless Offline Proof & HTTP PoP (`mandate-proof@1` + `mandate-pop+jws`)**: 100% server-free verification over pure WebCrypto (`< 1 ms` per check). The human's WebAuthn passkey signs a canonical root request binding an agent's ephemeral P-256 key (`cnf.jwk`). Each delegation hop is a compact ES256 JWS (`typ: "mandate-link+jws"`) linked by `parent_digest`. For HTTP/edge APIs, the leaf agent signs a short-lived ES256 PoP (`typ: "mandate-pop+jws"`) binding `method`, `origin`, `path`, `query`, `body_sha256`, `iat`, `jti`, and `chain_digest` against a pluggable `ReplayStore`.
 2. **Tier 2 — Stateful Online Authority (`mandate-authority@1`)**: Open HTTP + JWKS protocol adding instant subtree revocation, single-session holder locks, ancestor-charged `max_uses` budgets, and async `request -> sign -> claim` approval flows. Includes a zero-dependency HTTP client, JWKS `MandateStamp` verifier, and in-memory reference authority (`createMemoryAuthority`).
 
-> **Security boundary:** Stateless Tier 1 proofs cannot enforce cross-process `max_uses` counts or pre-expiry instant revocation without shared state. Use short TTLs for Tier 1 proofs and upgrade to a Tier 2 Authority whenever single-use spend or instant revocation is required.
+> **Security boundary:** Stateless Tier 1 proofs cannot enforce cross-process `max_uses` counts or pre-expiry instant revocation without shared state. Pair Tier 1 HTTP PoP with short TTLs and a shared `ReplayStore` at the edge, and upgrade to a Tier 2 Authority whenever single-use spend or instant revocation is required. See the full [Threat Model & Security Analysis](docs/THREAT-MODEL.md).
 
-## Packages
+## Packages & Examples
 
-| Package | Purpose | Runtime dependencies |
+| Package / Example | Purpose | Runtime dependencies |
 |---|---|---|
-| [`@sibylline-labs/mandate`](packages/core/) | Mandate Spec v1 core verifier, `narrows()` lattice, Tier 2 Authority client/JWKS stamp verifier, and CLI | `dependencies: {}` |
+| [`@sibylline-labs/mandate`](packages/core/) | Mandate Spec v1 core verifier, HTTP Request PoP (`signHttpRequest` / `verifyHttpRequest`), `narrows()` lattice, `CORE_MANDATE_REGISTRY` / `GOVERNANCE_MANDATE_REGISTRY`, Tier 2 Authority client/JWKS verifier, and CLI | `dependencies: {}` |
 | [`@sibylline-labs/mandate-executor`](packages/executor/) | Drop-in `withMandateApprovals(router, scopeMapper, verifier)` middleware for [Executor](https://executor.sh) (`withApprovals` / `Approval<Input>`) | `dependencies: {}` (peers: `@sibylline-labs/mandate`, optional `apps`) |
 | [`@sibylline-labs/mandate-mcp`](packages/mcp/) | MCP JSON-RPC & Fetch HTTP gateway middleware (`_meta.mandate` / `X-Mandate` -> `mandate_required` + `sign_url`) | `dependencies: {}` (peer: `@sibylline-labs/mandate`) |
+| [`examples/edge-agent-auth`](examples/edge-agent-auth/) | Standalone zero-dep Fetch / Cloudflare Worker edge verifier for Agent Browsers (`mandate:browser:act` + HTTP PoP, `< 1 ms`) | `@sibylline-labs/mandate` |
 | [`examples/executor-app`](examples/executor-app/) | Deployable Mandate Executor app with React 19 passkey UI, SQLite audit log, and `review-refunds` + `github-merge` demos | Executor app manifest |
 | [`examples/executor-refunds`](examples/executor-refunds/) | Standalone `< 5`-min zero-account Executor refunds quickstart (Tier 1 offline + Tier 2 online) | `@sibylline-labs/mandate`, `@sibylline-labs/mandate-executor` |
 | [`examples/mcp-gateway`](examples/mcp-gateway/) | Standalone `< 5`-min zero-account local HTTP MCP JSON-RPC 2.0 gateway quickstart | `@sibylline-labs/mandate`, `@sibylline-labs/mandate-mcp` |
@@ -40,60 +57,84 @@ Zero third-party runtime dependencies across all published packages (`"dependenc
 
 ## Quickstart
 
-### Verify an Offline Proof
+### Edge HTTP Request Proof-of-Possession (`< 1 ms`, Cloudflare Workers / Fetch)
 
 ```ts
-import { verifyOfflineProof } from "@sibylline-labs/mandate";
+import {
+  CORE_MANDATE_REGISTRY,
+  createMemoryReplayStore,
+  signHttpRequest,
+  verifyHttpRequest,
+} from "@sibylline-labs/mandate";
 
-const result = await verifyOfflineProof(proofJson, {
-  expectedRpId: "example.com",
-  requiredScope: "mandate:exec:run?argv_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+// Agent side: sign the exact outgoing HTTP request with the leaf cnf.jwk private key
+const signed = await signHttpRequest(
+  { method: "GET", url: "https://api.bank.example/v1/accounts?limit=10" },
+  attenuatedProof,
+  leafAgentPrivateKey,
+);
+
+const req = new Request("https://api.bank.example/v1/accounts?limit=10", {
+  method: "GET",
+  headers: signed.headers, // X-Mandate-Proof + X-Mandate-Pop (ES256)
 });
 
-if (!result.ok) {
-  throw new Error(`Denied: ${result.code} — ${result.detail}`);
+// Edge Worker / API side: verify WebAuthn root + chain + leaf cnf.jwk PoP + replay store
+const replayStore = createMemoryReplayStore();
+const res = await verifyHttpRequest(req, {
+  expectedRpId: "bank.example",
+  expectedRequestOrigin: "https://api.bank.example",
+  registry: CORE_MANDATE_REGISTRY,
+  replayStore,
+});
+
+if (!res.ok) {
+  return new Response(JSON.stringify({ code: res.code, detail: res.detail }), { status: 401 });
 }
-console.log("Verified chain digest:", result.chainDigest);
+console.log("Verified agent request:", res.chainDigest, res.pop.jti);
 ```
 
-### Narrowing Lattice (`narrows`)
+### Verify an Offline Proof & Narrowing Lattice (`narrows`)
 
 ```ts
-import { narrows, describeMandateScope } from "@sibylline-labs/mandate";
+import {
+  CORE_MANDATE_REGISTRY,
+  describeMandateScope,
+  narrows,
+  verifyOfflineProof,
+} from "@sibylline-labs/mandate";
 
-const parent = ["mandate:browser:act?ops=write&origin=docs.example.com"];
-const child = "mandate:browser:act?ops=read&origin=docs.example.com";
+const parent = ["mandate:browser:act?ops=write&origin=app.bank.example"];
+const child = "mandate:browser:act?ops=read&origin=app.bank.example";
 
-narrows(parent, child); // true (`read` <= `write`)
-describeMandateScope(child); // "Let a browser agent read on docs.example.com"
+narrows(parent, child, { registry: CORE_MANDATE_REGISTRY }); // true (`read` <= `write`)
+describeMandateScope(child, CORE_MANDATE_REGISTRY); // "Let a browser agent read on app.bank.example"
+
+const result = await verifyOfflineProof(proofJson, {
+  expectedRpId: "bank.example",
+  registry: CORE_MANDATE_REGISTRY,
+  requiredScope: child,
+});
+if (!result.ok) throw new Error(`Denied: ${result.code} — ${result.detail}`);
 ```
 
-### Verify a Tier 2 `MandateStamp` against JWKS
+> Use `CORE_MANDATE_REGISTRY` for general agent/browser/HTTP/CLI/file/git scopes, `GOVERNANCE_MANDATE_REGISTRY` for workflow/governance presets, or `MANDATE_REGISTRY` (the combined union).
 
-```ts
-import { verifyMandateStamp } from "@sibylline-labs/mandate";
-
-const check = await verifyMandateStamp(stamp, jwks, { expectedOrgId: "org_01J..." });
-if (!check.verified) {
-  throw new Error(`Stamp rejected: ${check.reason}`);
-}
-```
-
-### CLI
+### CLI (`npx @sibylline-labs/mandate`)
 
 ```bash
 # Inspect a proof and render every signed scope in plain English
-npx mandate inspect proof.json
+npx @sibylline-labs/mandate inspect proof.json
 
 # Verify an offline proof against an expected scope and RP ID
-npx mandate verify proof.json --rp-id example.com --scope "mandate:work:admin?work_ref=github:acme/repo"
+npx @sibylline-labs/mandate verify proof.json --rp-id example.com --scope "mandate:work:admin?work_ref=github:acme/repo"
 
 # Attenuate a proof to a narrower child bundle
-npx mandate attenuate --proof parent.json --key agent-key.jwk.json \
+npx @sibylline-labs/mandate attenuate --proof parent.json --key agent-key.jwk.json \
   --scope "mandate:exec:run?argv_sha256=<sha256>" --exp 1900000000 --out child.json
 
 # Gate command execution with canonical argv_sha256 pinning
-npx mandate exec --proof child.json --scope "mandate:exec:run" -- git status --short
+npx @sibylline-labs/mandate exec --proof child.json --scope "mandate:exec:run" -- git status --short
 ```
 
 ### Executor Approval Middleware (`@sibylline-labs/mandate-executor`)
@@ -134,18 +175,31 @@ const mandate = createMcpMandateMiddleware({
 export const fetchHandler = mandate.wrapFetchHandler(upstreamMcpHandler);
 ```
 
+### Verify a Tier 2 `MandateStamp` against JWKS
+
+```ts
+import { verifyMandateStamp } from "@sibylline-labs/mandate";
+
+const check = await verifyMandateStamp(stamp, jwks, { expectedOrgId: "org_01J..." });
+if (!check.verified) {
+  throw new Error(`Stamp rejected: ${check.reason}`);
+}
+```
+
 ## Golden Test Vectors
 
-Language-agnostic JSON test vectors live in [`vectors/`](vectors/) so implementations in Go, Rust, Python, Swift, or Java can prove wire-level interoperability. The same suite runs in CI across **Node.js**, **Bun**, and **Cloudflare `workerd`** (without `nodejs_compat`).
+72 language-agnostic JSON test vectors live in [`vectors/`](vectors/) (`offline-v1.json`, `narrows-v1.json`, `stamp-v1.json`, `legacy-attestation-v1.json`, and `http-pop.json`) so implementations in Go, Rust, Python, Swift, or Java can prove wire-level interoperability. The same suite runs in CI across **Node.js (20/22/24)**, **Bun**, and **Cloudflare `workerd`** (zero `nodejs_compat`).
 
 ## Documentation
 
-- [Documentation Index](docs/README.md)
+- [Threat Model & Security Analysis](docs/THREAT-MODEL.md)
 - [Architecture & Wire Specification](docs/ARCHITECTURE.md)
+- [Interactive Touch ID & Edge PoP Playground](https://docs.sibylline.group/mandate/playground/) ([local guide](playground/README.md))
+- [Edge Agent Auth Cloudflare Worker Example](examples/edge-agent-auth/README.md)
 - [Tier 2 Online Authority OpenAPI 3.1 Spec](docs/openapi/mandate-v1.yaml)
-- [Interactive Touch ID Passkey Playground](playground/README.md)
 - [Error Codes Reference](docs/ERRORS.md)
 - [Repository Layout](docs/dev/LAYOUT.md)
+- [Documentation Index](docs/README.md)
 - [Hosted Docs (`docs.sibylline.group/mandate`)](https://docs.sibylline.group/mandate)
 
 ## Contributing

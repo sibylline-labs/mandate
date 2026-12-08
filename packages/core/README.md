@@ -1,13 +1,16 @@
 # @sibylline-labs/mandate
 
-Zero-dependency, pure WebCrypto implementation of **Mandate Spec v1** — passkey-signed, monotonically attenuating cryptographic authority for AI agents.
+Zero-dependency, pure WebCrypto implementation of **Mandate Spec v1** — passkey-signed, monotonically attenuating cryptographic authority for AI agents and agent browsers.
 
-Runs identically in Node.js (`>= 20`), Bun, Cloudflare Workers (`workerd`), and browsers.
+Runs identically in Node.js (`>= 20`), Bun, Cloudflare Workers (`workerd` without `nodejs_compat`), and browsers.
 
 - **Zero runtime dependencies** (`"dependencies": {}`)
 - **Tier 1 offline verifier**: WebAuthn ES256 (`UP=1`, `UV=1`, `rpIdHash`) + chained `cnf.jwk` ES256 JWS links + attenuation
-- **6-type `narrows()` lattice**: `int`, `timestamp`, `set`, `level`, `enum`, and pluggable `ref` (`linear:`, `github:`, `url:`, `path:`, custom)
+- **HTTP Request Proof-of-Possession (`signHttpRequest` / `verifyHttpRequest`)**: ES256 `mandate-pop+jws` binding `method`, `origin`, `path`, `query`, `body_sha256`, `iat`, `jti`, and `chain_digest` against leaf `cnf.jwk` + pluggable `ReplayStore`
+- **6-type `narrows()` lattice & split registries**: `CORE_MANDATE_REGISTRY` (open-standard agent/browser/HTTP/exec/tool/file/git verbs), `GOVERNANCE_MANDATE_REGISTRY` (workflow preset), and backwards-compatible `MANDATE_REGISTRY`
 - **Tier 2 online support**: JWKS `MandateStamp` verifier, Fetch HTTP client, and in-memory reference authority (`@sibylline-labs/mandate/testing`)
-- **Thin CLI**: `mandate verify`, `mandate inspect`, `mandate attenuate`, `mandate exec` (with `argv_sha256` pinning)
+- **Thin CLI (`npx @sibylline-labs/mandate`)**: `verify`, `inspect`, `attenuate`, `exec` (with `argv_sha256` pinning)
 
-Full specification, golden test vectors, and contributor docs: https://github.com/sibylline-labs/mandate
+Try live with Touch ID: https://docs.sibylline.group/mandate/playground/
+
+Full specification, threat model, golden test vectors, and examples: https://github.com/sibylline-labs/mandate
