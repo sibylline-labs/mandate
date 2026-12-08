@@ -1,7 +1,20 @@
 /**
- * Default runtime configuration for the Mandate Executor demo app.
- * Overridable via `mandate.configure` or by passing options to `createMandateDemoApp`.
+ * Runtime configuration, optional Executor app-account provider, and SQLite
+ * persistence helpers for the Mandate Executor demo app.
  */
+
+import {
+  defineProvider,
+  object,
+  plain,
+  secrets,
+  string,
+  type AccountOf,
+  type MutationContext,
+  type QueryContext,
+  type SqlReader,
+  type SqlTransaction,
+} from "apps";
 
 export interface MandateDemoAppConfig {
   readonly authorityUrl?: string | null;
@@ -31,6 +44,60 @@ export const DEFAULT_DEMO_CONFIG: MandateDemoAppConfig = {
   signUrlTemplate: null,
 };
 
+export const mandateAuthorityProvider = defineProvider({
+  name: "Mandate Authority",
+  auth: {
+    config: secrets({
+      label: "Mandate Relying Party & Authority",
+      guide:
+        "Configure durable Mandate verifier settings across cold isolates. Leave unlinked to run the zero-account localhost demo.",
+      fields: object({
+        expectedRpId: plain(
+          string({
+            minLength: 1,
+            title: "Expected RP ID",
+            description:
+              "WebAuthn relying party domain used to verify offline Mandate passkey assertions (for example, app.example.com).",
+          }),
+        ),
+        expectedOrigin: plain(
+          string({
+            title: "Expected Origin",
+            description:
+              "Optional exact WebAuthn origin (for example, `https://app.example.com`). Leave blank to derive the HTTPS origin from Expected RP ID.",
+          }).optional(),
+        ),
+        authorityUrl: plain(
+          string({
+            title: "Authority URL",
+            description:
+              "Optional online Mandate Authority base URL for Tier 2 handle verification and sign_url requests.",
+          }).optional(),
+        ),
+        signUrlTemplate: plain(
+          string({
+            title: "Sign URL Template",
+            description:
+              "Optional signing URL template containing {scope} used when no online Authority URL is configured.",
+          }).optional(),
+        ),
+      }),
+    }),
+  },
+});
+
+export const mandateAppRequirements = {
+  app: {
+    accounts: {
+      mandateAuthority: mandateAuthorityProvider.many(),
+    },
+  },
+} as const;
+
+export type MandateAppQueryContext = QueryContext<typeof mandateAppRequirements>;
+export type MandateAppMutationContext = MutationContext<typeof mandateAppRequirements>;
+export type MandateAuthorityAccount = AccountOf<typeof mandateAuthorityProvider>;
+
 export function resolveDemoConfig(input: MandateDemoAppConfig = {}): ResolvedDemoAppConfig {
   return {
     authorityUrl: input.authorityUrl ?? DEFAULT_DEMO_CONFIG.authorityUrl ?? null,
@@ -39,6 +106,117 @@ export function resolveDemoConfig(input: MandateDemoAppConfig = {}): ResolvedDem
     allowInsecureHttp: input.allowInsecureHttp ?? DEFAULT_DEMO_CONFIG.allowInsecureHttp ?? false,
     defaultSession: input.defaultSession ?? DEFAULT_DEMO_CONFIG.defaultSession ?? "executor:mandate-demo",
     signUrlTemplate: input.signUrlTemplate ?? DEFAULT_DEMO_CONFIG.signUrlTemplate ?? null,
-    updatedAt: Math.floor(Date.now() / 1000),
+    updatedAt: 0,
+  };
+}
+
+function normalizeOptionalString(value: string | null | undefined): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+export function extractAccountConfig(
+  accounts: readonly MandateAuthorityAccount[],
+): MandateDemoAppConfig | null {
+  const linked = accounts[0];
+  if (linked === undefined) return null;
+  const rpId = normalizeOptionalString(linked.fields.expectedRpId);
+  return {
+    ...(rpId !== null ? { expectedRpId: rpId } : {}),
+    expectedOrigin: normalizeOptionalString(linked.fields.expectedOrigin),
+    authorityUrl: normalizeOptionalString(linked.fields.authorityUrl),
+    signUrlTemplate: normalizeOptionalString(linked.fields.signUrlTemplate),
+  };
+}
+
+export function resolveAccountFallbackConfig(
+  baseConfig: ResolvedDemoAppConfig,
+  accounts: readonly MandateAuthorityAccount[],
+): ResolvedDemoAppConfig {
+  const accountPatch = extractAccountConfig(accounts);
+  if (accountPatch === null) return baseConfig;
+  return {
+    ...baseConfig,
+    ...(accountPatch.expectedRpId ? { expectedRpId: accountPatch.expectedRpId } : {}),
+    expectedOrigin: accountPatch.expectedOrigin ?? null,
+    authorityUrl: accountPatch.authorityUrl ?? null,
+    signUrlTemplate: accountPatch.signUrlTemplate ?? null,
+  };
+}
+
+export function configsEqual(a: ResolvedDemoAppConfig, b: ResolvedDemoAppConfig): boolean {
+  return (
+    a.authorityUrl === b.authorityUrl &&
+    a.expectedRpId === b.expectedRpId &&
+    a.expectedOrigin === b.expectedOrigin &&
+    a.allowInsecureHttp === b.allowInsecureHttp &&
+    a.defaultSession === b.defaultSession &&
+    a.signUrlTemplate === b.signUrlTemplate
+  );
+}
+
+interface MandateConfigRow {
+  [key: string]: string | number | null | ArrayBuffer;
+  authority_url: string | null;
+  expected_rp_id: string;
+  expected_origin: string | null;
+  allow_insecure_http: number;
+  default_session: string;
+  sign_url_template: string | null;
+  updated_at: number;
+}
+
+export function readPersistedConfig(sql: SqlReader): ResolvedDemoAppConfig | null {
+  const row = sql
+    .exec<MandateConfigRow>(
+      `SELECT authority_url, expected_rp_id, expected_origin, allow_insecure_http, default_session, sign_url_template, updated_at
+       FROM mandate_config
+       WHERE id = 1`,
+    )
+    .toArray()[0];
+  if (row === undefined) return null;
+  return {
+    authorityUrl: row.authority_url,
+    expectedRpId: row.expected_rp_id,
+    expectedOrigin: row.expected_origin,
+    allowInsecureHttp: row.allow_insecure_http !== 0,
+    defaultSession: row.default_session,
+    signUrlTemplate: row.sign_url_template,
+    updatedAt: row.updated_at,
+  };
+}
+
+export function writePersistedConfig(tx: SqlTransaction, cfg: ResolvedDemoAppConfig): void {
+  tx.exec(
+    `INSERT INTO mandate_config (id, authority_url, expected_rp_id, expected_origin, allow_insecure_http, default_session, sign_url_template, updated_at)
+     VALUES (1, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET
+       authority_url = excluded.authority_url,
+       expected_rp_id = excluded.expected_rp_id,
+       expected_origin = excluded.expected_origin,
+       allow_insecure_http = excluded.allow_insecure_http,
+       default_session = excluded.default_session,
+       sign_url_template = excluded.sign_url_template,
+       updated_at = excluded.updated_at`,
+    cfg.authorityUrl,
+    cfg.expectedRpId,
+    cfg.expectedOrigin,
+    cfg.allowInsecureHttp ? 1 : 0,
+    cfg.defaultSession,
+    cfg.signUrlTemplate,
+    cfg.updatedAt,
+  );
+}
+
+export function toConfigRecord(cfg: ResolvedDemoAppConfig) {
+  return {
+    ...(cfg.authorityUrl ? { authorityUrl: cfg.authorityUrl } : {}),
+    expectedRpId: cfg.expectedRpId,
+    ...(cfg.expectedOrigin ? { expectedOrigin: cfg.expectedOrigin } : {}),
+    allowInsecureHttp: cfg.allowInsecureHttp,
+    defaultSession: cfg.defaultSession,
+    ...(cfg.signUrlTemplate ? { signUrlTemplate: cfg.signUrlTemplate } : {}),
+    updatedAt: cfg.updatedAt,
   };
 }

@@ -47,6 +47,58 @@ export default defineApp(
 );
 ```
 
+## Durable Configuration on Serverless / `workerd` Cold Isolates
+
+On hosted Executor (`workerd`), isolates recycle between requests and discard module-level state. Because Executor's `ApprovalContext` (`{ toolName, toolInput, signal }`) does not expose `ctx.sql`, an app that wraps tools with `withMandateApprovals` should source mutable verifier configuration either statically or from an Executor `app` account injected into an async `defineApp(requirements, async (ctx) => ...)` factory.
+
+Using `defineProvider(...).many()` with `plain()` fields in `app.accounts` makes the configuration durable on every cold isolate while still allowing zero-account installs to fall back to defaults:
+
+```ts
+import { defineApp, defineProvider, object, plain, secrets, string } from "apps";
+import { createMandateVerifier, withMandateApprovals } from "@sibylline-labs/mandate-executor";
+
+const mandateAuthorityProvider = defineProvider({
+  name: "Mandate Authority",
+  auth: {
+    config: secrets({
+      label: "Mandate Relying Party & Authority",
+      fields: object({
+        expectedRpId: plain(string({ minLength: 1 })),
+        expectedOrigin: plain(string().optional()),
+        authorityUrl: plain(string().optional()),
+        signUrlTemplate: plain(string().optional()),
+      }),
+    }),
+  },
+});
+
+const requirements = {
+  app: { accounts: { mandateAuthority: mandateAuthorityProvider.many() } },
+} as const;
+
+export default defineApp(requirements, async (ctx) => {
+  const linked = ctx.app.accounts.mandateAuthority[0]?.fields;
+  const verifier = createMandateVerifier({
+    offline: {
+      expectedRpId: linked?.expectedRpId ?? "localhost",
+      ...(linked?.expectedOrigin ? { expectedOrigin: linked.expectedOrigin } : {}),
+    },
+    ...(linked?.authorityUrl
+      ? { online: { client: { baseUrl: linked.authorityUrl }, requestOnDenied: true } }
+      : {}),
+    ...(linked?.signUrlTemplate
+      ? { signUrl: ({ scope }) => linked.signUrlTemplate!.replace("{scope}", encodeURIComponent(scope)) }
+      : {}),
+  });
+
+  return {
+    tools: withMandateApprovals(baseTools, scopeMapper, verifier),
+  };
+});
+```
+
+If your app also exposes configuration or verification handlers that receive `ctx.sql`, hydrate persisted rows from SQLite in each handler (falling back to `ctx.app.accounts` and defaults) and avoid rebuilding an in-isolate verifier when settings are unchanged so in-memory offline `max_uses` tracking stays intact across warm invocations. See [`examples/executor-app`](../../examples/executor-app/) for a complete worked implementation.
+
 Import `@sibylline-labs/mandate-executor/core` for pure WebCrypto/Fetch environments where `apps` is not installed.
 
 Full specification and worked Executor app: https://github.com/sibylline-labs/mandate
