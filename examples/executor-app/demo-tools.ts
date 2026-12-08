@@ -4,6 +4,7 @@
  */
 
 import { array, mutation, number, object, query, string } from "apps";
+import type { MandateAppMutationContext, MandateAppQueryContext } from "./config.js";
 import { type DemoRuntimeState, safeDescribe } from "./mandate-ops.js";
 import { MergeRecord, RefundRecord } from "./schema.js";
 import { mapDemoToolToScope } from "./scopes.js";
@@ -22,7 +23,7 @@ export function createDemoTools(runtime: DemoRuntimeState) {
       }),
       output: RefundRecord,
     },
-    async (ctx, input) => {
+    async (ctx: MandateAppMutationContext, input) => {
       const id = `ref_${crypto.randomUUID()}`;
       const createdAt = Math.floor(Date.now() / 1000);
       const currency = input.currency.trim().toUpperCase();
@@ -76,7 +77,7 @@ export function createDemoTools(runtime: DemoRuntimeState) {
       input: object({ limit: number().default(25) }),
       output: array(RefundRecord),
     },
-    async (ctx, { limit }) => {
+    async (ctx: MandateAppQueryContext, { limit }) => {
       const safeLimit = Math.max(1, Math.min(100, Math.floor(limit)));
       return ctx.sql
         .exec<{
@@ -116,7 +117,7 @@ export function createDemoTools(runtime: DemoRuntimeState) {
       }),
       output: MergeRecord,
     },
-    async (ctx, input) => {
+    async (ctx: MandateAppMutationContext, input) => {
       const id = `mrg_${crypto.randomUUID()}`;
       const createdAt = Math.floor(Date.now() / 1000);
       const meta = runtime.lastGrantMeta("github.mergePr");
@@ -169,7 +170,7 @@ export function createDemoTools(runtime: DemoRuntimeState) {
       input: object({ limit: number().default(25) }),
       output: array(MergeRecord),
     },
-    async (ctx, { limit }) => {
+    async (ctx: MandateAppQueryContext, { limit }) => {
       const safeLimit = Math.max(1, Math.min(100, Math.floor(limit)));
       return ctx.sql
         .exec<{

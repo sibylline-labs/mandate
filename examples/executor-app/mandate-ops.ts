@@ -3,6 +3,7 @@
  * helpers for the Mandate Executor demo app.
  */
 
+import type { SqlReader } from "apps";
 import {
   describeMandateScope,
   MANDATE_OFFLINE_PROOF_VERSION,
@@ -15,7 +16,15 @@ import {
   type MandateApprovalDecisionEvent,
   type MandateVerifier,
 } from "@sibylline-labs/mandate-executor";
-import { resolveDemoConfig, type MandateDemoAppConfig, type ResolvedDemoAppConfig } from "./config.js";
+import {
+  configsEqual,
+  readPersistedConfig,
+  resolveAccountFallbackConfig,
+  resolveDemoConfig,
+  type MandateAuthorityAccount,
+  type MandateDemoAppConfig,
+  type ResolvedDemoAppConfig,
+} from "./config.js";
 import { DEMO_MANDATE_REGISTRY } from "./scopes.js";
 
 const MAX_RING_DECISIONS = 100;
@@ -39,6 +48,7 @@ export interface DemoRuntimeState {
   readonly ringDecisions: Array<RingDecisionEntry>;
   readonly verifier: MandateVerifier;
   readonly recordApprovalDecision: (event: MandateApprovalDecisionEvent) => void;
+  readonly syncConfig: (next: ResolvedDemoAppConfig) => ResolvedDemoAppConfig;
   readonly updateConfig: (next: Partial<ResolvedDemoAppConfig>) => ResolvedDemoAppConfig;
   readonly lastGrantMeta: (toolName: string) => { readonly tier: string; readonly chainDigest?: string };
 }
@@ -88,13 +98,21 @@ export function createDemoRuntimeState(initial?: MandateDemoAppConfig): DemoRunt
       verify: (req) => activeVerifier.verify(req),
       requestMandate: (scope, opts) => activeVerifier.requestMandate(scope, opts),
     },
+    syncConfig(next) {
+      const changed = !configsEqual(config, next);
+      config = next;
+      if (changed) activeVerifier = buildVerifierFromConfig(config);
+      return config;
+    },
     updateConfig(patch) {
-      config = {
+      const next: ResolvedDemoAppConfig = {
         ...config,
         ...patch,
-        updatedAt: Math.floor(Date.now() / 1000),
+        updatedAt: patch.updatedAt ?? Math.floor(Date.now() / 1000),
       };
-      activeVerifier = buildVerifierFromConfig(config);
+      const changed = !configsEqual(config, next);
+      config = next;
+      if (changed) activeVerifier = buildVerifierFromConfig(config);
       return config;
     },
     recordApprovalDecision(event) {
@@ -143,6 +161,16 @@ export function createDemoRuntimeState(initial?: MandateDemoAppConfig): DemoRunt
       return lastGrants.get(toolName) ?? { tier: "offline" };
     },
   };
+}
+
+export function hydrateRuntimeConfig(
+  sql: SqlReader,
+  accounts: readonly MandateAuthorityAccount[],
+  baseConfig: ResolvedDemoAppConfig,
+  runtime: DemoRuntimeState,
+): ResolvedDemoAppConfig {
+  const resolved = readPersistedConfig(sql) ?? resolveAccountFallbackConfig(baseConfig, accounts);
+  return runtime.syncConfig(resolved);
 }
 
 export function safeDescribe(scope: string): string | undefined {
