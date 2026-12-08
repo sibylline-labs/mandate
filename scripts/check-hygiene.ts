@@ -45,7 +45,6 @@ const REQUIRED_DOCS = [
   "docs/README.md",
   "docs/ARCHITECTURE.md",
   "docs/ERRORS.md",
-  "docs/UPSTREAM-EXECUTOR-RFC.md",
   "docs/dev/LAYOUT.md",
   "docs/openapi/mandate-v1.yaml",
 ];

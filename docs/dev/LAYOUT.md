@@ -94,6 +94,6 @@ scripts/
 ├── generate-vectors.ts             # deterministic golden vector generator
 └── test-workerd.ts                 # bundles core + executor/core + mcp into workerd (zero nodejs_compat)
 tests/                              # Bun unit/integration/CLI/OpenAPI/package tests, Node/Bun runners, e2e/{clean-room-examples,executor-live,playground-webauthn}.test.ts
-docs/                               # ARCHITECTURE.md, ERRORS.md, UPSTREAM-EXECUTOR-RFC.md, dev/LAYOUT.md, openapi/mandate-v1.yaml
+docs/                               # ARCHITECTURE.md, ERRORS.md, dev/LAYOUT.md, openapi/mandate-v1.yaml
 .github/workflows/                  # ci.yml (cross-runtime PR gates) & release.yml (OIDC npm publish)
 ```
