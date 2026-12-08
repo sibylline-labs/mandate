@@ -14,6 +14,8 @@
 import assert from "node:assert/strict";
 import {
   attenuateOfflineProof,
+  base64UrlDecode,
+  base64UrlEncode,
   createMemoryAuthority,
   describeMandateScope,
   exportPublicJwk,
@@ -35,9 +37,10 @@ const RP_ID = "refunds.example";
 const SIGN_URL_BASE = "https://signer.example/mandates/sign";
 
 function tamperLastByte(base64url) {
-  const last = base64url.slice(-1);
-  const replacement = last === "A" ? "B" : "A";
-  return `${base64url.slice(0, -1)}${replacement}`;
+  const bytes = base64UrlDecode(base64url);
+  assert.ok(bytes && bytes.length > 0, "expected canonical base64url signature");
+  bytes[bytes.length - 1] ^= 0x01;
+  return base64UrlEncode(bytes);
 }
 
 async function main() {

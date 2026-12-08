@@ -21,6 +21,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  base64UrlDecode,
+  base64UrlEncode,
   computeArgvSha256,
   exportPrivateJwk,
   exportPublicJwk,
@@ -42,8 +44,11 @@ function runCmd(cmd, args, opts = {}) {
   return res;
 }
 
-function tamperLastByte(str) {
-  return `${str.slice(0, -1)}${str.endsWith("A") ? "B" : "A"}`;
+function tamperLastByte(base64url) {
+  const bytes = base64UrlDecode(base64url);
+  assert.ok(bytes && bytes.length > 0, "expected canonical base64url signature");
+  bytes[bytes.length - 1] ^= 0x01;
+  return base64UrlEncode(bytes);
 }
 
 async function main() {
