@@ -60,3 +60,41 @@ export function openInStandaloneVerifier(proofJson: string, rpId: string, requir
   switchPlaygroundTab("verifier");
   void runStandaloneVerify();
 }
+
+/** Download a JSON proof bundle to disk as `mandate-proof.json`. */
+export function downloadProofBundle(proof: unknown): void {
+  const blob = new Blob([`${JSON.stringify(proof, null, 2)}\n`], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "mandate-proof.json";
+  a.click();
+}
+
+/** Copy a JSON proof bundle to the clipboard, returning its byte length. */
+export async function copyProofBundle(proof: unknown): Promise<number> {
+  const text = `${JSON.stringify(proof, null, 2)}\n`;
+  await navigator.clipboard?.writeText(text).catch(() => {});
+  return text.length;
+}
+
+/** Render a status line with ok, warn, or error tone. */
+export function setStatus(id: string, message: string, tone: "ok" | "err" | "warn" = "ok"): void {
+  const el = byId(id);
+  el.textContent = message;
+  el.className = tone === "err" ? "status-msg txt-err" : tone === "warn" ? "status-msg txt-warn" : "status-msg txt-ok";
+}
+
+/** Update the Step 01 key-mode badge (hardware passkey vs simulated demo key). */
+export function updateKeyModeBadge(mode: "hardware" | "simulated" | null): void {
+  const badge = byId("key-mode-badge");
+  if (mode === null) {
+    badge.className = "pill pill-muted";
+    badge.textContent = "NO KEY ENROLLED";
+  } else if (mode === "simulated") {
+    badge.className = "pill pill-warn";
+    badge.textContent = "SIMULATED SOFTWARE KEY · DEMO ONLY";
+  } else {
+    badge.className = "pill pill-ok";
+    badge.textContent = "HARDWARE PASSKEY · WEBAUTHN UP=1 UV=1";
+  }
+}

@@ -16,6 +16,7 @@ const LOC_ROOTS = [
   "packages/core/src",
   "packages/executor/src",
   "packages/mcp/src",
+  "examples/edge-agent-auth",
   "examples/executor-app",
   "examples/executor-refunds",
   "examples/mcp-gateway",
@@ -37,6 +38,7 @@ const REQUIRED_DOCS = [
   "packages/executor/LICENSE",
   "packages/mcp/README.md",
   "packages/mcp/LICENSE",
+  "examples/edge-agent-auth/README.md",
   "examples/executor-app/README.md",
   "examples/executor-refunds/README.md",
   "examples/mcp-gateway/README.md",
@@ -45,6 +47,7 @@ const REQUIRED_DOCS = [
   "docs/README.md",
   "docs/ARCHITECTURE.md",
   "docs/ERRORS.md",
+  "docs/THREAT-MODEL.md",
   "docs/dev/LAYOUT.md",
   "docs/openapi/mandate-v1.yaml",
 ];

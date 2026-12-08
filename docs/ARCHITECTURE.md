@@ -82,15 +82,31 @@ Role scopes (`role:<name>@<N>`) cover lower-or-equal versions of the same role (
    - direct-root-only verbs forbid any delegation (`max_depth === 0`, `links.length === 0`)
    - when `requiredScope` is provided, `coveringScope(leaf.scopes, requiredScope) !== null`.
 
-## 5. Tier 2 Online Authority & `MandateStamp`
+## 5. HTTP Request Proof-of-Possession (`mandate-pop+jws`)
+
+To prevent bearer replay of a stolen `mandate-proof@1` bundle across HTTP requests, the leaf agent proves possession of its bound `cnf.jwk` private key on every request:
+
+1. Request headers carry `X-Mandate-Proof` (base64url-encoded canonical JSON or single-line JSON of `mandate-proof@1`) and `X-Mandate-Pop` (compact ES256 JWS with `typ: "mandate-pop+jws"`).
+2. The PoP payload commits to canonical JSON `{ v: 1, method, origin, path, query, body_sha256?, iat, jti, chain_digest }`.
+3. `verifyHttpRequest()` verifies the full Tier 1 offline WebAuthn root (`UP=1, UV=1`) and attenuation chain, verifies `X-Mandate-Pop` against `leaf.cnf.jwk`, checks exact `chain_digest`, `method`, `origin`, `path`, `query`, and `body_sha256` equality, enforces freshness (`maxPopAgeSeconds` default `60`, `maxClockSkewSeconds` default `30`), checks scope coverage (default `mandate:http:request?methods=<METHOD>&target=url:<host><path>` or custom `scopeMapper`), and records `jti` in an optional pluggable `ReplayStore` only after every cryptographic and scope check passes.
+
+## 6. Built-In Registries (`CORE_MANDATE_REGISTRY` & `GOVERNANCE_MANDATE_REGISTRY`)
+
+`@sibylline-labs/mandate` splits its built-in registry into two independently valid, disjoint presets:
+
+- `CORE_MANDATE_REGISTRY`: general open-standard agent, browser, HTTP, CLI/exec, file, and git verbs (`exec:run`, `tool:call`, `http:request`, `file:write`, `git:push`, `browser:act`).
+- `GOVERNANCE_MANDATE_REGISTRY`: workflow, review, role delegation (`role:tpm`), secret, and deployment governance verbs.
+- `MANDATE_REGISTRY`: full backwards-compatible union `{ ...CORE_MANDATE_REGISTRY, ...GOVERNANCE_MANDATE_REGISTRY }`.
+
+## 7. Tier 2 Online Authority & `MandateStamp`
 
 Online authorities issue bearer handles (`mnd_<orgUlid>_<43-char-secret>`) and one-time claim tokens (`mct_<43-char-secret>`), storing only SHA-256 hashes. Spending a use returns a `MandateStamp` containing a compact ES256 JWS (`typ: "mandate-use+jws"`) verifiable against `/.well-known/jwks.json` via `verifyMandateStamp()`.
 
-## 6. CLI Command Execution (`argv_sha256` Pinning)
+## 8. CLI Command Execution (`argv_sha256` Pinning)
 
 `mandate exec --scope <scope> -- <cmd> [args...]` computes `argv_sha256 = hex(SHA-256(canonicalJson([cmd, ...args])))` and binds or checks it against the verified scope before spawning `<cmd>` with `shell: false`. Any mismatch or verification failure exits non-zero without spawning the child process.
 
-## 7. Executor Approval Middleware & MCP Gateway Middleware
+## 9. Executor Approval Middleware & MCP Gateway Middleware
 
 Two pure WebCrypto/Fetch workspace middleware packages adapt Mandate verification directly onto tool execution boundaries without introducing runtime dependencies (`"dependencies": {}`):
 

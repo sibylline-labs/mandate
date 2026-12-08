@@ -140,6 +140,50 @@ A delegation link was presented, but its parent hop did not bind a `cnf.jwk` eph
 In `mandate exec`, the pinned `argv_sha256` parameter in `--scope` does not match `sha256Hex(canonicalJson([cmd, ...args]))`.
 **Fix:** Execute the exact command and arguments pinned by the mandate scope.
 
+## HTTP Proof-of-Possession Error Codes
+
+Returned by `verifyHttpRequest()` in addition to offline verification error codes.
+
+### `missing_proof`
+The HTTP request did not include an `X-Mandate-Proof` header (and no `proof` override was passed to `verifyHttpRequest`).
+**Fix:** Attach a valid `mandate-proof@1` bundle in `X-Mandate-Proof` (base64url-encoded canonical JSON or single-line JSON).
+
+### `missing_pop`
+The HTTP request carried `X-Mandate-Proof`, but omitted the `X-Mandate-Pop` proof-of-possession header (and no `pop` override was passed).
+**Fix:** Sign the outgoing HTTP request with `signHttpRequest()` using the leaf mandate's `cnf.jwk` private key and attach `X-Mandate-Pop`.
+
+### `invalid_pop`
+The `X-Mandate-Pop` compact JWS is malformed, exceeds size bounds, declares an algorithm other than `"ES256"` or `typ` other than `"mandate-pop+jws"`, or omits/corrupts required PoP claims (`v: 1`, `method`, `origin`, `path`, `query`, `iat`, `jti`, `chain_digest`).
+**Fix:** Generate `X-Mandate-Pop` with `signHttpRequest()` over the exact HTTP request parameters.
+
+### `pop_invalid_signature`
+The `X-Mandate-Pop` ES256 signature failed cryptographic verification against the leaf mandate's `cnf.jwk` public key.
+**Fix:** Sign `X-Mandate-Pop` with the private key matching the verified leaf `cnf.jwk` without modifying the JWS bytes.
+
+### `pop_chain_mismatch`
+The PoP payload's `chain_digest` does not equal the verified `mandate-proof@1` bundle's `chainDigest`.
+**Fix:** Sign the HTTP PoP against the exact proof bundle attached in `X-Mandate-Proof`.
+
+### `pop_request_mismatch`
+The PoP payload's signed `method`, `origin`, `path`, or `query` does not match the incoming HTTP request (or `expectedRequestOrigin`).
+**Fix:** Issue a fresh PoP JWS bound to the exact HTTP method, origin, pathname, and query string of the target request.
+
+### `pop_body_mismatch`
+The PoP payload's `body_sha256` does not equal `base64url(SHA-256(body))`, or a non-empty request body was sent without a signed `body_sha256` (or `requireBodyHash` was enabled).
+**Fix:** Hash the exact request body bytes with `signHttpRequest()` and do not alter the body in transit.
+
+### `pop_expired`
+The PoP `iat` timestamp is older than `maxPopAgeSeconds` (default 60 s) or further ahead of verifier time than `maxClockSkewSeconds` (default 30 s).
+**Fix:** Mint a fresh `X-Mandate-Pop` immediately before sending the HTTP request and ensure client/verifier clocks are synchronized.
+
+### `pop_replayed`
+The PoP `jti` nonce was already consumed by the configured `ReplayStore` within its freshness window.
+**Fix:** Generate a unique `jti` for every HTTP request; never reuse a previously sent `X-Mandate-Pop` header.
+
+### `invalid_http_request`
+The incoming HTTP request's method or URL could not be parsed as a valid `http:` or `https:` request without embedded URL credentials.
+**Fix:** Supply a valid HTTP method and absolute `http://` or `https://` request URL.
+
 ## Stamp Verification Refusal Codes
 
 ### `jwks_unavailable`

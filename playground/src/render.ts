@@ -10,7 +10,7 @@ import {
   type VerifyCheck,
   type VerifyOfflineProofResult,
 } from "@sibylline-labs/mandate";
-import type { PreparedRoot } from "./webauthn.js";
+import type { KeyMode, PreparedRoot } from "./webauthn.js";
 
 function esc(raw: string): string {
   return raw
@@ -47,8 +47,8 @@ export function renderWysiwysHtml(prepared: PreparedRoot, holderThumbprint: stri
         <div class="label-cap">2. Grant Diff (Empty → Root)</div>
         <dl class="diff-dl">
           <dt>Principal</dt><dd class="mono">${esc(prepared.request.principal.member_id)}</dd>
-          <dt>Limits</dt><dd class="mono">max_depth=${prepared.request.max_depth} · max_uses=${prepared.request.max_uses}</dd>
-          <dt>Expires</dt><dd class="mono">${esc(formatIso(prepared.request.exp))}</dd>
+          <dt>Limits</dt><dd class="mono tabular">max_depth=${prepared.request.max_depth} · max_uses=${prepared.request.max_uses}</dd>
+          <dt>Expires</dt><dd class="mono tabular">${esc(formatIso(prepared.request.exp))}</dd>
           <dt>Delegation Key</dt><dd class="mono">${cnfLine}</dd>
         </dl>
       </div>
@@ -115,9 +115,15 @@ export function renderVerifyResultHtml(
   result: VerifyOfflineProofResult,
   elapsedMs: number,
   tamperNote: string | null,
+  keyMode?: KeyMode,
 ): string {
   const checksHtml = renderCheckList(result.checks);
   const timing = `${elapsedMs.toFixed(2)} ms · 0 network calls`;
+  const simBanner =
+    keyMode === "simulated"
+      ? `<p class="sim-banner" data-testid="sim-warning-banner"><strong>SIMULATED SOFTWARE KEY (DEMO ONLY):</strong> Signed with an ephemeral in-memory P-256 WebCrypto key instead of hardware Touch ID / YubiKey.</p>`
+      : "";
+
   if (!result.ok) {
     return `
       <div class="verdict-banner verdict-fail" data-testid="verify-banner">
@@ -125,24 +131,30 @@ export function renderVerifyResultHtml(
           <div class="verdict-title" data-testid="verify-status">REJECTED BY WEBCRYPTO</div>
           <div class="mono small" data-testid="verify-code">code: ${esc(result.code)}</div>
         </div>
-        <span class="mono small muted">${esc(timing)}</span>
+        <span class="mono small muted tabular">${esc(timing)}</span>
       </div>
+      ${simBanner}
       ${tamperNote ? `<p class="tamper-note">${esc(tamperNote)}</p>` : ""}
       <p class="small">${esc(result.detail)}</p>
       <ul class="check-list">${checksHtml}</ul>
     `;
   }
 
+  const rootBadge =
+    keyMode === "simulated"
+      ? `<span class="pill pill-warn">ROOT · SIMULATED KEY</span>`
+      : `<span class="pill pill-sky">ROOT · PASSKEY</span>`;
+
   const hopsHtml = [
     `<div class="hop-card">
-      <div class="row-between"><span class="pill pill-sky">ROOT · PASSKEY</span><span class="mono small">depth=${result.root.max_depth} · uses=${result.root.max_uses}</span></div>
+      <div class="row-between">${rootBadge}<span class="mono small tabular">depth=${result.root.max_depth} · uses=${result.root.max_uses}</span></div>
       <div class="mono small">${result.root.scopes.map((s) => esc(s)).join("<br/>")}</div>
       <div class="mono tiny muted">root_digest: ${esc(result.rootDigest)}</div>
     </div>`,
     ...result.links.map((link, idx) => `
       <div class="hop-arrow">↓ attenuated ES256 JWS (hop ${idx + 1})</div>
       <div class="hop-card">
-        <div class="row-between"><span class="pill pill-ok">LINK ${idx + 1} · cnf.jwk</span><span class="mono small">depth=${link.max_depth} · uses=${link.max_uses}</span></div>
+        <div class="row-between"><span class="pill pill-ok">LINK ${idx + 1} · cnf.jwk</span><span class="mono small tabular">depth=${link.max_depth} · uses=${link.max_uses}</span></div>
         <div class="mono small">${link.scopes.map((s) => esc(s)).join("<br/>")}</div>
         <div class="mono tiny muted">parent_digest: ${esc(link.parent_digest)}</div>
       </div>`),
@@ -152,10 +164,11 @@ export function renderVerifyResultHtml(
     <div class="verdict-banner verdict-pass" data-testid="verify-banner">
       <div>
         <div class="verdict-title" data-testid="verify-status">VERIFIED OFFLINE</div>
-        <div class="mono small" data-testid="verify-summary">depth=${result.depth} · chain_digest=${esc(result.chainDigest.slice(0, 18))}…${result.coveredBy ? ` · covered` : ""}</div>
+        <div class="mono small tabular" data-testid="verify-summary">depth=${result.depth} · chain_digest=${esc(result.chainDigest.slice(0, 18))}…${result.coveredBy ? ` · covered` : ""}</div>
       </div>
-      <span class="mono small muted">${esc(timing)}</span>
+      <span class="mono small muted tabular">${esc(timing)}</span>
     </div>
+    ${simBanner}
     <div class="chain-stack" data-testid="chain-view">${hopsHtml}</div>
     <ul class="check-list">${checksHtml}</ul>
   `;
@@ -172,7 +185,7 @@ export function renderLegacyResultHtml(result: VerifyAttestationResult, elapsedM
           <div class="verdict-title" data-testid="standalone-status">REJECTED (${esc(result.code)})</div>
           <div class="small">${esc(result.detail)}</div>
         </div>
-        <span class="mono small muted">${esc(timing)}</span>
+        <span class="mono small muted tabular">${esc(timing)}</span>
       </div>
       <ul class="check-list">${checksHtml}</ul>
     `;
@@ -183,7 +196,7 @@ export function renderLegacyResultHtml(result: VerifyAttestationResult, elapsedM
         <div class="verdict-title" data-testid="standalone-status">VERIFIED OFFLINE (legacy mandate-offline-proof@1)</div>
         <div class="small">${esc(String(result.rootPayload.statement ?? "Verified attestation"))}</div>
       </div>
-      <span class="mono small muted">${esc(timing)}</span>
+      <span class="mono small muted tabular">${esc(timing)}</span>
     </div>
     <ul class="check-list">${checksHtml}</ul>
   `;

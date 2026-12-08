@@ -88,10 +88,13 @@ describe("package zero-dependency and tarball contract", () => {
         [
           "--input-type=module",
           "-e",
-          `import { narrows, describeMandateScope, createMemoryAuthority } from "@sibylline-labs/mandate";
+          `import { narrows, describeMandateScope, createMemoryAuthority, CORE_MANDATE_REGISTRY, GOVERNANCE_MANDATE_REGISTRY, signHttpRequest, verifyHttpRequest, createMemoryReplayStore, MANDATE_PROOF_HEADER, MANDATE_POP_HEADER } from "@sibylline-labs/mandate";
            import { createMcpMandateMiddleware } from "@sibylline-labs/mandate-mcp";
            import { createMandateVerifier, createMandateApproval } from "@sibylline-labs/mandate-executor/core";
-           if (!narrows(["mandate:browser:act?ops=write&origin=docs.example"], "mandate:browser:act?ops=read&origin=docs.example")) throw new Error("narrows failed");
+           if (!narrows(["mandate:browser:act?ops=write&origin=docs.example"], "mandate:browser:act?ops=read&origin=docs.example", { registry: CORE_MANDATE_REGISTRY })) throw new Error("narrows failed");
+           if (!Object.hasOwn(GOVERNANCE_MANDATE_REGISTRY, "role:tpm")) throw new Error("missing governance registry");
+           if (typeof signHttpRequest !== "function" || typeof verifyHttpRequest !== "function" || typeof createMemoryReplayStore !== "function") throw new Error("missing http pop exports");
+           if (MANDATE_PROOF_HEADER !== "X-Mandate-Proof" || MANDATE_POP_HEADER !== "X-Mandate-Pop") throw new Error("bad header constants");
            if (!describeMandateScope("mandate:browser:act?ops=read&origin=docs.example")) throw new Error("describe failed");
            if (typeof createMemoryAuthority !== "function") throw new Error("missing createMemoryAuthority");
            const mw = createMcpMandateMiddleware({ scopeMapper: () => "mandate:browser:act?ops=read&origin=docs.example" });

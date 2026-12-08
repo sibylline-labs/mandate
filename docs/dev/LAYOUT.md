@@ -16,9 +16,10 @@ packages/core/
     │   ├── encoding/               #   canonicalJson, base64url/hex/utf8, Crockford ULID
     │   ├── crypto/                 #   SHA-256, argv_sha256, ASN.1 DER <-> P1363, P-256 JWK, ES256 JWS, WebAuthn
     │   ├── errors/                 #   closed refusal/error code sets, secret redaction
-    │   ├── scope/                  #   bearer handles, dual-scheme grammar, 6-type ref/narrows lattice, registry
+    │   ├── scope/                  #   bearer handles, dual-scheme grammar, 6-type ref/narrows lattice, CORE/GOVERNANCE registries
     │   ├── claims/                 #   wire types, digest helpers, runtime validators over unknown
     │   ├── offline/                #   Tier 1 mandate-proof@1 verifier, attenuator, legacy bundle verifier
+    │   ├── http/                   #   HTTP Request PoP (signHttpRequest, verifyHttpRequest, createMemoryReplayStore)
     │   └── online/                 #   Tier 2 JWKS MandateStamp verifier + Fetch Authority HTTP client
     ├── testing/                    # Plane 2: pure WebCrypto test/reference helpers (@sibylline-labs/mandate/testing)
     │   ├── memory-authority.ts     #   in-memory single-tenant Authority with narrows() & synchronous holder locks
@@ -53,6 +54,7 @@ packages/mcp/                       # @sibylline-labs/mandate-mcp ("dependencies
     ├── verify.ts                   # Lazy Tier 1 offline + Tier 2 online + JWKS + sign_url engine
     ├── response.ts                 # Structured mandate_required tool-error & JSON-RPC formatters
     └── middleware.ts               # handleToolCall, handleJsonRpc, wrapFetchHandler, wrapToolHandler
+examples/edge-agent-auth/           # Standalone zero-dep Fetch / Cloudflare Worker HTTP PoP & Agent Browser quickstart
 examples/executor-app/              # Deployable Mandate Executor app (SQLite + React 19 UI + demos)
 ├── package.json                    # Pins apps@0.0.1-beta.143 + react@19.3.1 + react-dom@19.3.1
 ├── tsconfig.json                   # Strict TS check over server + React UI
@@ -73,8 +75,10 @@ playground/                         # Zero-backend interactive Touch ID Passkey 
 ├── serve.ts                        # Local localhost static server (WebAuthn secure context)
 ├── tsconfig.json                   # Pure browser WebCrypto/DOM TS check ("types": [])
 └── src/                            # Modular TS bundled via Bun.build -> playground/dist/playground.js
-    ├── presets.ts                  #   6-type narrows() lattice presets
+    ├── presets.ts                  #   6-type narrows() lattice presets (Agent Browser & Fintech API first)
     ├── webauthn.ts                 #   WebAuthn ES256 enrolment + frozen WYSIWYS signing
+    ├── simulated-key.ts            #   Clearly badged ephemeral P-256 Simulated Software Key fallback
+    ├── edge-pop.ts                 #   Interactive Edge HTTP Request & PoP Verifier panel
     ├── tamper.ts                   #   1-byte tamper helpers (scope, sig, UV flag, child JWS)
     ├── render.ts                   #   Escaped DOM renderers for WYSIWYS, chain, and checks
     ├── verifier-tab.ts             #   Standalone offline proof verifier tab (v1 + legacy)
@@ -84,7 +88,8 @@ vectors/                            # Language-agnostic JSON golden test vectors
 ├── offline-v1.json                 # Tier 1 positive & negative WebAuthn + JWS chain vectors
 ├── narrows-v1.json                 # 6-type narrows() lattice & scope grammar vectors
 ├── stamp-v1.json                   # Tier 2 JWKS MandateStamp positive & negative vectors
-└── legacy-attestation-v1.json      # Back-compat mandate-offline-proof@1 vectors
+├── legacy-attestation-v1.json      # Back-compat mandate-offline-proof@1 vectors
+└── http-pop.json                   # HTTP Request PoP (mandate-pop+jws) positive & negative vectors
 rules/                              # ast-grep plane-boundary lint rules (severity: error)
 rule-tests/                         # ast-grep rule verification fixtures
 scripts/
@@ -94,6 +99,6 @@ scripts/
 ├── generate-vectors.ts             # deterministic golden vector generator
 └── test-workerd.ts                 # bundles core + executor/core + mcp into workerd (zero nodejs_compat)
 tests/                              # Bun unit/integration/CLI/OpenAPI/package tests, Node/Bun runners, e2e/{clean-room-examples,executor-live,playground-webauthn}.test.ts
-docs/                               # ARCHITECTURE.md, ERRORS.md, dev/LAYOUT.md, openapi/mandate-v1.yaml
+docs/                               # ARCHITECTURE.md, THREAT-MODEL.md, ERRORS.md, dev/LAYOUT.md, openapi/mandate-v1.yaml
 .github/workflows/                  # ci.yml (cross-runtime PR gates) & release.yml (OIDC npm publish)
 ```

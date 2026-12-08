@@ -12,6 +12,7 @@ All cryptographic keys in these fixtures are freshly generated throwaway P-256 t
 | `narrows-v1.json` | 6-type `narrows()` partial-order lattice (`int`, `timestamp`, `set`, `level`, `enum`, `ref`), ordering-independent `coveringScope`, non-merging across parent scopes, `role:tpm@N`, `sr:us:mandate:` alias, and grammar rejections (unsorted params, wildcards). |
 | `stamp-v1.json` | Tier 2 `MandateStamp` JWKS ES256 verification and refusals (`jwks_unavailable`, `unknown_key`, `malformed`, `bad_signature`, `stamp_mismatch` on scope/`org_id`/`iss`). |
 | `legacy-attestation-v1.json` | Compatibility `mandate-offline-proof@1` human + child agent attestation bundles and tamper rejections. |
+| `http-pop.json` | HTTP Request Proof-of-Possession (`mandate-pop+jws`) positive root/attenuated GET/POST/body/custom-mapper requests and negative rejections (`missing_proof`, `missing_pop`, `pop_invalid_signature`, `invalid_pop`, `pop_chain_mismatch`, `pop_request_mismatch`, `pop_body_mismatch`, `pop_expired`, `pop_replayed`, `missing_cnf_jwk`, `user_verification_required`, `not_covered`). |
 
 ## Running the Conformance Matrix
 

@@ -59,6 +59,23 @@ const EXAMPLES: ReadonlyArray<ExampleSpec> = [
       "ALL GIT COMMIT GUARD CHECKS PASSED.",
     ],
   },
+  {
+    name: "edge-agent-auth",
+    dir: "examples/edge-agent-auth",
+    packages: ["core"],
+    expectedMarkers: [
+      "Authorized Agent Browser GET /v1/accounts -> 200 OK (depth=1, browser+http covered,",
+      "Unsigned bot (no headers) -> 401 missing_proof",
+      "Stolen proof without X-Mandate-Pop -> 401 missing_pop",
+      "Stolen proof with attacker-signed PoP -> 401 pop_invalid_signature",
+      "Replayed X-Mandate-Pop (same jti) -> 401 pop_replayed",
+      "Replayed PoP on different path -> 401 pop_request_mismatch",
+      "Out-of-scope write (POST /v1/transfers) -> 403 not_covered",
+      "Out-of-scope path (GET /v1/admin/keys) -> 403 not_covered",
+      "Tampered UV=0 WebAuthn assertion -> 401 user_verification_required",
+      "ALL EDGE AGENT AUTH CHECKS PASSED.",
+    ],
+  },
 ];
 
 const PACKAGE_NAMES: Record<"core" | "mcp" | "executor", string> = {
@@ -82,8 +99,8 @@ function runOrThrow(cmd: string, args: ReadonlyArray<string>, cwd: string, env: 
 }
 
 describe("clean-room npm-pack tarball examples", () => {
-  // admits: boundary-io: packs core, executor, and mcp into real npm tarballs, installs them offline into isolated consumer copies with zero workspace symlinks, and executes all 3 standalone examples verbatim via Node >= 20, loopback HTTP, real git pre-push hooks, and the installed mandate CLI binary.
-  test("all 3 standalone examples install offline from npm-pack tarballs and pass verbatim", () => {
+  // admits: boundary-io: packs core, executor, and mcp into real npm tarballs, installs them offline into isolated consumer copies with zero workspace symlinks, and executes all 4 standalone examples verbatim via Node >= 20, Fetch edge guard, loopback HTTP, real git pre-push hooks, and the installed mandate CLI binary.
+  test("all 4 standalone examples install offline from npm-pack tarballs and pass verbatim", () => {
     const repoRoot = process.cwd();
     const scratchBase = join(repoRoot, "data/scratch");
     mkdirSync(scratchBase, { recursive: true });

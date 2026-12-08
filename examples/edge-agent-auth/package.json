@@ -1,0 +1,11 @@
+{
+  "name": "mandate-example-edge-agent-auth",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node index.mjs"
+  },
+  "dependencies": {
+    "@sibylline-labs/mandate": "^0.1.0"
+  }
+}

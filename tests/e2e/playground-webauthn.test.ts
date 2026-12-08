@@ -192,10 +192,17 @@ describe("Passkey Playground virtual WebAuthn browser E2E", () => {
       await cdp.send("Page.navigate", { url: `http://localhost:${server.port}/` });
       await cdp.waitFor(`document.querySelector('[data-testid="root-digest"]')?.textContent?.length === 43`);
 
+      // 0. Verify dynamic RP ID defaulted from window.location.hostname and Agent Browser & Fintech preset is first
+      const rpIdVal = await cdp.evalValue<string>(`document.querySelector('[data-testid="rp-id"]')?.value ?? ""`);
+      expect(rpIdVal).toBe("localhost");
+      const presetVal = await cdp.evalValue<string>(`document.querySelector('[data-testid="preset-select"]')?.value ?? ""`);
+      expect(presetVal).toBe("agent-browser-fintech");
+
       // 1. Enrol virtual Touch ID / CTAP2 passkey
       await cdp.click("btn-enrol");
       await cdp.waitFor(`document.querySelector('[data-testid="key-status"]')?.textContent?.includes("Enrolled ES256 passkey")`);
       expect(await cdp.textOf("key-status")).toContain("Enrolled ES256 passkey");
+      expect(await cdp.textOf("key-mode-badge")).toContain("HARDWARE PASSKEY");
 
       // 2. Sign root mandate with passkey -> VERIFIED OFFLINE (UP=1, UV=1)
       await cdp.click("btn-sign");
@@ -216,11 +223,32 @@ describe("Passkey Playground virtual WebAuthn browser E2E", () => {
       await cdp.waitFor(`document.querySelector('[data-testid="verify-summary"]')?.textContent?.includes("depth=1")`);
       expect(await cdp.textOf("verify-status")).toBe("VERIFIED OFFLINE");
 
-      // Capture screenshot of the live verified 2-hop chain when requested
+      // 3c. Edge HTTP Request & PoP Verifier panel: Authorized GET + 4 attacks
+      await cdp.click("btn-pop-ok");
+      await cdp.waitFor(`document.querySelector('[data-testid="pop-status"]')?.textContent === "EDGE ALLOWED (200)"`);
+      expect(await cdp.textOf("pop-status")).toBe("EDGE ALLOWED (200)");
+
+      // Capture full-page screenshot of the live verified 2-hop chain + Edge HTTP PoP panel when requested
       const screenshotPath = process.env.PLAYGROUND_SCREENSHOT_PATH;
       if (screenshotPath) {
-        const shot = await cdp.send<{ data: string }>("Page.captureScreenshot", { format: "png" });
+        const shot = await cdp.send<{ data: string }>("Page.captureScreenshot", {
+          format: "png",
+          captureBeyondViewport: true,
+        });
         writeFileSync(screenshotPath, Buffer.from(shot.data, "base64"));
+      }
+
+      const popAttacks: Array<[string, string]> = [
+        ["btn-pop-replay-path", "code: pop_request_mismatch"],
+        ["btn-pop-no-key", "code: missing_pop"],
+        ["btn-pop-tamper", "code: pop_invalid_signature"],
+        ["btn-pop-replay-jti", "code: pop_replayed"],
+      ];
+      for (const [btnId, expectedCode] of popAttacks) {
+        await cdp.click(btnId);
+        await cdp.waitFor(`document.querySelector('[data-testid="pop-code"]')?.textContent === "${expectedCode}"`);
+        expect(await cdp.textOf("pop-status")).toContain("EDGE REFUSED");
+        expect(await cdp.textOf("pop-code")).toBe(expectedCode);
       }
 
       // 4. Tamper Lab: all 4 single-byte attacks rejected with exact WebCrypto codes
@@ -248,7 +276,7 @@ describe("Passkey Playground virtual WebAuthn browser E2E", () => {
       const parsed = JSON.parse(exportedJson) as unknown;
       const bunCheck = await verifyOfflineProof(parsed, {
         expectedRpId: "localhost",
-        requiredScope: "mandate:tool:call?max_amount=1200&resource=github:acme/payments/issues/42&tool=refund",
+        requiredScope: "mandate:http:request?methods=GET&target=url:api.bank.example/v1/accounts/acct_42",
       });
       expect(bunCheck.ok).toBe(true);
       if (bunCheck.ok) expect(bunCheck.depth).toBe(1);
@@ -256,6 +284,18 @@ describe("Passkey Playground virtual WebAuthn browser E2E", () => {
       await cdp.click("btn-send-verifier");
       await cdp.waitFor(`document.querySelector('[data-testid="standalone-status"]')?.textContent === "VERIFIED OFFLINE"`);
       expect(await cdp.textOf("standalone-status")).toBe("VERIFIED OFFLINE");
+
+      // 7. Switch back and verify clearly badged Simulated Software Key fallback works end-to-end
+      await cdp.click("tab-ceremony");
+      await cdp.click("btn-enrol-sim");
+      await cdp.waitFor(`document.querySelector('[data-testid="key-mode-badge"]')?.textContent?.includes("SIMULATED SOFTWARE KEY")`);
+      expect(await cdp.textOf("key-mode-badge")).toContain("SIMULATED SOFTWARE KEY");
+      await cdp.click("btn-sign");
+      await cdp.waitFor(`document.querySelector('[data-testid="sim-warning-banner"]')?.textContent?.includes("SIMULATED SOFTWARE KEY")`);
+      expect(await cdp.textOf("verify-status")).toBe("VERIFIED OFFLINE");
+      await cdp.click("btn-pop-ok");
+      await cdp.waitFor(`document.querySelector('[data-testid="pop-status"]')?.textContent === "EDGE ALLOWED (200)"`);
+      expect(await cdp.textOf("pop-status")).toBe("EDGE ALLOWED (200)");
     } finally {
       ws?.close();
       chrome.kill("SIGKILL");

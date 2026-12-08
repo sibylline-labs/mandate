@@ -16,6 +16,7 @@ const offline = readFileSync("vectors/offline-v1.json", "utf8");
 const narrows = readFileSync("vectors/narrows-v1.json", "utf8");
 const stamp = readFileSync("vectors/stamp-v1.json", "utf8");
 const legacy = readFileSync("vectors/legacy-attestation-v1.json", "utf8");
+const httpPop = readFileSync("vectors/http-pop.json", "utf8");
 
 const entrySource = `
 import * as mandate from "../../packages/core/dist/index.js";
@@ -28,12 +29,13 @@ const suites = {
   narrows: ${narrows},
   stamp: ${stamp},
   legacy: ${legacy},
+  httpPop: ${httpPop},
 };
 
 export default {
   async test() {
     const summary = await runGoldenVectors(mandate, suites);
-    if (summary.failures.length > 0 || summary.total !== 49) {
+    if (summary.failures.length > 0 || summary.total !== 72) {
       throw new Error("workerd vector failures: " + JSON.stringify(summary.failures));
     }
 

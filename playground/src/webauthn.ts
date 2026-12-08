@@ -15,18 +15,24 @@ import {
   describeMandateScope,
   generateUlid,
   rootRequestDigest,
+  sha256,
   type MandateOfflineProof,
   type MandateRootRequest,
   type P256PublicJwk,
 } from "@sibylline-labs/mandate";
+import { signPreparedRootSimulated } from "./simulated-key.js";
+
+export type KeyMode = "hardware" | "simulated";
 
 export interface EnrolledPasskey {
+  readonly mode: KeyMode;
   readonly credentialId: string;
   readonly rawId: Uint8Array<ArrayBuffer>;
   readonly rpId: string;
   readonly signerName: string;
   readonly memberId: string;
   readonly publicKeyJwk: P256PublicJwk;
+  readonly simulatedPrivateKey?: CryptoKey;
 }
 
 export interface EphemeralHolderKey {
@@ -42,7 +48,7 @@ export interface PreparedRoot {
   readonly sentences: ReadonlyArray<{ readonly scope: string; readonly sentence: string | null }>;
 }
 
-/** Generate an ephemeral in-memory ECDSA P-256 key pair for `cnf.jwk` delegation hops. */
+/** Generate an ephemeral in-memory ECDSA P-256 key pair for `cnf.jwk` delegation hops & HTTP PoP. */
 export async function generateEphemeralHolderKey(): Promise<EphemeralHolderKey> {
   const pair = await crypto.subtle.generateKey(
     { name: "ECDSA", namedCurve: "P-256" },
@@ -54,18 +60,18 @@ export async function generateEphemeralHolderKey(): Promise<EphemeralHolderKey> 
     throw new Error("WebCrypto failed to export P-256 public coordinates");
   }
   const publicJwk: P256PublicJwk = { kty: "EC", crv: "P-256", x: jwk.x, y: jwk.y };
-  const digestBytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonicalJson(publicJwk)));
+  const digestBytes = await sha256(canonicalJson(publicJwk));
   return {
     privateKey: pair.privateKey,
     publicJwk,
-    thumbprint: base64UrlEncode(new Uint8Array(digestBytes)).slice(0, 16),
+    thumbprint: base64UrlEncode(digestBytes).slice(0, 16),
   };
 }
 
 /** Enrol a local ES256 (P-256) WebAuthn passkey with user verification required. */
 export async function enrolBrowserPasskey(signerName: string, rpId: string): Promise<EnrolledPasskey> {
   if (typeof navigator === "undefined" || !navigator.credentials?.create) {
-    throw new Error("WebAuthn is unavailable in this browser context. Open over https:// or http://localhost.");
+    throw new Error("WebAuthn is unavailable in this browser context. Open over https:// or http://localhost, or use the Simulated Software Key.");
   }
   const cleanName = signerName.trim() || "Operator";
   const challenge = crypto.getRandomValues(new Uint8Array(32));
@@ -106,6 +112,7 @@ export async function enrolBrowserPasskey(signerName: string, rpId: string): Pro
   const rawBytes = new Uint8Array(new ArrayBuffer(created.rawId.byteLength));
   rawBytes.set(new Uint8Array(created.rawId));
   return {
+    mode: "hardware",
     credentialId: base64UrlEncode(rawBytes),
     rawId: rawBytes,
     rpId,
@@ -160,11 +167,14 @@ export async function prepareRootCeremony(draft: RootDraftInput): Promise<Prepar
   return Object.freeze({ request, canonical, digest, sentences });
 }
 
-/** Sign one frozen `PreparedRoot` via `navigator.credentials.get` (`UP=1`, `UV=1`, ES256). */
+/** Sign one frozen `PreparedRoot` via hardware WebAuthn (`UP=1, UV=1`) or Simulated Software Key. */
 export async function signPreparedRoot(
   prepared: PreparedRoot,
   passkey: EnrolledPasskey,
 ): Promise<MandateOfflineProof> {
+  if (passkey.mode === "simulated") {
+    return signPreparedRootSimulated(prepared, passkey);
+  }
   if (typeof navigator === "undefined" || !navigator.credentials?.get) {
     throw new Error("WebAuthn navigator.credentials.get is unavailable in this browser context.");
   }

@@ -1,0 +1,489 @@
+{
+  "version": "mandate-vectors/http-pop-v1",
+  "cases": [
+    {
+      "id": "valid_root_get_pop",
+      "request": {
+        "method": "GET",
+        "url": "https://api.bank.example/v1/accounts/acct_42?limit=10",
+        "headers": {
+          "X-Mandate-Proof": "eyJsaW5rcyI6W10sInJvb3QiOnsicHVibGljX2tleV9qd2siOnsiY3J2IjoiUC0yNTYiLCJrdHkiOiJFQyIsIngiOiJzM1VqOGt2ei1kbnZsVW5nbWVDU2FRQTEzV1Q5MU5SYy1UUi0xc045VnRjIiwieSI6InFVUDlET25hTHVETzZrS0g3amdqTDdmYW5sWTB4UVVUX1hXNkFaQjNDOEkifSwicmVxdWVzdCI6eyJjbmYiOnsiandrIjp7ImNydiI6IlAtMjU2Iiwia3R5IjoiRUMiLCJ4IjoiZVpCelViTHJTU0RXazBER0JRWS1UaDQtSDUzQV9MSGZwVHo5aDc0RHFJMCIsInkiOiJNcVZRVUliZFVRZVVNVGd3N2d4SF9rOW9LWmp3N0xYaWxjd3VfNk45OWNZIn19LCJleHAiOjE3NjAwMDM2MDAsImlhdCI6MTc1OTk5OTk3MCwibWF4X2RlcHRoIjoyLCJtYXhfdXNlcyI6MTAsInByaW5jaXBhbCI6eyJfdGFnIjoibWVtYmVyIiwibWVtYmVyX2lkIjoibWVtXzAxSjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIn0sInJlcXVlc3RfaWQiOiIwMUowMDAwMDAwMDAwMDAwMDAwMDAwMDMwMSIsInNjb3BlcyI6WyJtYW5kYXRlOmh0dHA6cmVxdWVzdD9tZXRob2RzPURFTEVURSxHRVQsUE9TVCZ0YXJnZXQ9dXJsOmFwaS5iYW5rLmV4YW1wbGUvdjEiLCJtYW5kYXRlOmJyb3dzZXI6YWN0P29wcz13cml0ZSZvcmlnaW49YXBwLmJhbmsuZXhhbXBsZSJdfSwid2ViYXV0aG4iOnsiYXV0aGVudGljYXRvckRhdGEiOiJUbHhjNjVkVy12M2NiaUxfOGFoaEZRTU0wazNjSlJLWG40TGsxYXh2S1lNRkFBQUFBUSIsImNsaWVudERhdGFKU09OIjoiZXlKMGVYQmxJam9pZDJWaVlYVjBhRzR1WjJWMElpd2lZMmhoYkd4bGJtZGxJam9pT1RkdlJrSjFZeTFHVERORVMwUjNWbmhUZG5kV1VVMVVSRk5NWVROa1ZTMXRjbXA2UmxsUVJsVjFWU0lzSW05eWFXZHBiaUk2SW1oMGRIQnpPaTh2YldGdVpHRjBaUzVsZUdGdGNHeGxJbjAiLCJjcmVkZW50aWFsSWQiOiJjcmVkLXZlY3Rvci1odHRwLTEiLCJycElkIjoibWFuZGF0ZS5leGFtcGxlIiwic2lnbmF0dXJlIjoiTUVVQ0lFWFZZQTdyY2NfRDhDNllxTy10ajJRTGNjVkgyX1BnX2phTnZfX2c3U3BLQWlFQTNrTFR3SU9PcWpfSWt1MFo5WFh3WHZqVzZQYzNvb1VyaG9aQWxhOC1FMncifX0sInZlcnNpb24iOiJtYW5kYXRlLXByb29mQDEifQ",
+          "X-Mandate-Pop": "eyJhbGciOiJFUzI1NiIsInR5cCI6Im1hbmRhdGUtcG9wK2p3cyJ9.eyJjaGFpbl9kaWdlc3QiOiJ4NV9sWDJudW5jdWh1T3VDSmZlNTdDTHROVDZCT2hRVE1uUnlnNzdoemhBIiwiaWF0IjoxNzU5OTk5OTk1LCJqdGkiOiIwMUowMDAwMDAwMDAwMDAwMDAwMDAwMDkwMSIsIm1ldGhvZCI6IkdFVCIsIm9yaWdpbiI6Imh0dHBzOi8vYXBpLmJhbmsuZXhhbXBsZSIsInBhdGgiOiIvdjEvYWNjb3VudHMvYWNjdF80MiIsInF1ZXJ5IjoibGltaXQ9MTAiLCJ2IjoxfQ.1BTOtuZLOa6VuzP6cOj-33rewyz8e7Tug7_qmglvwiwqiPds3QhlFwPBnN8ME_2BDXBJY1odXVhTZdPj--fKNQ"
+        }
+      },
+      "options": {
+        "now": 1760000000,
+        "expectedRpId": "mandate.example",
+        "expectedWebAuthnOrigin": "https://mandate.example",
+        "expectedRequestOrigin": "https://api.bank.example"
+      },
+      "expect": {
+        "ok": true,
+        "depth": 0
+      }
+    },
+    {
+      "id": "valid_attenuated_post_with_body",
+      "request": {
+        "method": "POST",
+        "url": "https://api.bank.example/v1/accounts/acct_42/notes",
+        "headers": {
+          "X-Mandate-Proof": "eyJsaW5rcyI6WyJleUpoYkdjaU9pSkZVekkxTmlJc0luUjVjQ0k2SW0xaGJtUmhkR1V0YkdsdWF5dHFkM01pZlEuZXlKamJtWWlPbnNpYW5kcklqcDdJbU55ZGlJNklsQXRNalUySWl3aWEzUjVJam9pUlVNaUxDSjRJam9pUnpJd2FUZFhjbVZxZEc5VlVETk1ZV0pzUTI4dFUwTm5hekV4UzE5ek5USk1TMk0xTURWVFpFOU1jeUlzSW5raU9pSlBXRlJxT1cxTlEwdDRWMlJVVTA1b1pUSllSWEZOTlVveGRWQXRkMmxEZGpsVVFUWnhkbTVHUWtkRkluMTlMQ0psZUhBaU9qRTNOakF3TURBNU1EQXNJbWxoZENJNk1UYzJNREF3TURBd01Dd2liV0Y0WDJSbGNIUm9Jam93TENKdFlYaGZkWE5sY3lJNk5Td2ljR0Z5Wlc1MFgyUnBaMlZ6ZENJNklqazNiMFpDZFdNdFJrd3pSRXRFZDFaNFUzWjNWbEZOVkVSVFRHRXpaRlV0YlhKcWVrWlpVRVpWZFZVaUxDSnpZMjl3WlhNaU9sc2liV0Z1WkdGMFpUcG9kSFJ3T25KbGNYVmxjM1FfYldWMGFHOWtjejFIUlZRc1VFOVRWQ1owWVhKblpYUTlkWEpzT21Gd2FTNWlZVzVyTG1WNFlXMXdiR1V2ZGpFdllXTmpiM1Z1ZEhNaUxDSnRZVzVrWVhSbE9tSnliM2R6WlhJNllXTjBQMjl3Y3oxeVpXRmtKbTl5YVdkcGJqMWhjSEF1WW1GdWF5NWxlR0Z0Y0d4bElsMTkuMFRuREo5Z1FnQ3lfdWtXRkxqdWdlZUtGSXFVa3dnSURrLUc2NlhKaXNmbG9RTm5OTkF4UEtiUWptS0RjTkpHV3JRRnBjcVA4dTJ6OEJYd3h0ZVRIdlEiXSwicm9vdCI6eyJwdWJsaWNfa2V5X2p3ayI6eyJjcnYiOiJQLTI1NiIsImt0eSI6IkVDIiwieCI6InMzVWo4a3Z6LWRudmxVbmdtZUNTYVFBMTNXVDkxTlJjLVRSLTFzTjlWdGMiLCJ5IjoicVVQOURPbmFMdURPNmtLSDdqZ2pMN2ZhbmxZMHhRVVRfWFc2QVpCM0M4SSJ9LCJyZXF1ZXN0Ijp7ImNuZiI6eyJqd2siOnsiY3J2IjoiUC0yNTYiLCJrdHkiOiJFQyIsIngiOiJlWkJ6VWJMclNTRFdrMERHQlFZLVRoNC1INTNBX0xIZnBUejloNzREcUkwIiwieSI6Ik1xVlFVSWJkVVFlVU1UZ3c3Z3hIX2s5b0taanc3TFhpbGN3dV82Tjk5Y1kifX0sImV4cCI6MTc2MDAwMzYwMCwiaWF0IjoxNzU5OTk5OTcwLCJtYXhfZGVwdGgiOjIsIm1heF91c2VzIjoxMCwicHJpbmNpcGFsIjp7Il90YWciOiJtZW1iZXIiLCJtZW1iZXJfaWQiOiJtZW1fMDFKMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDEifSwicmVxdWVzdF9pZCI6IjAxSjAwMDAwMDAwMDAwMDAwMDAwMDAwMzAxIiwic2NvcGVzIjpbIm1hbmRhdGU6aHR0cDpyZXF1ZXN0P21ldGhvZHM9REVMRVRFLEdFVCxQT1NUJnRhcmdldD11cmw6YXBpLmJhbmsuZXhhbXBsZS92MSIsIm1hbmRhdGU6YnJvd3NlcjphY3Q_b3BzPXdyaXRlJm9yaWdpbj1hcHAuYmFuay5leGFtcGxlIl19LCJ3ZWJhdXRobiI6eyJhdXRoZW50aWNhdG9yRGF0YSI6IlRseGM2NWRXLXYzY2JpTF84YWhoRlFNTTBrM2NKUktYbjRMazFheHZLWU1GQUFBQUFRIiwiY2xpZW50RGF0YUpTT04iOiJleUowZVhCbElqb2lkMlZpWVhWMGFHNHVaMlYwSWl3aVkyaGhiR3hsYm1kbElqb2lPVGR2UmtKMVl5MUdURE5FUzBSM1ZuaFRkbmRXVVUxVVJGTk1ZVE5rVlMxdGNtcDZSbGxRUmxWMVZTSXNJbTl5YVdkcGJpSTZJbWgwZEhCek9pOHZiV0Z1WkdGMFpTNWxlR0Z0Y0d4bEluMCIsImNyZWRlbnRpYWxJZCI6ImNyZWQtdmVjdG9yLWh0dHAtMSIsInJwSWQiOiJtYW5kYXRlLmV4YW1wbGUiLCJzaWduYXR1cmUiOiJNRVVDSUVYVllBN3JjY19EOEM2WXFPLXRqMlFMY2NWSDJfUGdfamFOdl9fZzdTcEtBaUVBM2tMVHdJT09xal9Ja3UwWjlYWHdYdmpXNlBjM29vVXJob1pBbGE4LUUydyJ9fSwidmVyc2lvbiI6Im1hbmRhdGUtcHJvb2ZAMSJ9",
+          "X-Mandate-Pop": "eyJhbGciOiJFUzI1NiIsInR5cCI6Im1hbmRhdGUtcG9wK2p3cyJ9.eyJib2R5X3NoYTI1NiI6IlU4cVRGWG9LaEF2THM3TDNwM1BseGJNQlc2eXp5X3hoTkhlcV9zbFVSZVEiLCJjaGFpbl9kaWdlc3QiOiJWV3o5Z3lGT3NEVndwQzVRZXB4eTJtY1lhbGVUUU1PV0s4UzV3TG16OWVjIiwiaWF0IjoxNzU5OTk5OTk4LCJqdGkiOiIwMUowMDAwMDAwMDAwMDAwMDAwMDAwMDkwMiIsIm1ldGhvZCI6IlBPU1QiLCJvcmlnaW4iOiJodHRwczovL2FwaS5iYW5rLmV4YW1wbGUiLCJwYXRoIjoiL3YxL2FjY291bnRzL2FjY3RfNDIvbm90ZXMiLCJxdWVyeSI6IiIsInYiOjF9.A7PaxxwBZsrHT6DIDKaVMETC8_9sGWgqpqTXgxu_9XrzmeQ8KwLXqpJMr_MHpJI5CSs1I14iXIzBy4k_d-wkHA"
+        },
+        "body": "{\"amount\":1500,\"currency\":\"USD\"}"
+      },
+      "options": {
+        "now": 1760000000,
+        "expectedRpId": "mandate.example",
+        "expectedWebAuthnOrigin": "https://mandate.example",
+        "expectedRequestOrigin": "https://api.bank.example"
+      },
+      "expect": {
+        "ok": true,
+        "depth": 1
+      }
+    },
+    {
+      "id": "valid_custom_scope_mapper_browser_act",
+      "request": {
+        "method": "POST",
+        "url": "https://api.bank.example/v1/accounts/acct_42/notes",
+        "headers": {
+          "X-Mandate-Proof": "eyJsaW5rcyI6WyJleUpoYkdjaU9pSkZVekkxTmlJc0luUjVjQ0k2SW0xaGJtUmhkR1V0YkdsdWF5dHFkM01pZlEuZXlKamJtWWlPbnNpYW5kcklqcDdJbU55ZGlJNklsQXRNalUySWl3aWEzUjVJam9pUlVNaUxDSjRJam9pUnpJd2FUZFhjbVZxZEc5VlVETk1ZV0pzUTI4dFUwTm5hekV4UzE5ek5USk1TMk0xTURWVFpFOU1jeUlzSW5raU9pSlBXRlJxT1cxTlEwdDRWMlJVVTA1b1pUSllSWEZOTlVveGRWQXRkMmxEZGpsVVFUWnhkbTVHUWtkRkluMTlMQ0psZUhBaU9qRTNOakF3TURBNU1EQXNJbWxoZENJNk1UYzJNREF3TURBd01Dd2liV0Y0WDJSbGNIUm9Jam93TENKdFlYaGZkWE5sY3lJNk5Td2ljR0Z5Wlc1MFgyUnBaMlZ6ZENJNklqazNiMFpDZFdNdFJrd3pSRXRFZDFaNFUzWjNWbEZOVkVSVFRHRXpaRlV0YlhKcWVrWlpVRVpWZFZVaUxDSnpZMjl3WlhNaU9sc2liV0Z1WkdGMFpUcG9kSFJ3T25KbGNYVmxjM1FfYldWMGFHOWtjejFIUlZRc1VFOVRWQ1owWVhKblpYUTlkWEpzT21Gd2FTNWlZVzVyTG1WNFlXMXdiR1V2ZGpFdllXTmpiM1Z1ZEhNaUxDSnRZVzVrWVhSbE9tSnliM2R6WlhJNllXTjBQMjl3Y3oxeVpXRmtKbTl5YVdkcGJqMWhjSEF1WW1GdWF5NWxlR0Z0Y0d4bElsMTkuMFRuREo5Z1FnQ3lfdWtXRkxqdWdlZUtGSXFVa3dnSURrLUc2NlhKaXNmbG9RTm5OTkF4UEtiUWptS0RjTkpHV3JRRnBjcVA4dTJ6OEJYd3h0ZVRIdlEiXSwicm9vdCI6eyJwdWJsaWNfa2V5X2p3ayI6eyJjcnYiOiJQLTI1NiIsImt0eSI6IkVDIiwieCI6InMzVWo4a3Z6LWRudmxVbmdtZUNTYVFBMTNXVDkxTlJjLVRSLTFzTjlWdGMiLCJ5IjoicVVQOURPbmFMdURPNmtLSDdqZ2pMN2ZhbmxZMHhRVVRfWFc2QVpCM0M4SSJ9LCJyZXF1ZXN0Ijp7ImNuZiI6eyJqd2siOnsiY3J2IjoiUC0yNTYiLCJrdHkiOiJFQyIsIngiOiJlWkJ6VWJMclNTRFdrMERHQlFZLVRoNC1INTNBX0xIZnBUejloNzREcUkwIiwieSI6Ik1xVlFVSWJkVVFlVU1UZ3c3Z3hIX2s5b0taanc3TFhpbGN3dV82Tjk5Y1kifX0sImV4cCI6MTc2MDAwMzYwMCwiaWF0IjoxNzU5OTk5OTcwLCJtYXhfZGVwdGgiOjIsIm1heF91c2VzIjoxMCwicHJpbmNpcGFsIjp7Il90YWciOiJtZW1iZXIiLCJtZW1iZXJfaWQiOiJtZW1fMDFKMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDEifSwicmVxdWVzdF9pZCI6IjAxSjAwMDAwMDAwMDAwMDAwMDAwMDAwMzAxIiwic2NvcGVzIjpbIm1hbmRhdGU6aHR0cDpyZXF1ZXN0P21ldGhvZHM9REVMRVRFLEdFVCxQT1NUJnRhcmdldD11cmw6YXBpLmJhbmsuZXhhbXBsZS92MSIsIm1hbmRhdGU6YnJvd3NlcjphY3Q_b3BzPXdyaXRlJm9yaWdpbj1hcHAuYmFuay5leGFtcGxlIl19LCJ3ZWJhdXRobiI6eyJhdXRoZW50aWNhdG9yRGF0YSI6IlRseGM2NWRXLXYzY2JpTF84YWhoRlFNTTBrM2NKUktYbjRMazFheHZLWU1GQUFBQUFRIiwiY2xpZW50RGF0YUpTT04iOiJleUowZVhCbElqb2lkMlZpWVhWMGFHNHVaMlYwSWl3aVkyaGhiR3hsYm1kbElqb2lPVGR2UmtKMVl5MUdURE5FUzBSM1ZuaFRkbmRXVVUxVVJGTk1ZVE5rVlMxdGNtcDZSbGxRUmxWMVZTSXNJbTl5YVdkcGJpSTZJbWgwZEhCek9pOHZiV0Z1WkdGMFpTNWxlR0Z0Y0d4bEluMCIsImNyZWRlbnRpYWxJZCI6ImNyZWQtdmVjdG9yLWh0dHAtMSIsInJwSWQiOiJtYW5kYXRlLmV4YW1wbGUiLCJzaWduYXR1cmUiOiJNRVVDSUVYVllBN3JjY19EOEM2WXFPLXRqMlFMY2NWSDJfUGdfamFOdl9fZzdTcEtBaUVBM2tMVHdJT09xal9Ja3UwWjlYWHdYdmpXNlBjM29vVXJob1pBbGE4LUUydyJ9fSwidmVyc2lvbiI6Im1hbmRhdGUtcHJvb2ZAMSJ9",
+          "X-Mandate-Pop": "eyJhbGciOiJFUzI1NiIsInR5cCI6Im1hbmRhdGUtcG9wK2p3cyJ9.eyJib2R5X3NoYTI1NiI6IlU4cVRGWG9LaEF2THM3TDNwM1BseGJNQlc2eXp5X3hoTkhlcV9zbFVSZVEiLCJjaGFpbl9kaWdlc3QiOiJWV3o5Z3lGT3NEVndwQzVRZXB4eTJtY1lhbGVUUU1PV0s4UzV3TG16OWVjIiwiaWF0IjoxNzU5OTk5OTk4LCJqdGkiOiIwMUowMDAwMDAwMDAwMDAwMDAwMDAwMDkwMiIsIm1ldGhvZCI6IlBPU1QiLCJvcmlnaW4iOiJodHRwczovL2FwaS5iYW5rLmV4YW1wbGUiLCJwYXRoIjoiL3YxL2FjY291bnRzL2FjY3RfNDIvbm90ZXMiLCJxdWVyeSI6IiIsInYiOjF9.A7PaxxwBZsrHT6DIDKaVMETC8_9sGWgqpqTXgxu_9XrzmeQ8KwLXqpJMr_MHpJI5CSs1I14iXIzBy4k_d-wkHA"
+        },
+        "body": "{\"amount\":1500,\"currency\":\"USD\"}"
+      },
+      "options": {
+        "now": 1760000000,
+        "expectedRpId": "mandate.example",
+        "expectedWebAuthnOrigin": "https://mandate.example",
+        "expectedRequestOrigin": "https://api.bank.example",
+        "requiredCustomScope": "mandate:browser:act?ops=read&origin=app.bank.example"
+      },
+      "expect": {
+        "ok": true,
+        "depth": 1
+      }
+    },
+    {
+      "id": "missing_proof_header",
+      "request": {
+        "method": "GET",
+        "url": "https://api.bank.example/v1/accounts/acct_42?limit=10",
+        "headers": {}
+      },
+      "options": {
+        "now": 1760000000,
+        "expectedRpId": "mandate.example",
+        "expectedWebAuthnOrigin": "https://mandate.example",
+        "expectedRequestOrigin": "https://api.bank.example"
+      },
+      "expect": {
+        "ok": false,
+        "code": "missing_proof"
+      }
+    },
+    {
+      "id": "missing_pop_header",
+      "request": {
+        "method": "GET",
+        "url": "https://api.bank.example/v1/accounts/acct_42?limit=10",
+        "headers": {
+          "X-Mandate-Proof": "eyJsaW5rcyI6W10sInJvb3QiOnsicHVibGljX2tleV9qd2siOnsiY3J2IjoiUC0yNTYiLCJrdHkiOiJFQyIsIngiOiJzM1VqOGt2ei1kbnZsVW5nbWVDU2FRQTEzV1Q5MU5SYy1UUi0xc045VnRjIiwieSI6InFVUDlET25hTHVETzZrS0g3amdqTDdmYW5sWTB4UVVUX1hXNkFaQjNDOEkifSwicmVxdWVzdCI6eyJjbmYiOnsiandrIjp7ImNydiI6IlAtMjU2Iiwia3R5IjoiRUMiLCJ4IjoiZVpCelViTHJTU0RXazBER0JRWS1UaDQtSDUzQV9MSGZwVHo5aDc0RHFJMCIsInkiOiJNcVZRVUliZFVRZVVNVGd3N2d4SF9rOW9LWmp3N0xYaWxjd3VfNk45OWNZIn19LCJleHAiOjE3NjAwMDM2MDAsImlhdCI6MTc1OTk5OTk3MCwibWF4X2RlcHRoIjoyLCJtYXhfdXNlcyI6MTAsInByaW5jaXBhbCI6eyJfdGFnIjoibWVtYmVyIiwibWVtYmVyX2lkIjoibWVtXzAxSjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIn0sInJlcXVlc3RfaWQiOiIwMUowMDAwMDAwMDAwMDAwMDAwMDAwMDMwMSIsInNjb3BlcyI6WyJtYW5kYXRlOmh0dHA6cmVxdWVzdD9tZXRob2RzPURFTEVURSxHRVQsUE9TVCZ0YXJnZXQ9dXJsOmFwaS5iYW5rLmV4YW1wbGUvdjEiLCJtYW5kYXRlOmJyb3dzZXI6YWN0P29wcz13cml0ZSZvcmlnaW49YXBwLmJhbmsuZXhhbXBsZSJdfSwid2ViYXV0aG4iOnsiYXV0aGVudGljYXRvckRhdGEiOiJUbHhjNjVkVy12M2NiaUxfOGFoaEZRTU0wazNjSlJLWG40TGsxYXh2S1lNRkFBQUFBUSIsImNsaWVudERhdGFKU09OIjoiZXlKMGVYQmxJam9pZDJWaVlYVjBhRzR1WjJWMElpd2lZMmhoYkd4bGJtZGxJam9pT1RkdlJrSjFZeTFHVERORVMwUjNWbmhUZG5kV1VVMVVSRk5NWVROa1ZTMXRjbXA2UmxsUVJsVjFWU0lzSW05eWFXZHBiaUk2SW1oMGRIQnpPaTh2YldGdVpHRjBaUzVsZUdGdGNHeGxJbjAiLCJjcmVkZW50aWFsSWQiOiJjcmVkLXZlY3Rvci1odHRwLTEiLCJycElkIjoibWFuZGF0ZS5leGFtcGxlIiwic2lnbmF0dXJlIjoiTUVVQ0lFWFZZQTdyY2NfRDhDNllxTy10ajJRTGNjVkgyX1BnX2phTnZfX2c3U3BLQWlFQTNrTFR3SU9PcWpfSWt1MFo5WFh3WHZqVzZQYzNvb1VyaG9aQWxhOC1FMncifX0sInZlcnNpb24iOiJtYW5kYXRlLXByb29mQDEifQ"
+        }
+      },
+      "options": {
+        "now": 1760000000,
+        "expectedRpId": "mandate.example",
+        "expectedWebAuthnOrigin": "https://mandate.example",
+        "expectedRequestOrigin": "https://api.bank.example"
+      },
+      "expect": {
+        "ok": false,
+        "code": "missing_pop"
+      }
+    },
+    {
+      "id": "pop_wrong_signing_key",
+      "request": {
+        "method": "GET",
+        "url": "https://api.bank.example/v1/accounts/acct_42?limit=10",
+        "headers": {
+          "X-Mandate-Proof": "eyJsaW5rcyI6WyJleUpoYkdjaU9pSkZVekkxTmlJc0luUjVjQ0k2SW0xaGJtUmhkR1V0YkdsdWF5dHFkM01pZlEuZXlKamJtWWlPbnNpYW5kcklqcDdJbU55ZGlJNklsQXRNalUySWl3aWEzUjVJam9pUlVNaUxDSjRJam9pUnpJd2FUZFhjbVZxZEc5VlVETk1ZV0pzUTI4dFUwTm5hekV4UzE5ek5USk1TMk0xTURWVFpFOU1jeUlzSW5raU9pSlBXRlJxT1cxTlEwdDRWMlJVVTA1b1pUSllSWEZOTlVveGRWQXRkMmxEZGpsVVFUWnhkbTVHUWtkRkluMTlMQ0psZUhBaU9qRTNOakF3TURBNU1EQXNJbWxoZENJNk1UYzJNREF3TURBd01Dd2liV0Y0WDJSbGNIUm9Jam93TENKdFlYaGZkWE5sY3lJNk5Td2ljR0Z5Wlc1MFgyUnBaMlZ6ZENJNklqazNiMFpDZFdNdFJrd3pSRXRFZDFaNFUzWjNWbEZOVkVSVFRHRXpaRlV0YlhKcWVrWlpVRVpWZFZVaUxDSnpZMjl3WlhNaU9sc2liV0Z1WkdGMFpUcG9kSFJ3T25KbGNYVmxjM1FfYldWMGFHOWtjejFIUlZRc1VFOVRWQ1owWVhKblpYUTlkWEpzT21Gd2FTNWlZVzVyTG1WNFlXMXdiR1V2ZGpFdllXTmpiM1Z1ZEhNaUxDSnRZVzVrWVhSbE9tSnliM2R6WlhJNllXTjBQMjl3Y3oxeVpXRmtKbTl5YVdkcGJqMWhjSEF1WW1GdWF5NWxlR0Z0Y0d4bElsMTkuMFRuREo5Z1FnQ3lfdWtXRkxqdWdlZUtGSXFVa3dnSURrLUc2NlhKaXNmbG9RTm5OTkF4UEtiUWptS0RjTkpHV3JRRnBjcVA4dTJ6OEJYd3h0ZVRIdlEiXSwicm9vdCI6eyJwdWJsaWNfa2V5X2p3ayI6eyJjcnYiOiJQLTI1NiIsImt0eSI6IkVDIiwieCI6InMzVWo4a3Z6LWRudmxVbmdtZUNTYVFBMTNXVDkxTlJjLVRSLTFzTjlWdGMiLCJ5IjoicVVQOURPbmFMdURPNmtLSDdqZ2pMN2ZhbmxZMHhRVVRfWFc2QVpCM0M4SSJ9LCJyZXF1ZXN0Ijp7ImNuZiI6eyJqd2siOnsiY3J2IjoiUC0yNTYiLCJrdHkiOiJFQyIsIngiOiJlWkJ6VWJMclNTRFdrMERHQlFZLVRoNC1INTNBX0xIZnBUejloNzREcUkwIiwieSI6Ik1xVlFVSWJkVVFlVU1UZ3c3Z3hIX2s5b0taanc3TFhpbGN3dV82Tjk5Y1kifX0sImV4cCI6MTc2MDAwMzYwMCwiaWF0IjoxNzU5OTk5OTcwLCJtYXhfZGVwdGgiOjIsIm1heF91c2VzIjoxMCwicHJpbmNpcGFsIjp7Il90YWciOiJtZW1iZXIiLCJtZW1iZXJfaWQiOiJtZW1fMDFKMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDEifSwicmVxdWVzdF9pZCI6IjAxSjAwMDAwMDAwMDAwMDAwMDAwMDAwMzAxIiwic2NvcGVzIjpbIm1hbmRhdGU6aHR0cDpyZXF1ZXN0P21ldGhvZHM9REVMRVRFLEdFVCxQT1NUJnRhcmdldD11cmw6YXBpLmJhbmsuZXhhbXBsZS92MSIsIm1hbmRhdGU6YnJvd3NlcjphY3Q_b3BzPXdyaXRlJm9yaWdpbj1hcHAuYmFuay5leGFtcGxlIl19LCJ3ZWJhdXRobiI6eyJhdXRoZW50aWNhdG9yRGF0YSI6IlRseGM2NWRXLXYzY2JpTF84YWhoRlFNTTBrM2NKUktYbjRMazFheHZLWU1GQUFBQUFRIiwiY2xpZW50RGF0YUpTT04iOiJleUowZVhCbElqb2lkMlZpWVhWMGFHNHVaMlYwSWl3aVkyaGhiR3hsYm1kbElqb2lPVGR2UmtKMVl5MUdURE5FUzBSM1ZuaFRkbmRXVVUxVVJGTk1ZVE5rVlMxdGNtcDZSbGxRUmxWMVZTSXNJbTl5YVdkcGJpSTZJbWgwZEhCek9pOHZiV0Z1WkdGMFpTNWxlR0Z0Y0d4bEluMCIsImNyZWRlbnRpYWxJZCI6ImNyZWQtdmVjdG9yLWh0dHAtMSIsInJwSWQiOiJtYW5kYXRlLmV4YW1wbGUiLCJzaWduYXR1cmUiOiJNRVVDSUVYVllBN3JjY19EOEM2WXFPLXRqMlFMY2NWSDJfUGdfamFOdl9fZzdTcEtBaUVBM2tMVHdJT09xal9Ja3UwWjlYWHdYdmpXNlBjM29vVXJob1pBbGE4LUUydyJ9fSwidmVyc2lvbiI6Im1hbmRhdGUtcHJvb2ZAMSJ9",
+          "X-Mandate-Pop": "eyJhbGciOiJFUzI1NiIsInR5cCI6Im1hbmRhdGUtcG9wK2p3cyJ9.eyJjaGFpbl9kaWdlc3QiOiJWV3o5Z3lGT3NEVndwQzVRZXB4eTJtY1lhbGVUUU1PV0s4UzV3TG16OWVjIiwiaWF0IjoxNzYwMDAwMDAwLCJqdGkiOiIwMUowMDAwMDAwMDAwMDAwMDAwMDAwMDkwMyIsIm1ldGhvZCI6IkdFVCIsIm9yaWdpbiI6Imh0dHBzOi8vYXBpLmJhbmsuZXhhbXBsZSIsInBhdGgiOiIvdjEvYWNjb3VudHMvYWNjdF80MiIsInF1ZXJ5IjoibGltaXQ9MTAiLCJ2IjoxfQ.es9TTqy29DgJ6ynB0MyoTiqOwHRx0NgJ5-J_QdjFSwAkICb8LylsyxEICu_I-ZfzaMWX7cmtViNK4mTY0t73Cw"
+        }
+      },
+      "options": {
+        "now": 1760000000,
+        "expectedRpId": "mandate.example",
+        "expectedWebAuthnOrigin": "https://mandate.example",
+        "expectedRequestOrigin": "https://api.bank.example"
+      },
+      "expect": {
+        "ok": false,
+        "code": "pop_invalid_signature"
+      }
+    },
+    {
+      "id": "pop_tampered_signature",
+      "request": {
+        "method": "GET",
+        "url": "https://api.bank.example/v1/accounts/acct_42?limit=10",
+        "headers": {
+          "X-Mandate-Proof": "eyJsaW5rcyI6W10sInJvb3QiOnsicHVibGljX2tleV9qd2siOnsiY3J2IjoiUC0yNTYiLCJrdHkiOiJFQyIsIngiOiJzM1VqOGt2ei1kbnZsVW5nbWVDU2FRQTEzV1Q5MU5SYy1UUi0xc045VnRjIiwieSI6InFVUDlET25hTHVETzZrS0g3amdqTDdmYW5sWTB4UVVUX1hXNkFaQjNDOEkifSwicmVxdWVzdCI6eyJjbmYiOnsiandrIjp7ImNydiI6IlAtMjU2Iiwia3R5IjoiRUMiLCJ4IjoiZVpCelViTHJTU0RXazBER0JRWS1UaDQtSDUzQV9MSGZwVHo5aDc0RHFJMCIsInkiOiJNcVZRVUliZFVRZVVNVGd3N2d4SF9rOW9LWmp3N0xYaWxjd3VfNk45OWNZIn19LCJleHAiOjE3NjAwMDM2MDAsImlhdCI6MTc1OTk5OTk3MCwibWF4X2RlcHRoIjoyLCJtYXhfdXNlcyI6MTAsInByaW5jaXBhbCI6eyJfdGFnIjoibWVtYmVyIiwibWVtYmVyX2lkIjoibWVtXzAxSjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIn0sInJlcXVlc3RfaWQiOiIwMUowMDAwMDAwMDAwMDAwMDAwMDAwMDMwMSIsInNjb3BlcyI6WyJtYW5kYXRlOmh0dHA6cmVxdWVzdD9tZXRob2RzPURFTEVURSxHRVQsUE9TVCZ0YXJnZXQ9dXJsOmFwaS5iYW5rLmV4YW1wbGUvdjEiLCJtYW5kYXRlOmJyb3dzZXI6YWN0P29wcz13cml0ZSZvcmlnaW49YXBwLmJhbmsuZXhhbXBsZSJdfSwid2ViYXV0aG4iOnsiYXV0aGVudGljYXRvckRhdGEiOiJUbHhjNjVkVy12M2NiaUxfOGFoaEZRTU0wazNjSlJLWG40TGsxYXh2S1lNRkFBQUFBUSIsImNsaWVudERhdGFKU09OIjoiZXlKMGVYQmxJam9pZDJWaVlYVjBhRzR1WjJWMElpd2lZMmhoYkd4bGJtZGxJam9pT1RkdlJrSjFZeTFHVERORVMwUjNWbmhUZG5kV1VVMVVSRk5NWVROa1ZTMXRjbXA2UmxsUVJsVjFWU0lzSW05eWFXZHBiaUk2SW1oMGRIQnpPaTh2YldGdVpHRjBaUzVsZUdGdGNHeGxJbjAiLCJjcmVkZW50aWFsSWQiOiJjcmVkLXZlY3Rvci1odHRwLTEiLCJycElkIjoibWFuZGF0ZS5leGFtcGxlIiwic2lnbmF0dXJlIjoiTUVVQ0lFWFZZQTdyY2NfRDhDNllxTy10ajJRTGNjVkgyX1BnX2phTnZfX2c3U3BLQWlFQTNrTFR3SU9PcWpfSWt1MFo5WFh3WHZqVzZQYzNvb1VyaG9aQWxhOC1FMncifX0sInZlcnNpb24iOiJtYW5kYXRlLXByb29mQDEifQ",
+          "X-Mandate-Pop": "eyJhbGciOiJFUzI1NiIsInR5cCI6Im1hbmRhdGUtcG9wK2p3cyJ9.eyJjaGFpbl9kaWdlc3QiOiJ4NV9sWDJudW5jdWh1T3VDSmZlNTdDTHROVDZCT2hRVE1uUnlnNzdoemhBIiwiaWF0IjoxNzU5OTk5OTk1LCJqdGkiOiIwMUowMDAwMDAwMDAwMDAwMDAwMDAwMDkwMSIsIm1ldGhvZCI6IkdFVCIsIm9yaWdpbiI6Imh0dHBzOi8vYXBpLmJhbmsuZXhhbXBsZSIsInBhdGgiOiIvdjEvYWNjb3VudHMvYWNjdF80MiIsInF1ZXJ5IjoibGltaXQ9MTAiLCJ2IjoxfQ.1RTOtuZLOa6VuzP6cOj-33rewyz8e7Tug7_qmglvwiwqiPds3QhlFwPBnN8ME_2BDXBJY1odXVhTZdPj--fKNQ"
+        }
+      },
+      "options": {
+        "now": 1760000000,
+        "expectedRpId": "mandate.example",
+        "expectedWebAuthnOrigin": "https://mandate.example",
+        "expectedRequestOrigin": "https://api.bank.example"
+      },
+      "expect": {
+        "ok": false,
+        "code": "pop_invalid_signature"
+      }
+    },
+    {
+      "id": "pop_wrong_typ_header",
+      "request": {
+        "method": "GET",
+        "url": "https://api.bank.example/v1/accounts/acct_42?limit=10",
+        "headers": {
+          "X-Mandate-Proof": "eyJsaW5rcyI6W10sInJvb3QiOnsicHVibGljX2tleV9qd2siOnsiY3J2IjoiUC0yNTYiLCJrdHkiOiJFQyIsIngiOiJzM1VqOGt2ei1kbnZsVW5nbWVDU2FRQTEzV1Q5MU5SYy1UUi0xc045VnRjIiwieSI6InFVUDlET25hTHVETzZrS0g3amdqTDdmYW5sWTB4UVVUX1hXNkFaQjNDOEkifSwicmVxdWVzdCI6eyJjbmYiOnsiandrIjp7ImNydiI6IlAtMjU2Iiwia3R5IjoiRUMiLCJ4IjoiZVpCelViTHJTU0RXazBER0JRWS1UaDQtSDUzQV9MSGZwVHo5aDc0RHFJMCIsInkiOiJNcVZRVUliZFVRZVVNVGd3N2d4SF9rOW9LWmp3N0xYaWxjd3VfNk45OWNZIn19LCJleHAiOjE3NjAwMDM2MDAsImlhdCI6MTc1OTk5OTk3MCwibWF4X2RlcHRoIjoyLCJtYXhfdXNlcyI6MTAsInByaW5jaXBhbCI6eyJfdGFnIjoibWVtYmVyIiwibWVtYmVyX2lkIjoibWVtXzAxSjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIn0sInJlcXVlc3RfaWQiOiIwMUowMDAwMDAwMDAwMDAwMDAwMDAwMDMwMSIsInNjb3BlcyI6WyJtYW5kYXRlOmh0dHA6cmVxdWVzdD9tZXRob2RzPURFTEVURSxHRVQsUE9TVCZ0YXJnZXQ9dXJsOmFwaS5iYW5rLmV4YW1wbGUvdjEiLCJtYW5kYXRlOmJyb3dzZXI6YWN0P29wcz13cml0ZSZvcmlnaW49YXBwLmJhbmsuZXhhbXBsZSJdfSwid2ViYXV0aG4iOnsiYXV0aGVudGljYXRvckRhdGEiOiJUbHhjNjVkVy12M2NiaUxfOGFoaEZRTU0wazNjSlJLWG40TGsxYXh2S1lNRkFBQUFBUSIsImNsaWVudERhdGFKU09OIjoiZXlKMGVYQmxJam9pZDJWaVlYVjBhRzR1WjJWMElpd2lZMmhoYkd4bGJtZGxJam9pT1RkdlJrSjFZeTFHVERORVMwUjNWbmhUZG5kV1VVMVVSRk5NWVROa1ZTMXRjbXA2UmxsUVJsVjFWU0lzSW05eWFXZHBiaUk2SW1oMGRIQnpPaTh2YldGdVpHRjBaUzVsZUdGdGNHeGxJbjAiLCJjcmVkZW50aWFsSWQiOiJjcmVkLXZlY3Rvci1odHRwLTEiLCJycElkIjoibWFuZGF0ZS5leGFtcGxlIiwic2lnbmF0dXJlIjoiTUVVQ0lFWFZZQTdyY2NfRDhDNllxTy10ajJRTGNjVkgyX1BnX2phTnZfX2c3U3BLQWlFQTNrTFR3SU9PcWpfSWt1MFo5WFh3WHZqVzZQYzNvb1VyaG9aQWxhOC1FMncifX0sInZlcnNpb24iOiJtYW5kYXRlLXByb29mQDEifQ",
+          "X-Mandate-Pop": "eyJhbGciOiJFUzI1NiIsInR5cCI6Im1hbmRhdGUtbGluaytqd3MifQ.eyJjaGFpbl9kaWdlc3QiOiJ4NV9sWDJudW5jdWh1T3VDSmZlNTdDTHROVDZCT2hRVE1uUnlnNzdoemhBIiwiaWF0IjoxNzU5OTk5OTk1LCJqdGkiOiIwMUowMDAwMDAwMDAwMDAwMDAwMDAwMDkwMSIsIm1ldGhvZCI6IkdFVCIsIm9yaWdpbiI6Imh0dHBzOi8vYXBpLmJhbmsuZXhhbXBsZSIsInBhdGgiOiIvdjEvYWNjb3VudHMvYWNjdF80MiIsInF1ZXJ5IjoibGltaXQ9MTAiLCJ2IjoxfQ.sfk7eF8VXKj2gVhuu4q03p3461Ux8iJIt36Az8T4Ws66NzbHY2H7l9dS-rSo463ERtSBaFelc8PO9M7uqccB7w"
+        }
+      },
+      "options": {
+        "now": 1760000000,
+        "expectedRpId": "mandate.example",
+        "expectedWebAuthnOrigin": "https://mandate.example",
+        "expectedRequestOrigin": "https://api.bank.example"
+      },
+      "expect": {
+        "ok": false,
+        "code": "invalid_pop"
+      }
+    },
+    {
+      "id": "pop_alg_none",
+      "request": {
+        "method": "GET",
+        "url": "https://api.bank.example/v1/accounts/acct_42?limit=10",
+        "headers": {
+          "X-Mandate-Proof": "eyJsaW5rcyI6W10sInJvb3QiOnsicHVibGljX2tleV9qd2siOnsiY3J2IjoiUC0yNTYiLCJrdHkiOiJFQyIsIngiOiJzM1VqOGt2ei1kbnZsVW5nbWVDU2FRQTEzV1Q5MU5SYy1UUi0xc045VnRjIiwieSI6InFVUDlET25hTHVETzZrS0g3amdqTDdmYW5sWTB4UVVUX1hXNkFaQjNDOEkifSwicmVxdWVzdCI6eyJjbmYiOnsiandrIjp7ImNydiI6IlAtMjU2Iiwia3R5IjoiRUMiLCJ4IjoiZVpCelViTHJTU0RXazBER0JRWS1UaDQtSDUzQV9MSGZwVHo5aDc0RHFJMCIsInkiOiJNcVZRVUliZFVRZVVNVGd3N2d4SF9rOW9LWmp3N0xYaWxjd3VfNk45OWNZIn19LCJleHAiOjE3NjAwMDM2MDAsImlhdCI6MTc1OTk5OTk3MCwibWF4X2RlcHRoIjoyLCJtYXhfdXNlcyI6MTAsInByaW5jaXBhbCI6eyJfdGFnIjoibWVtYmVyIiwibWVtYmVyX2lkIjoibWVtXzAxSjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIn0sInJlcXVlc3RfaWQiOiIwMUowMDAwMDAwMDAwMDAwMDAwMDAwMDMwMSIsInNjb3BlcyI6WyJtYW5kYXRlOmh0dHA6cmVxdWVzdD9tZXRob2RzPURFTEVURSxHRVQsUE9TVCZ0YXJnZXQ9dXJsOmFwaS5iYW5rLmV4YW1wbGUvdjEiLCJtYW5kYXRlOmJyb3dzZXI6YWN0P29wcz13cml0ZSZvcmlnaW49YXBwLmJhbmsuZXhhbXBsZSJdfSwid2ViYXV0aG4iOnsiYXV0aGVudGljYXRvckRhdGEiOiJUbHhjNjVkVy12M2NiaUxfOGFoaEZRTU0wazNjSlJLWG40TGsxYXh2S1lNRkFBQUFBUSIsImNsaWVudERhdGFKU09OIjoiZXlKMGVYQmxJam9pZDJWaVlYVjBhRzR1WjJWMElpd2lZMmhoYkd4bGJtZGxJam9pT1RkdlJrSjFZeTFHVERORVMwUjNWbmhUZG5kV1VVMVVSRk5NWVROa1ZTMXRjbXA2UmxsUVJsVjFWU0lzSW05eWFXZHBiaUk2SW1oMGRIQnpPaTh2YldGdVpHRjBaUzVsZUdGdGNHeGxJbjAiLCJjcmVkZW50aWFsSWQiOiJjcmVkLXZlY3Rvci1odHRwLTEiLCJycElkIjoibWFuZGF0ZS5leGFtcGxlIiwic2lnbmF0dXJlIjoiTUVVQ0lFWFZZQTdyY2NfRDhDNllxTy10ajJRTGNjVkgyX1BnX2phTnZfX2c3U3BLQWlFQTNrTFR3SU9PcWpfSWt1MFo5WFh3WHZqVzZQYzNvb1VyaG9aQWxhOC1FMncifX0sInZlcnNpb24iOiJtYW5kYXRlLXByb29mQDEifQ",
+          "X-Mandate-Pop": "eyJhbGciOiJub25lIiwidHlwIjoibWFuZGF0ZS1wb3ArandzIn0.eyJjaGFpbl9kaWdlc3QiOiJ4NV9sWDJudW5jdWh1T3VDSmZlNTdDTHROVDZCT2hRVE1uUnlnNzdoemhBIiwiaWF0IjoxNzU5OTk5OTk1LCJqdGkiOiIwMUowMDAwMDAwMDAwMDAwMDAwMDAwMDkwMSIsIm1ldGhvZCI6IkdFVCIsIm9yaWdpbiI6Imh0dHBzOi8vYXBpLmJhbmsuZXhhbXBsZSIsInBhdGgiOiIvdjEvYWNjb3VudHMvYWNjdF80MiIsInF1ZXJ5IjoibGltaXQ9MTAiLCJ2IjoxfQ.1BTOtuZLOa6VuzP6cOj-33rewyz8e7Tug7_qmglvwiwqiPds3QhlFwPBnN8ME_2BDXBJY1odXVhTZdPj--fKNQ"
+        }
+      },
+      "options": {
+        "now": 1760000000,
+        "expectedRpId": "mandate.example",
+        "expectedWebAuthnOrigin": "https://mandate.example",
+        "expectedRequestOrigin": "https://api.bank.example"
+      },
+      "expect": {
+        "ok": false,
+        "code": "invalid_pop"
+      }
+    },
+    {
+      "id": "pop_chain_digest_mismatch",
+      "request": {
+        "method": "GET",
+        "url": "https://api.bank.example/v1/accounts/acct_42?limit=10",
+        "headers": {
+          "X-Mandate-Proof": "eyJsaW5rcyI6W10sInJvb3QiOnsicHVibGljX2tleV9qd2siOnsiY3J2IjoiUC0yNTYiLCJrdHkiOiJFQyIsIngiOiJzM1VqOGt2ei1kbnZsVW5nbWVDU2FRQTEzV1Q5MU5SYy1UUi0xc045VnRjIiwieSI6InFVUDlET25hTHVETzZrS0g3amdqTDdmYW5sWTB4UVVUX1hXNkFaQjNDOEkifSwicmVxdWVzdCI6eyJjbmYiOnsiandrIjp7ImNydiI6IlAtMjU2Iiwia3R5IjoiRUMiLCJ4IjoiZVpCelViTHJTU0RXazBER0JRWS1UaDQtSDUzQV9MSGZwVHo5aDc0RHFJMCIsInkiOiJNcVZRVUliZFVRZVVNVGd3N2d4SF9rOW9LWmp3N0xYaWxjd3VfNk45OWNZIn19LCJleHAiOjE3NjAwMDM2MDAsImlhdCI6MTc1OTk5OTk3MCwibWF4X2RlcHRoIjoyLCJtYXhfdXNlcyI6MTAsInByaW5jaXBhbCI6eyJfdGFnIjoibWVtYmVyIiwibWVtYmVyX2lkIjoibWVtXzAxSjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIn0sInJlcXVlc3RfaWQiOiIwMUowMDAwMDAwMDAwMDAwMDAwMDAwMDMwMSIsInNjb3BlcyI6WyJtYW5kYXRlOmh0dHA6cmVxdWVzdD9tZXRob2RzPURFTEVURSxHRVQsUE9TVCZ0YXJnZXQ9dXJsOmFwaS5iYW5rLmV4YW1wbGUvdjEiLCJtYW5kYXRlOmJyb3dzZXI6YWN0P29wcz13cml0ZSZvcmlnaW49YXBwLmJhbmsuZXhhbXBsZSJdfSwid2ViYXV0aG4iOnsiYXV0aGVudGljYXRvckRhdGEiOiJUbHhjNjVkVy12M2NiaUxfOGFoaEZRTU0wazNjSlJLWG40TGsxYXh2S1lNRkFBQUFBUSIsImNsaWVudERhdGFKU09OIjoiZXlKMGVYQmxJam9pZDJWaVlYVjBhRzR1WjJWMElpd2lZMmhoYkd4bGJtZGxJam9pT1RkdlJrSjFZeTFHVERORVMwUjNWbmhUZG5kV1VVMVVSRk5NWVROa1ZTMXRjbXA2UmxsUVJsVjFWU0lzSW05eWFXZHBiaUk2SW1oMGRIQnpPaTh2YldGdVpHRjBaUzVsZUdGdGNHeGxJbjAiLCJjcmVkZW50aWFsSWQiOiJjcmVkLXZlY3Rvci1odHRwLTEiLCJycElkIjoibWFuZGF0ZS5leGFtcGxlIiwic2lnbmF0dXJlIjoiTUVVQ0lFWFZZQTdyY2NfRDhDNllxTy10ajJRTGNjVkgyX1BnX2phTnZfX2c3U3BLQWlFQTNrTFR3SU9PcWpfSWt1MFo5WFh3WHZqVzZQYzNvb1VyaG9aQWxhOC1FMncifX0sInZlcnNpb24iOiJtYW5kYXRlLXByb29mQDEifQ",
+          "X-Mandate-Pop": "eyJhbGciOiJFUzI1NiIsInR5cCI6Im1hbmRhdGUtcG9wK2p3cyJ9.eyJjaGFpbl9kaWdlc3QiOiJ4M1g5Y1l0REY0RFRvNGZMRVRORDFzb0VxOHhWY1pZQ0VQcHJ6S3RpUlJRIiwiaWF0IjoxNzU5OTk5OTk1LCJqdGkiOiIwMUowMDAwMDAwMDAwMDAwMDAwMDAwMDkwMSIsIm1ldGhvZCI6IkdFVCIsIm9yaWdpbiI6Imh0dHBzOi8vYXBpLmJhbmsuZXhhbXBsZSIsInBhdGgiOiIvdjEvYWNjb3VudHMvYWNjdF80MiIsInF1ZXJ5IjoibGltaXQ9MTAiLCJ2IjoxfQ.Q1VmiUA3wS75sN04IRyPtkowJmtStuQhrja_XQH1BJiS9RSzh32dwWXYfALjw1DMXEXotWAHQHvCSRNB4tjyrw"
+        }
+      },
+      "options": {
+        "now": 1760000000,
+        "expectedRpId": "mandate.example",
+        "expectedWebAuthnOrigin": "https://mandate.example",
+        "expectedRequestOrigin": "https://api.bank.example"
+      },
+      "expect": {
+        "ok": false,
+        "code": "pop_chain_mismatch"
+      }
+    },
+    {
+      "id": "pop_method_mismatch",
+      "request": {
+        "method": "POST",
+        "url": "https://api.bank.example/v1/accounts/acct_42?limit=10",
+        "headers": {
+          "X-Mandate-Proof": "eyJsaW5rcyI6W10sInJvb3QiOnsicHVibGljX2tleV9qd2siOnsiY3J2IjoiUC0yNTYiLCJrdHkiOiJFQyIsIngiOiJzM1VqOGt2ei1kbnZsVW5nbWVDU2FRQTEzV1Q5MU5SYy1UUi0xc045VnRjIiwieSI6InFVUDlET25hTHVETzZrS0g3amdqTDdmYW5sWTB4UVVUX1hXNkFaQjNDOEkifSwicmVxdWVzdCI6eyJjbmYiOnsiandrIjp7ImNydiI6IlAtMjU2Iiwia3R5IjoiRUMiLCJ4IjoiZVpCelViTHJTU0RXazBER0JRWS1UaDQtSDUzQV9MSGZwVHo5aDc0RHFJMCIsInkiOiJNcVZRVUliZFVRZVVNVGd3N2d4SF9rOW9LWmp3N0xYaWxjd3VfNk45OWNZIn19LCJleHAiOjE3NjAwMDM2MDAsImlhdCI6MTc1OTk5OTk3MCwibWF4X2RlcHRoIjoyLCJtYXhfdXNlcyI6MTAsInByaW5jaXBhbCI6eyJfdGFnIjoibWVtYmVyIiwibWVtYmVyX2lkIjoibWVtXzAxSjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIn0sInJlcXVlc3RfaWQiOiIwMUowMDAwMDAwMDAwMDAwMDAwMDAwMDMwMSIsInNjb3BlcyI6WyJtYW5kYXRlOmh0dHA6cmVxdWVzdD9tZXRob2RzPURFTEVURSxHRVQsUE9TVCZ0YXJnZXQ9dXJsOmFwaS5iYW5rLmV4YW1wbGUvdjEiLCJtYW5kYXRlOmJyb3dzZXI6YWN0P29wcz13cml0ZSZvcmlnaW49YXBwLmJhbmsuZXhhbXBsZSJdfSwid2ViYXV0aG4iOnsiYXV0aGVudGljYXRvckRhdGEiOiJUbHhjNjVkVy12M2NiaUxfOGFoaEZRTU0wazNjSlJLWG40TGsxYXh2S1lNRkFBQUFBUSIsImNsaWVudERhdGFKU09OIjoiZXlKMGVYQmxJam9pZDJWaVlYVjBhRzR1WjJWMElpd2lZMmhoYkd4bGJtZGxJam9pT1RkdlJrSjFZeTFHVERORVMwUjNWbmhUZG5kV1VVMVVSRk5NWVROa1ZTMXRjbXA2UmxsUVJsVjFWU0lzSW05eWFXZHBiaUk2SW1oMGRIQnpPaTh2YldGdVpHRjBaUzVsZUdGdGNHeGxJbjAiLCJjcmVkZW50aWFsSWQiOiJjcmVkLXZlY3Rvci1odHRwLTEiLCJycElkIjoibWFuZGF0ZS5leGFtcGxlIiwic2lnbmF0dXJlIjoiTUVVQ0lFWFZZQTdyY2NfRDhDNllxTy10ajJRTGNjVkgyX1BnX2phTnZfX2c3U3BLQWlFQTNrTFR3SU9PcWpfSWt1MFo5WFh3WHZqVzZQYzNvb1VyaG9aQWxhOC1FMncifX0sInZlcnNpb24iOiJtYW5kYXRlLXByb29mQDEifQ",
+          "X-Mandate-Pop": "eyJhbGciOiJFUzI1NiIsInR5cCI6Im1hbmRhdGUtcG9wK2p3cyJ9.eyJjaGFpbl9kaWdlc3QiOiJ4NV9sWDJudW5jdWh1T3VDSmZlNTdDTHROVDZCT2hRVE1uUnlnNzdoemhBIiwiaWF0IjoxNzU5OTk5OTk1LCJqdGkiOiIwMUowMDAwMDAwMDAwMDAwMDAwMDAwMDkwMSIsIm1ldGhvZCI6IkdFVCIsIm9yaWdpbiI6Imh0dHBzOi8vYXBpLmJhbmsuZXhhbXBsZSIsInBhdGgiOiIvdjEvYWNjb3VudHMvYWNjdF80MiIsInF1ZXJ5IjoibGltaXQ9MTAiLCJ2IjoxfQ.1BTOtuZLOa6VuzP6cOj-33rewyz8e7Tug7_qmglvwiwqiPds3QhlFwPBnN8ME_2BDXBJY1odXVhTZdPj--fKNQ"
+        }
+      },
+      "options": {
+        "now": 1760000000,
+        "expectedRpId": "mandate.example",
+        "expectedWebAuthnOrigin": "https://mandate.example",
+        "expectedRequestOrigin": "https://api.bank.example"
+      },
+      "expect": {
+        "ok": false,
+        "code": "pop_request_mismatch"
+      }
+    },
+    {
+      "id": "pop_path_mismatch",
+      "request": {
+        "method": "GET",
+        "url": "https://api.bank.example/v1/transfers",
+        "headers": {
+          "X-Mandate-Proof": "eyJsaW5rcyI6W10sInJvb3QiOnsicHVibGljX2tleV9qd2siOnsiY3J2IjoiUC0yNTYiLCJrdHkiOiJFQyIsIngiOiJzM1VqOGt2ei1kbnZsVW5nbWVDU2FRQTEzV1Q5MU5SYy1UUi0xc045VnRjIiwieSI6InFVUDlET25hTHVETzZrS0g3amdqTDdmYW5sWTB4UVVUX1hXNkFaQjNDOEkifSwicmVxdWVzdCI6eyJjbmYiOnsiandrIjp7ImNydiI6IlAtMjU2Iiwia3R5IjoiRUMiLCJ4IjoiZVpCelViTHJTU0RXazBER0JRWS1UaDQtSDUzQV9MSGZwVHo5aDc0RHFJMCIsInkiOiJNcVZRVUliZFVRZVVNVGd3N2d4SF9rOW9LWmp3N0xYaWxjd3VfNk45OWNZIn19LCJleHAiOjE3NjAwMDM2MDAsImlhdCI6MTc1OTk5OTk3MCwibWF4X2RlcHRoIjoyLCJtYXhfdXNlcyI6MTAsInByaW5jaXBhbCI6eyJfdGFnIjoibWVtYmVyIiwibWVtYmVyX2lkIjoibWVtXzAxSjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIn0sInJlcXVlc3RfaWQiOiIwMUowMDAwMDAwMDAwMDAwMDAwMDAwMDMwMSIsInNjb3BlcyI6WyJtYW5kYXRlOmh0dHA6cmVxdWVzdD9tZXRob2RzPURFTEVURSxHRVQsUE9TVCZ0YXJnZXQ9dXJsOmFwaS5iYW5rLmV4YW1wbGUvdjEiLCJtYW5kYXRlOmJyb3dzZXI6YWN0P29wcz13cml0ZSZvcmlnaW49YXBwLmJhbmsuZXhhbXBsZSJdfSwid2ViYXV0aG4iOnsiYXV0aGVudGljYXRvckRhdGEiOiJUbHhjNjVkVy12M2NiaUxfOGFoaEZRTU0wazNjSlJLWG40TGsxYXh2S1lNRkFBQUFBUSIsImNsaWVudERhdGFKU09OIjoiZXlKMGVYQmxJam9pZDJWaVlYVjBhRzR1WjJWMElpd2lZMmhoYkd4bGJtZGxJam9pT1RkdlJrSjFZeTFHVERORVMwUjNWbmhUZG5kV1VVMVVSRk5NWVROa1ZTMXRjbXA2UmxsUVJsVjFWU0lzSW05eWFXZHBiaUk2SW1oMGRIQnpPaTh2YldGdVpHRjBaUzVsZUdGdGNHeGxJbjAiLCJjcmVkZW50aWFsSWQiOiJjcmVkLXZlY3Rvci1odHRwLTEiLCJycElkIjoibWFuZGF0ZS5leGFtcGxlIiwic2lnbmF0dXJlIjoiTUVVQ0lFWFZZQTdyY2NfRDhDNllxTy10ajJRTGNjVkgyX1BnX2phTnZfX2c3U3BLQWlFQTNrTFR3SU9PcWpfSWt1MFo5WFh3WHZqVzZQYzNvb1VyaG9aQWxhOC1FMncifX0sInZlcnNpb24iOiJtYW5kYXRlLXByb29mQDEifQ",
+          "X-Mandate-Pop": "eyJhbGciOiJFUzI1NiIsInR5cCI6Im1hbmRhdGUtcG9wK2p3cyJ9.eyJjaGFpbl9kaWdlc3QiOiJ4NV9sWDJudW5jdWh1T3VDSmZlNTdDTHROVDZCT2hRVE1uUnlnNzdoemhBIiwiaWF0IjoxNzU5OTk5OTk1LCJqdGkiOiIwMUowMDAwMDAwMDAwMDAwMDAwMDAwMDkwMSIsIm1ldGhvZCI6IkdFVCIsIm9yaWdpbiI6Imh0dHBzOi8vYXBpLmJhbmsuZXhhbXBsZSIsInBhdGgiOiIvdjEvYWNjb3VudHMvYWNjdF80MiIsInF1ZXJ5IjoibGltaXQ9MTAiLCJ2IjoxfQ.1BTOtuZLOa6VuzP6cOj-33rewyz8e7Tug7_qmglvwiwqiPds3QhlFwPBnN8ME_2BDXBJY1odXVhTZdPj--fKNQ"
+        }
+      },
+      "options": {
+        "now": 1760000000,
+        "expectedRpId": "mandate.example",
+        "expectedWebAuthnOrigin": "https://mandate.example",
+        "expectedRequestOrigin": "https://api.bank.example"
+      },
+      "expect": {
+        "ok": false,
+        "code": "pop_request_mismatch"
+      }
+    },
+    {
+      "id": "pop_query_mismatch",
+      "request": {
+        "method": "GET",
+        "url": "https://api.bank.example/v1/accounts/acct_42?limit=999",
+        "headers": {
+          "X-Mandate-Proof": "eyJsaW5rcyI6W10sInJvb3QiOnsicHVibGljX2tleV9qd2siOnsiY3J2IjoiUC0yNTYiLCJrdHkiOiJFQyIsIngiOiJzM1VqOGt2ei1kbnZsVW5nbWVDU2FRQTEzV1Q5MU5SYy1UUi0xc045VnRjIiwieSI6InFVUDlET25hTHVETzZrS0g3amdqTDdmYW5sWTB4UVVUX1hXNkFaQjNDOEkifSwicmVxdWVzdCI6eyJjbmYiOnsiandrIjp7ImNydiI6IlAtMjU2Iiwia3R5IjoiRUMiLCJ4IjoiZVpCelViTHJTU0RXazBER0JRWS1UaDQtSDUzQV9MSGZwVHo5aDc0RHFJMCIsInkiOiJNcVZRVUliZFVRZVVNVGd3N2d4SF9rOW9LWmp3N0xYaWxjd3VfNk45OWNZIn19LCJleHAiOjE3NjAwMDM2MDAsImlhdCI6MTc1OTk5OTk3MCwibWF4X2RlcHRoIjoyLCJtYXhfdXNlcyI6MTAsInByaW5jaXBhbCI6eyJfdGFnIjoibWVtYmVyIiwibWVtYmVyX2lkIjoibWVtXzAxSjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIn0sInJlcXVlc3RfaWQiOiIwMUowMDAwMDAwMDAwMDAwMDAwMDAwMDMwMSIsInNjb3BlcyI6WyJtYW5kYXRlOmh0dHA6cmVxdWVzdD9tZXRob2RzPURFTEVURSxHRVQsUE9TVCZ0YXJnZXQ9dXJsOmFwaS5iYW5rLmV4YW1wbGUvdjEiLCJtYW5kYXRlOmJyb3dzZXI6YWN0P29wcz13cml0ZSZvcmlnaW49YXBwLmJhbmsuZXhhbXBsZSJdfSwid2ViYXV0aG4iOnsiYXV0aGVudGljYXRvckRhdGEiOiJUbHhjNjVkVy12M2NiaUxfOGFoaEZRTU0wazNjSlJLWG40TGsxYXh2S1lNRkFBQUFBUSIsImNsaWVudERhdGFKU09OIjoiZXlKMGVYQmxJam9pZDJWaVlYVjBhRzR1WjJWMElpd2lZMmhoYkd4bGJtZGxJam9pT1RkdlJrSjFZeTFHVERORVMwUjNWbmhUZG5kV1VVMVVSRk5NWVROa1ZTMXRjbXA2UmxsUVJsVjFWU0lzSW05eWFXZHBiaUk2SW1oMGRIQnpPaTh2YldGdVpHRjBaUzVsZUdGdGNHeGxJbjAiLCJjcmVkZW50aWFsSWQiOiJjcmVkLXZlY3Rvci1odHRwLTEiLCJycElkIjoibWFuZGF0ZS5leGFtcGxlIiwic2lnbmF0dXJlIjoiTUVVQ0lFWFZZQTdyY2NfRDhDNllxTy10ajJRTGNjVkgyX1BnX2phTnZfX2c3U3BLQWlFQTNrTFR3SU9PcWpfSWt1MFo5WFh3WHZqVzZQYzNvb1VyaG9aQWxhOC1FMncifX0sInZlcnNpb24iOiJtYW5kYXRlLXByb29mQDEifQ",
+          "X-Mandate-Pop": "eyJhbGciOiJFUzI1NiIsInR5cCI6Im1hbmRhdGUtcG9wK2p3cyJ9.eyJjaGFpbl9kaWdlc3QiOiJ4NV9sWDJudW5jdWh1T3VDSmZlNTdDTHROVDZCT2hRVE1uUnlnNzdoemhBIiwiaWF0IjoxNzU5OTk5OTk1LCJqdGkiOiIwMUowMDAwMDAwMDAwMDAwMDAwMDAwMDkwMSIsIm1ldGhvZCI6IkdFVCIsIm9yaWdpbiI6Imh0dHBzOi8vYXBpLmJhbmsuZXhhbXBsZSIsInBhdGgiOiIvdjEvYWNjb3VudHMvYWNjdF80MiIsInF1ZXJ5IjoibGltaXQ9MTAiLCJ2IjoxfQ.1BTOtuZLOa6VuzP6cOj-33rewyz8e7Tug7_qmglvwiwqiPds3QhlFwPBnN8ME_2BDXBJY1odXVhTZdPj--fKNQ"
+        }
+      },
+      "options": {
+        "now": 1760000000,
+        "expectedRpId": "mandate.example",
+        "expectedWebAuthnOrigin": "https://mandate.example",
+        "expectedRequestOrigin": "https://api.bank.example"
+      },
+      "expect": {
+        "ok": false,
+        "code": "pop_request_mismatch"
+      }
+    },
+    {
+      "id": "pop_origin_mismatch",
+      "request": {
+        "method": "GET",
+        "url": "https://evil.bank.example/v1/accounts/acct_42?limit=10",
+        "headers": {
+          "X-Mandate-Proof": "eyJsaW5rcyI6W10sInJvb3QiOnsicHVibGljX2tleV9qd2siOnsiY3J2IjoiUC0yNTYiLCJrdHkiOiJFQyIsIngiOiJzM1VqOGt2ei1kbnZsVW5nbWVDU2FRQTEzV1Q5MU5SYy1UUi0xc045VnRjIiwieSI6InFVUDlET25hTHVETzZrS0g3amdqTDdmYW5sWTB4UVVUX1hXNkFaQjNDOEkifSwicmVxdWVzdCI6eyJjbmYiOnsiandrIjp7ImNydiI6IlAtMjU2Iiwia3R5IjoiRUMiLCJ4IjoiZVpCelViTHJTU0RXazBER0JRWS1UaDQtSDUzQV9MSGZwVHo5aDc0RHFJMCIsInkiOiJNcVZRVUliZFVRZVVNVGd3N2d4SF9rOW9LWmp3N0xYaWxjd3VfNk45OWNZIn19LCJleHAiOjE3NjAwMDM2MDAsImlhdCI6MTc1OTk5OTk3MCwibWF4X2RlcHRoIjoyLCJtYXhfdXNlcyI6MTAsInByaW5jaXBhbCI6eyJfdGFnIjoibWVtYmVyIiwibWVtYmVyX2lkIjoibWVtXzAxSjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIn0sInJlcXVlc3RfaWQiOiIwMUowMDAwMDAwMDAwMDAwMDAwMDAwMDMwMSIsInNjb3BlcyI6WyJtYW5kYXRlOmh0dHA6cmVxdWVzdD9tZXRob2RzPURFTEVURSxHRVQsUE9TVCZ0YXJnZXQ9dXJsOmFwaS5iYW5rLmV4YW1wbGUvdjEiLCJtYW5kYXRlOmJyb3dzZXI6YWN0P29wcz13cml0ZSZvcmlnaW49YXBwLmJhbmsuZXhhbXBsZSJdfSwid2ViYXV0aG4iOnsiYXV0aGVudGljYXRvckRhdGEiOiJUbHhjNjVkVy12M2NiaUxfOGFoaEZRTU0wazNjSlJLWG40TGsxYXh2S1lNRkFBQUFBUSIsImNsaWVudERhdGFKU09OIjoiZXlKMGVYQmxJam9pZDJWaVlYVjBhRzR1WjJWMElpd2lZMmhoYkd4bGJtZGxJam9pT1RkdlJrSjFZeTFHVERORVMwUjNWbmhUZG5kV1VVMVVSRk5NWVROa1ZTMXRjbXA2UmxsUVJsVjFWU0lzSW05eWFXZHBiaUk2SW1oMGRIQnpPaTh2YldGdVpHRjBaUzVsZUdGdGNHeGxJbjAiLCJjcmVkZW50aWFsSWQiOiJjcmVkLXZlY3Rvci1odHRwLTEiLCJycElkIjoibWFuZGF0ZS5leGFtcGxlIiwic2lnbmF0dXJlIjoiTUVVQ0lFWFZZQTdyY2NfRDhDNllxTy10ajJRTGNjVkgyX1BnX2phTnZfX2c3U3BLQWlFQTNrTFR3SU9PcWpfSWt1MFo5WFh3WHZqVzZQYzNvb1VyaG9aQWxhOC1FMncifX0sInZlcnNpb24iOiJtYW5kYXRlLXByb29mQDEifQ",
+          "X-Mandate-Pop": "eyJhbGciOiJFUzI1NiIsInR5cCI6Im1hbmRhdGUtcG9wK2p3cyJ9.eyJjaGFpbl9kaWdlc3QiOiJ4NV9sWDJudW5jdWh1T3VDSmZlNTdDTHROVDZCT2hRVE1uUnlnNzdoemhBIiwiaWF0IjoxNzU5OTk5OTk1LCJqdGkiOiIwMUowMDAwMDAwMDAwMDAwMDAwMDAwMDkwMSIsIm1ldGhvZCI6IkdFVCIsIm9yaWdpbiI6Imh0dHBzOi8vYXBpLmJhbmsuZXhhbXBsZSIsInBhdGgiOiIvdjEvYWNjb3VudHMvYWNjdF80MiIsInF1ZXJ5IjoibGltaXQ9MTAiLCJ2IjoxfQ.1BTOtuZLOa6VuzP6cOj-33rewyz8e7Tug7_qmglvwiwqiPds3QhlFwPBnN8ME_2BDXBJY1odXVhTZdPj--fKNQ"
+        }
+      },
+      "options": {
+        "now": 1760000000,
+        "expectedRpId": "mandate.example",
+        "expectedWebAuthnOrigin": "https://mandate.example"
+      },
+      "expect": {
+        "ok": false,
+        "code": "pop_request_mismatch"
+      }
+    },
+    {
+      "id": "pop_body_tampered",
+      "request": {
+        "method": "POST",
+        "url": "https://api.bank.example/v1/accounts/acct_42/notes",
+        "headers": {
+          "X-Mandate-Proof": "eyJsaW5rcyI6WyJleUpoYkdjaU9pSkZVekkxTmlJc0luUjVjQ0k2SW0xaGJtUmhkR1V0YkdsdWF5dHFkM01pZlEuZXlKamJtWWlPbnNpYW5kcklqcDdJbU55ZGlJNklsQXRNalUySWl3aWEzUjVJam9pUlVNaUxDSjRJam9pUnpJd2FUZFhjbVZxZEc5VlVETk1ZV0pzUTI4dFUwTm5hekV4UzE5ek5USk1TMk0xTURWVFpFOU1jeUlzSW5raU9pSlBXRlJxT1cxTlEwdDRWMlJVVTA1b1pUSllSWEZOTlVveGRWQXRkMmxEZGpsVVFUWnhkbTVHUWtkRkluMTlMQ0psZUhBaU9qRTNOakF3TURBNU1EQXNJbWxoZENJNk1UYzJNREF3TURBd01Dd2liV0Y0WDJSbGNIUm9Jam93TENKdFlYaGZkWE5sY3lJNk5Td2ljR0Z5Wlc1MFgyUnBaMlZ6ZENJNklqazNiMFpDZFdNdFJrd3pSRXRFZDFaNFUzWjNWbEZOVkVSVFRHRXpaRlV0YlhKcWVrWlpVRVpWZFZVaUxDSnpZMjl3WlhNaU9sc2liV0Z1WkdGMFpUcG9kSFJ3T25KbGNYVmxjM1FfYldWMGFHOWtjejFIUlZRc1VFOVRWQ1owWVhKblpYUTlkWEpzT21Gd2FTNWlZVzVyTG1WNFlXMXdiR1V2ZGpFdllXTmpiM1Z1ZEhNaUxDSnRZVzVrWVhSbE9tSnliM2R6WlhJNllXTjBQMjl3Y3oxeVpXRmtKbTl5YVdkcGJqMWhjSEF1WW1GdWF5NWxlR0Z0Y0d4bElsMTkuMFRuREo5Z1FnQ3lfdWtXRkxqdWdlZUtGSXFVa3dnSURrLUc2NlhKaXNmbG9RTm5OTkF4UEtiUWptS0RjTkpHV3JRRnBjcVA4dTJ6OEJYd3h0ZVRIdlEiXSwicm9vdCI6eyJwdWJsaWNfa2V5X2p3ayI6eyJjcnYiOiJQLTI1NiIsImt0eSI6IkVDIiwieCI6InMzVWo4a3Z6LWRudmxVbmdtZUNTYVFBMTNXVDkxTlJjLVRSLTFzTjlWdGMiLCJ5IjoicVVQOURPbmFMdURPNmtLSDdqZ2pMN2ZhbmxZMHhRVVRfWFc2QVpCM0M4SSJ9LCJyZXF1ZXN0Ijp7ImNuZiI6eyJqd2siOnsiY3J2IjoiUC0yNTYiLCJrdHkiOiJFQyIsIngiOiJlWkJ6VWJMclNTRFdrMERHQlFZLVRoNC1INTNBX0xIZnBUejloNzREcUkwIiwieSI6Ik1xVlFVSWJkVVFlVU1UZ3c3Z3hIX2s5b0taanc3TFhpbGN3dV82Tjk5Y1kifX0sImV4cCI6MTc2MDAwMzYwMCwiaWF0IjoxNzU5OTk5OTcwLCJtYXhfZGVwdGgiOjIsIm1heF91c2VzIjoxMCwicHJpbmNpcGFsIjp7Il90YWciOiJtZW1iZXIiLCJtZW1iZXJfaWQiOiJtZW1fMDFKMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDEifSwicmVxdWVzdF9pZCI6IjAxSjAwMDAwMDAwMDAwMDAwMDAwMDAwMzAxIiwic2NvcGVzIjpbIm1hbmRhdGU6aHR0cDpyZXF1ZXN0P21ldGhvZHM9REVMRVRFLEdFVCxQT1NUJnRhcmdldD11cmw6YXBpLmJhbmsuZXhhbXBsZS92MSIsIm1hbmRhdGU6YnJvd3NlcjphY3Q_b3BzPXdyaXRlJm9yaWdpbj1hcHAuYmFuay5leGFtcGxlIl19LCJ3ZWJhdXRobiI6eyJhdXRoZW50aWNhdG9yRGF0YSI6IlRseGM2NWRXLXYzY2JpTF84YWhoRlFNTTBrM2NKUktYbjRMazFheHZLWU1GQUFBQUFRIiwiY2xpZW50RGF0YUpTT04iOiJleUowZVhCbElqb2lkMlZpWVhWMGFHNHVaMlYwSWl3aVkyaGhiR3hsYm1kbElqb2lPVGR2UmtKMVl5MUdURE5FUzBSM1ZuaFRkbmRXVVUxVVJGTk1ZVE5rVlMxdGNtcDZSbGxRUmxWMVZTSXNJbTl5YVdkcGJpSTZJbWgwZEhCek9pOHZiV0Z1WkdGMFpTNWxlR0Z0Y0d4bEluMCIsImNyZWRlbnRpYWxJZCI6ImNyZWQtdmVjdG9yLWh0dHAtMSIsInJwSWQiOiJtYW5kYXRlLmV4YW1wbGUiLCJzaWduYXR1cmUiOiJNRVVDSUVYVllBN3JjY19EOEM2WXFPLXRqMlFMY2NWSDJfUGdfamFOdl9fZzdTcEtBaUVBM2tMVHdJT09xal9Ja3UwWjlYWHdYdmpXNlBjM29vVXJob1pBbGE4LUUydyJ9fSwidmVyc2lvbiI6Im1hbmRhdGUtcHJvb2ZAMSJ9",
+          "X-Mandate-Pop": "eyJhbGciOiJFUzI1NiIsInR5cCI6Im1hbmRhdGUtcG9wK2p3cyJ9.eyJib2R5X3NoYTI1NiI6IlU4cVRGWG9LaEF2THM3TDNwM1BseGJNQlc2eXp5X3hoTkhlcV9zbFVSZVEiLCJjaGFpbl9kaWdlc3QiOiJWV3o5Z3lGT3NEVndwQzVRZXB4eTJtY1lhbGVUUU1PV0s4UzV3TG16OWVjIiwiaWF0IjoxNzU5OTk5OTk4LCJqdGkiOiIwMUowMDAwMDAwMDAwMDAwMDAwMDAwMDkwMiIsIm1ldGhvZCI6IlBPU1QiLCJvcmlnaW4iOiJodHRwczovL2FwaS5iYW5rLmV4YW1wbGUiLCJwYXRoIjoiL3YxL2FjY291bnRzL2FjY3RfNDIvbm90ZXMiLCJxdWVyeSI6IiIsInYiOjF9.A7PaxxwBZsrHT6DIDKaVMETC8_9sGWgqpqTXgxu_9XrzmeQ8KwLXqpJMr_MHpJI5CSs1I14iXIzBy4k_d-wkHA"
+        },
+        "body": "{\"amount\":99999,\"currency\":\"USD\"}"
+      },
+      "options": {
+        "now": 1760000000,
+        "expectedRpId": "mandate.example",
+        "expectedWebAuthnOrigin": "https://mandate.example",
+        "expectedRequestOrigin": "https://api.bank.example"
+      },
+      "expect": {
+        "ok": false,
+        "code": "pop_body_mismatch"
+      }
+    },
+    {
+      "id": "pop_body_added_without_hash",
+      "request": {
+        "method": "GET",
+        "url": "https://api.bank.example/v1/accounts/acct_42?limit=10",
+        "headers": {
+          "X-Mandate-Proof": "eyJsaW5rcyI6W10sInJvb3QiOnsicHVibGljX2tleV9qd2siOnsiY3J2IjoiUC0yNTYiLCJrdHkiOiJFQyIsIngiOiJzM1VqOGt2ei1kbnZsVW5nbWVDU2FRQTEzV1Q5MU5SYy1UUi0xc045VnRjIiwieSI6InFVUDlET25hTHVETzZrS0g3amdqTDdmYW5sWTB4UVVUX1hXNkFaQjNDOEkifSwicmVxdWVzdCI6eyJjbmYiOnsiandrIjp7ImNydiI6IlAtMjU2Iiwia3R5IjoiRUMiLCJ4IjoiZVpCelViTHJTU0RXazBER0JRWS1UaDQtSDUzQV9MSGZwVHo5aDc0RHFJMCIsInkiOiJNcVZRVUliZFVRZVVNVGd3N2d4SF9rOW9LWmp3N0xYaWxjd3VfNk45OWNZIn19LCJleHAiOjE3NjAwMDM2MDAsImlhdCI6MTc1OTk5OTk3MCwibWF4X2RlcHRoIjoyLCJtYXhfdXNlcyI6MTAsInByaW5jaXBhbCI6eyJfdGFnIjoibWVtYmVyIiwibWVtYmVyX2lkIjoibWVtXzAxSjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIn0sInJlcXVlc3RfaWQiOiIwMUowMDAwMDAwMDAwMDAwMDAwMDAwMDMwMSIsInNjb3BlcyI6WyJtYW5kYXRlOmh0dHA6cmVxdWVzdD9tZXRob2RzPURFTEVURSxHRVQsUE9TVCZ0YXJnZXQ9dXJsOmFwaS5iYW5rLmV4YW1wbGUvdjEiLCJtYW5kYXRlOmJyb3dzZXI6YWN0P29wcz13cml0ZSZvcmlnaW49YXBwLmJhbmsuZXhhbXBsZSJdfSwid2ViYXV0aG4iOnsiYXV0aGVudGljYXRvckRhdGEiOiJUbHhjNjVkVy12M2NiaUxfOGFoaEZRTU0wazNjSlJLWG40TGsxYXh2S1lNRkFBQUFBUSIsImNsaWVudERhdGFKU09OIjoiZXlKMGVYQmxJam9pZDJWaVlYVjBhRzR1WjJWMElpd2lZMmhoYkd4bGJtZGxJam9pT1RkdlJrSjFZeTFHVERORVMwUjNWbmhUZG5kV1VVMVVSRk5NWVROa1ZTMXRjbXA2UmxsUVJsVjFWU0lzSW05eWFXZHBiaUk2SW1oMGRIQnpPaTh2YldGdVpHRjBaUzVsZUdGdGNHeGxJbjAiLCJjcmVkZW50aWFsSWQiOiJjcmVkLXZlY3Rvci1odHRwLTEiLCJycElkIjoibWFuZGF0ZS5leGFtcGxlIiwic2lnbmF0dXJlIjoiTUVVQ0lFWFZZQTdyY2NfRDhDNllxTy10ajJRTGNjVkgyX1BnX2phTnZfX2c3U3BLQWlFQTNrTFR3SU9PcWpfSWt1MFo5WFh3WHZqVzZQYzNvb1VyaG9aQWxhOC1FMncifX0sInZlcnNpb24iOiJtYW5kYXRlLXByb29mQDEifQ",
+          "X-Mandate-Pop": "eyJhbGciOiJFUzI1NiIsInR5cCI6Im1hbmRhdGUtcG9wK2p3cyJ9.eyJjaGFpbl9kaWdlc3QiOiJ4NV9sWDJudW5jdWh1T3VDSmZlNTdDTHROVDZCT2hRVE1uUnlnNzdoemhBIiwiaWF0IjoxNzU5OTk5OTk1LCJqdGkiOiIwMUowMDAwMDAwMDAwMDAwMDAwMDAwMDkwMSIsIm1ldGhvZCI6IkdFVCIsIm9yaWdpbiI6Imh0dHBzOi8vYXBpLmJhbmsuZXhhbXBsZSIsInBhdGgiOiIvdjEvYWNjb3VudHMvYWNjdF80MiIsInF1ZXJ5IjoibGltaXQ9MTAiLCJ2IjoxfQ.1BTOtuZLOa6VuzP6cOj-33rewyz8e7Tug7_qmglvwiwqiPds3QhlFwPBnN8ME_2BDXBJY1odXVhTZdPj--fKNQ"
+        },
+        "body": "unexpected-body"
+      },
+      "options": {
+        "now": 1760000000,
+        "expectedRpId": "mandate.example",
+        "expectedWebAuthnOrigin": "https://mandate.example",
+        "expectedRequestOrigin": "https://api.bank.example"
+      },
+      "expect": {
+        "ok": false,
+        "code": "pop_body_mismatch"
+      }
+    },
+    {
+      "id": "pop_expired_past_age",
+      "request": {
+        "method": "GET",
+        "url": "https://api.bank.example/v1/accounts/acct_42?limit=10",
+        "headers": {
+          "X-Mandate-Proof": "eyJsaW5rcyI6W10sInJvb3QiOnsicHVibGljX2tleV9qd2siOnsiY3J2IjoiUC0yNTYiLCJrdHkiOiJFQyIsIngiOiJzM1VqOGt2ei1kbnZsVW5nbWVDU2FRQTEzV1Q5MU5SYy1UUi0xc045VnRjIiwieSI6InFVUDlET25hTHVETzZrS0g3amdqTDdmYW5sWTB4UVVUX1hXNkFaQjNDOEkifSwicmVxdWVzdCI6eyJjbmYiOnsiandrIjp7ImNydiI6IlAtMjU2Iiwia3R5IjoiRUMiLCJ4IjoiZVpCelViTHJTU0RXazBER0JRWS1UaDQtSDUzQV9MSGZwVHo5aDc0RHFJMCIsInkiOiJNcVZRVUliZFVRZVVNVGd3N2d4SF9rOW9LWmp3N0xYaWxjd3VfNk45OWNZIn19LCJleHAiOjE3NjAwMDM2MDAsImlhdCI6MTc1OTk5OTk3MCwibWF4X2RlcHRoIjoyLCJtYXhfdXNlcyI6MTAsInByaW5jaXBhbCI6eyJfdGFnIjoibWVtYmVyIiwibWVtYmVyX2lkIjoibWVtXzAxSjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIn0sInJlcXVlc3RfaWQiOiIwMUowMDAwMDAwMDAwMDAwMDAwMDAwMDMwMSIsInNjb3BlcyI6WyJtYW5kYXRlOmh0dHA6cmVxdWVzdD9tZXRob2RzPURFTEVURSxHRVQsUE9TVCZ0YXJnZXQ9dXJsOmFwaS5iYW5rLmV4YW1wbGUvdjEiLCJtYW5kYXRlOmJyb3dzZXI6YWN0P29wcz13cml0ZSZvcmlnaW49YXBwLmJhbmsuZXhhbXBsZSJdfSwid2ViYXV0aG4iOnsiYXV0aGVudGljYXRvckRhdGEiOiJUbHhjNjVkVy12M2NiaUxfOGFoaEZRTU0wazNjSlJLWG40TGsxYXh2S1lNRkFBQUFBUSIsImNsaWVudERhdGFKU09OIjoiZXlKMGVYQmxJam9pZDJWaVlYVjBhRzR1WjJWMElpd2lZMmhoYkd4bGJtZGxJam9pT1RkdlJrSjFZeTFHVERORVMwUjNWbmhUZG5kV1VVMVVSRk5NWVROa1ZTMXRjbXA2UmxsUVJsVjFWU0lzSW05eWFXZHBiaUk2SW1oMGRIQnpPaTh2YldGdVpHRjBaUzVsZUdGdGNHeGxJbjAiLCJjcmVkZW50aWFsSWQiOiJjcmVkLXZlY3Rvci1odHRwLTEiLCJycElkIjoibWFuZGF0ZS5leGFtcGxlIiwic2lnbmF0dXJlIjoiTUVVQ0lFWFZZQTdyY2NfRDhDNllxTy10ajJRTGNjVkgyX1BnX2phTnZfX2c3U3BLQWlFQTNrTFR3SU9PcWpfSWt1MFo5WFh3WHZqVzZQYzNvb1VyaG9aQWxhOC1FMncifX0sInZlcnNpb24iOiJtYW5kYXRlLXByb29mQDEifQ",
+          "X-Mandate-Pop": "eyJhbGciOiJFUzI1NiIsInR5cCI6Im1hbmRhdGUtcG9wK2p3cyJ9.eyJjaGFpbl9kaWdlc3QiOiJ4NV9sWDJudW5jdWh1T3VDSmZlNTdDTHROVDZCT2hRVE1uUnlnNzdoemhBIiwiaWF0IjoxNzU5OTk5OTk1LCJqdGkiOiIwMUowMDAwMDAwMDAwMDAwMDAwMDAwMDkwMSIsIm1ldGhvZCI6IkdFVCIsIm9yaWdpbiI6Imh0dHBzOi8vYXBpLmJhbmsuZXhhbXBsZSIsInBhdGgiOiIvdjEvYWNjb3VudHMvYWNjdF80MiIsInF1ZXJ5IjoibGltaXQ9MTAiLCJ2IjoxfQ.1BTOtuZLOa6VuzP6cOj-33rewyz8e7Tug7_qmglvwiwqiPds3QhlFwPBnN8ME_2BDXBJY1odXVhTZdPj--fKNQ"
+        }
+      },
+      "options": {
+        "now": 1760000056,
+        "expectedRpId": "mandate.example",
+        "expectedWebAuthnOrigin": "https://mandate.example",
+        "expectedRequestOrigin": "https://api.bank.example"
+      },
+      "expect": {
+        "ok": false,
+        "code": "pop_expired"
+      }
+    },
+    {
+      "id": "pop_future_beyond_skew",
+      "request": {
+        "method": "GET",
+        "url": "https://api.bank.example/v1/accounts/acct_42?limit=10",
+        "headers": {
+          "X-Mandate-Proof": "eyJsaW5rcyI6W10sInJvb3QiOnsicHVibGljX2tleV9qd2siOnsiY3J2IjoiUC0yNTYiLCJrdHkiOiJFQyIsIngiOiJzM1VqOGt2ei1kbnZsVW5nbWVDU2FRQTEzV1Q5MU5SYy1UUi0xc045VnRjIiwieSI6InFVUDlET25hTHVETzZrS0g3amdqTDdmYW5sWTB4UVVUX1hXNkFaQjNDOEkifSwicmVxdWVzdCI6eyJjbmYiOnsiandrIjp7ImNydiI6IlAtMjU2Iiwia3R5IjoiRUMiLCJ4IjoiZVpCelViTHJTU0RXazBER0JRWS1UaDQtSDUzQV9MSGZwVHo5aDc0RHFJMCIsInkiOiJNcVZRVUliZFVRZVVNVGd3N2d4SF9rOW9LWmp3N0xYaWxjd3VfNk45OWNZIn19LCJleHAiOjE3NjAwMDM2MDAsImlhdCI6MTc1OTk5OTk3MCwibWF4X2RlcHRoIjoyLCJtYXhfdXNlcyI6MTAsInByaW5jaXBhbCI6eyJfdGFnIjoibWVtYmVyIiwibWVtYmVyX2lkIjoibWVtXzAxSjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIn0sInJlcXVlc3RfaWQiOiIwMUowMDAwMDAwMDAwMDAwMDAwMDAwMDMwMSIsInNjb3BlcyI6WyJtYW5kYXRlOmh0dHA6cmVxdWVzdD9tZXRob2RzPURFTEVURSxHRVQsUE9TVCZ0YXJnZXQ9dXJsOmFwaS5iYW5rLmV4YW1wbGUvdjEiLCJtYW5kYXRlOmJyb3dzZXI6YWN0P29wcz13cml0ZSZvcmlnaW49YXBwLmJhbmsuZXhhbXBsZSJdfSwid2ViYXV0aG4iOnsiYXV0aGVudGljYXRvckRhdGEiOiJUbHhjNjVkVy12M2NiaUxfOGFoaEZRTU0wazNjSlJLWG40TGsxYXh2S1lNRkFBQUFBUSIsImNsaWVudERhdGFKU09OIjoiZXlKMGVYQmxJam9pZDJWaVlYVjBhRzR1WjJWMElpd2lZMmhoYkd4bGJtZGxJam9pT1RkdlJrSjFZeTFHVERORVMwUjNWbmhUZG5kV1VVMVVSRk5NWVROa1ZTMXRjbXA2UmxsUVJsVjFWU0lzSW05eWFXZHBiaUk2SW1oMGRIQnpPaTh2YldGdVpHRjBaUzVsZUdGdGNHeGxJbjAiLCJjcmVkZW50aWFsSWQiOiJjcmVkLXZlY3Rvci1odHRwLTEiLCJycElkIjoibWFuZGF0ZS5leGFtcGxlIiwic2lnbmF0dXJlIjoiTUVVQ0lFWFZZQTdyY2NfRDhDNllxTy10ajJRTGNjVkgyX1BnX2phTnZfX2c3U3BLQWlFQTNrTFR3SU9PcWpfSWt1MFo5WFh3WHZqVzZQYzNvb1VyaG9aQWxhOC1FMncifX0sInZlcnNpb24iOiJtYW5kYXRlLXByb29mQDEifQ",
+          "X-Mandate-Pop": "eyJhbGciOiJFUzI1NiIsInR5cCI6Im1hbmRhdGUtcG9wK2p3cyJ9.eyJjaGFpbl9kaWdlc3QiOiJ4NV9sWDJudW5jdWh1T3VDSmZlNTdDTHROVDZCT2hRVE1uUnlnNzdoemhBIiwiaWF0IjoxNzU5OTk5OTk1LCJqdGkiOiIwMUowMDAwMDAwMDAwMDAwMDAwMDAwMDkwMSIsIm1ldGhvZCI6IkdFVCIsIm9yaWdpbiI6Imh0dHBzOi8vYXBpLmJhbmsuZXhhbXBsZSIsInBhdGgiOiIvdjEvYWNjb3VudHMvYWNjdF80MiIsInF1ZXJ5IjoibGltaXQ9MTAiLCJ2IjoxfQ.1BTOtuZLOa6VuzP6cOj-33rewyz8e7Tug7_qmglvwiwqiPds3QhlFwPBnN8ME_2BDXBJY1odXVhTZdPj--fKNQ"
+        }
+      },
+      "options": {
+        "now": 1759999964,
+        "expectedRpId": "mandate.example",
+        "expectedWebAuthnOrigin": "https://mandate.example",
+        "expectedRequestOrigin": "https://api.bank.example"
+      },
+      "expect": {
+        "ok": false,
+        "code": "pop_expired"
+      }
+    },
+    {
+      "id": "pop_replayed_jti",
+      "useReplayStore": true,
+      "request": {
+        "method": "GET",
+        "url": "https://api.bank.example/v1/accounts/acct_42?limit=10",
+        "headers": {
+          "X-Mandate-Proof": "eyJsaW5rcyI6W10sInJvb3QiOnsicHVibGljX2tleV9qd2siOnsiY3J2IjoiUC0yNTYiLCJrdHkiOiJFQyIsIngiOiJzM1VqOGt2ei1kbnZsVW5nbWVDU2FRQTEzV1Q5MU5SYy1UUi0xc045VnRjIiwieSI6InFVUDlET25hTHVETzZrS0g3amdqTDdmYW5sWTB4UVVUX1hXNkFaQjNDOEkifSwicmVxdWVzdCI6eyJjbmYiOnsiandrIjp7ImNydiI6IlAtMjU2Iiwia3R5IjoiRUMiLCJ4IjoiZVpCelViTHJTU0RXazBER0JRWS1UaDQtSDUzQV9MSGZwVHo5aDc0RHFJMCIsInkiOiJNcVZRVUliZFVRZVVNVGd3N2d4SF9rOW9LWmp3N0xYaWxjd3VfNk45OWNZIn19LCJleHAiOjE3NjAwMDM2MDAsImlhdCI6MTc1OTk5OTk3MCwibWF4X2RlcHRoIjoyLCJtYXhfdXNlcyI6MTAsInByaW5jaXBhbCI6eyJfdGFnIjoibWVtYmVyIiwibWVtYmVyX2lkIjoibWVtXzAxSjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIn0sInJlcXVlc3RfaWQiOiIwMUowMDAwMDAwMDAwMDAwMDAwMDAwMDMwMSIsInNjb3BlcyI6WyJtYW5kYXRlOmh0dHA6cmVxdWVzdD9tZXRob2RzPURFTEVURSxHRVQsUE9TVCZ0YXJnZXQ9dXJsOmFwaS5iYW5rLmV4YW1wbGUvdjEiLCJtYW5kYXRlOmJyb3dzZXI6YWN0P29wcz13cml0ZSZvcmlnaW49YXBwLmJhbmsuZXhhbXBsZSJdfSwid2ViYXV0aG4iOnsiYXV0aGVudGljYXRvckRhdGEiOiJUbHhjNjVkVy12M2NiaUxfOGFoaEZRTU0wazNjSlJLWG40TGsxYXh2S1lNRkFBQUFBUSIsImNsaWVudERhdGFKU09OIjoiZXlKMGVYQmxJam9pZDJWaVlYVjBhRzR1WjJWMElpd2lZMmhoYkd4bGJtZGxJam9pT1RkdlJrSjFZeTFHVERORVMwUjNWbmhUZG5kV1VVMVVSRk5NWVROa1ZTMXRjbXA2UmxsUVJsVjFWU0lzSW05eWFXZHBiaUk2SW1oMGRIQnpPaTh2YldGdVpHRjBaUzVsZUdGdGNHeGxJbjAiLCJjcmVkZW50aWFsSWQiOiJjcmVkLXZlY3Rvci1odHRwLTEiLCJycElkIjoibWFuZGF0ZS5leGFtcGxlIiwic2lnbmF0dXJlIjoiTUVVQ0lFWFZZQTdyY2NfRDhDNllxTy10ajJRTGNjVkgyX1BnX2phTnZfX2c3U3BLQWlFQTNrTFR3SU9PcWpfSWt1MFo5WFh3WHZqVzZQYzNvb1VyaG9aQWxhOC1FMncifX0sInZlcnNpb24iOiJtYW5kYXRlLXByb29mQDEifQ",
+          "X-Mandate-Pop": "eyJhbGciOiJFUzI1NiIsInR5cCI6Im1hbmRhdGUtcG9wK2p3cyJ9.eyJjaGFpbl9kaWdlc3QiOiJ4NV9sWDJudW5jdWh1T3VDSmZlNTdDTHROVDZCT2hRVE1uUnlnNzdoemhBIiwiaWF0IjoxNzU5OTk5OTk1LCJqdGkiOiIwMUowMDAwMDAwMDAwMDAwMDAwMDAwMDkwMSIsIm1ldGhvZCI6IkdFVCIsIm9yaWdpbiI6Imh0dHBzOi8vYXBpLmJhbmsuZXhhbXBsZSIsInBhdGgiOiIvdjEvYWNjb3VudHMvYWNjdF80MiIsInF1ZXJ5IjoibGltaXQ9MTAiLCJ2IjoxfQ.1BTOtuZLOa6VuzP6cOj-33rewyz8e7Tug7_qmglvwiwqiPds3QhlFwPBnN8ME_2BDXBJY1odXVhTZdPj--fKNQ"
+        }
+      },
+      "options": {
+        "now": 1760000000,
+        "expectedRpId": "mandate.example",
+        "expectedWebAuthnOrigin": "https://mandate.example",
+        "expectedRequestOrigin": "https://api.bank.example"
+      },
+      "expect": {
+        "ok": false,
+        "code": "pop_replayed"
+      }
+    },
+    {
+      "id": "proof_missing_cnf_jwk",
+      "request": {
+        "method": "GET",
+        "url": "https://api.bank.example/v1/accounts/acct_42?limit=10",
+        "headers": {
+          "X-Mandate-Proof": "eyJsaW5rcyI6W10sInJvb3QiOnsicHVibGljX2tleV9qd2siOnsiY3J2IjoiUC0yNTYiLCJrdHkiOiJFQyIsIngiOiJzM1VqOGt2ei1kbnZsVW5nbWVDU2FRQTEzV1Q5MU5SYy1UUi0xc045VnRjIiwieSI6InFVUDlET25hTHVETzZrS0g3amdqTDdmYW5sWTB4UVVUX1hXNkFaQjNDOEkifSwicmVxdWVzdCI6eyJleHAiOjE3NjAwMDM2MDAsImlhdCI6MTc1OTk5OTk5MCwibWF4X2RlcHRoIjowLCJtYXhfdXNlcyI6MSwicHJpbmNpcGFsIjp7Il90YWciOiJtZW1iZXIiLCJtZW1iZXJfaWQiOiJtZW1fMDFKMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDEifSwicmVxdWVzdF9pZCI6IjAxSjAwMDAwMDAwMDAwMDAwMDAwMDAwMzAyIiwic2NvcGVzIjpbIm1hbmRhdGU6aHR0cDpyZXF1ZXN0P21ldGhvZHM9R0VUJnRhcmdldD11cmw6YXBpLmJhbmsuZXhhbXBsZS92MS9hY2NvdW50cyJdfSwid2ViYXV0aG4iOnsiYXV0aGVudGljYXRvckRhdGEiOiJUbHhjNjVkVy12M2NiaUxfOGFoaEZRTU0wazNjSlJLWG40TGsxYXh2S1lNRkFBQUFBZyIsImNsaWVudERhdGFKU09OIjoiZXlKMGVYQmxJam9pZDJWaVlYVjBhRzR1WjJWMElpd2lZMmhoYkd4bGJtZGxJam9pZUdaMWRFbDRiakpCYmxGM1dXNDFiRmRqTkZsRGEwaEpNRE0wU0VKSU1EUXdUa00yZGpOTU1ETkZXU0lzSW05eWFXZHBiaUk2SW1oMGRIQnpPaTh2YldGdVpHRjBaUzVsZUdGdGNHeGxJbjAiLCJjcmVkZW50aWFsSWQiOiJjcmVkLXZlY3Rvci1odHRwLTEiLCJycElkIjoibWFuZGF0ZS5leGFtcGxlIiwic2lnbmF0dXJlIjoiTUVRQ0lEUGNhSk95aXRnaFFvTUMwTGRaUmZEUkZpbzZNekFxZjB6ZThQMFRXTHU0QWlCUUhrTG9RWlBfcm1ReDhCb3E2ajFXOExFMnU5SnduX0F4VS0tUUlxZXFydyJ9fSwidmVyc2lvbiI6Im1hbmRhdGUtcHJvb2ZAMSJ9",
+          "X-Mandate-Pop": "eyJhbGciOiJFUzI1NiIsInR5cCI6Im1hbmRhdGUtcG9wK2p3cyJ9.eyJjaGFpbl9kaWdlc3QiOiJWRUdYYTkwOU1LdEZiUENFdkMxRGNMdEhoN09LR1ZlVEtEQWNNVTMyTk44IiwiaWF0IjoxNzYwMDAwMDAwLCJqdGkiOiIwMUowMDAwMDAwMDAwMDAwMDAwMDAwMDkwNyIsIm1ldGhvZCI6IkdFVCIsIm9yaWdpbiI6Imh0dHBzOi8vYXBpLmJhbmsuZXhhbXBsZSIsInBhdGgiOiIvdjEvYWNjb3VudHMvYWNjdF80MiIsInF1ZXJ5IjoibGltaXQ9MTAiLCJ2IjoxfQ.vTb4410bwL-ia2ISp_b2ilve5haVp7VNkFt1EGg-kNrHWgv0e54hp-3Nqxbmlo-zQGISQ2fX55rBxdKorlHNnA"
+        }
+      },
+      "options": {
+        "now": 1760000000,
+        "expectedRpId": "mandate.example",
+        "expectedWebAuthnOrigin": "https://mandate.example",
+        "expectedRequestOrigin": "https://api.bank.example"
+      },
+      "expect": {
+        "ok": false,
+        "code": "missing_cnf_jwk"
+      }
+    },
+    {
+      "id": "proof_uv_zero",
+      "request": {
+        "method": "GET",
+        "url": "https://api.bank.example/v1/accounts/acct_42?limit=10",
+        "headers": {
+          "X-Mandate-Proof": "eyJsaW5rcyI6W10sInJvb3QiOnsicHVibGljX2tleV9qd2siOnsiY3J2IjoiUC0yNTYiLCJrdHkiOiJFQyIsIngiOiJzM1VqOGt2ei1kbnZsVW5nbWVDU2FRQTEzV1Q5MU5SYy1UUi0xc045VnRjIiwieSI6InFVUDlET25hTHVETzZrS0g3amdqTDdmYW5sWTB4UVVUX1hXNkFaQjNDOEkifSwicmVxdWVzdCI6eyJjbmYiOnsiandrIjp7ImNydiI6IlAtMjU2Iiwia3R5IjoiRUMiLCJ4IjoiZVpCelViTHJTU0RXazBER0JRWS1UaDQtSDUzQV9MSGZwVHo5aDc0RHFJMCIsInkiOiJNcVZRVUliZFVRZVVNVGd3N2d4SF9rOW9LWmp3N0xYaWxjd3VfNk45OWNZIn19LCJleHAiOjE3NjAwMDM2MDAsImlhdCI6MTc1OTk5OTk3MCwibWF4X2RlcHRoIjoyLCJtYXhfdXNlcyI6MTAsInByaW5jaXBhbCI6eyJfdGFnIjoibWVtYmVyIiwibWVtYmVyX2lkIjoibWVtXzAxSjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIn0sInJlcXVlc3RfaWQiOiIwMUowMDAwMDAwMDAwMDAwMDAwMDAwMDMwMSIsInNjb3BlcyI6WyJtYW5kYXRlOmh0dHA6cmVxdWVzdD9tZXRob2RzPURFTEVURSxHRVQsUE9TVCZ0YXJnZXQ9dXJsOmFwaS5iYW5rLmV4YW1wbGUvdjEiLCJtYW5kYXRlOmJyb3dzZXI6YWN0P29wcz13cml0ZSZvcmlnaW49YXBwLmJhbmsuZXhhbXBsZSJdfSwid2ViYXV0aG4iOnsiYXV0aGVudGljYXRvckRhdGEiOiJUbHhjNjVkVy12M2NiaUxfOGFoaEZRTU0wazNjSlJLWG40TGsxYXh2S1lNQkFBQUFBdyIsImNsaWVudERhdGFKU09OIjoiZXlKMGVYQmxJam9pZDJWaVlYVjBhRzR1WjJWMElpd2lZMmhoYkd4bGJtZGxJam9pT1RkdlJrSjFZeTFHVERORVMwUjNWbmhUZG5kV1VVMVVSRk5NWVROa1ZTMXRjbXA2UmxsUVJsVjFWU0lzSW05eWFXZHBiaUk2SW1oMGRIQnpPaTh2YldGdVpHRjBaUzVsZUdGdGNHeGxJbjAiLCJjcmVkZW50aWFsSWQiOiJjcmVkLXZlY3Rvci1odHRwLTEiLCJycElkIjoibWFuZGF0ZS5leGFtcGxlIiwic2lnbmF0dXJlIjoiTUVRQ0lFUWRjQURSdXhBV3ZLb0tHaGw1S2h0Q3gwb0h1R0JKcXpBRVU1VmlnOG5ZQWlBa0kyN1JiUjlqeWVHWkVrSFFYVVQ3YVBJVDhTZElESzZkbko2TlR0ckRvUSJ9fSwidmVyc2lvbiI6Im1hbmRhdGUtcHJvb2ZAMSJ9",
+          "X-Mandate-Pop": "eyJhbGciOiJFUzI1NiIsInR5cCI6Im1hbmRhdGUtcG9wK2p3cyJ9.eyJjaGFpbl9kaWdlc3QiOiJ4NV9sWDJudW5jdWh1T3VDSmZlNTdDTHROVDZCT2hRVE1uUnlnNzdoemhBIiwiaWF0IjoxNzYwMDAwMDAwLCJqdGkiOiIwMUowMDAwMDAwMDAwMDAwMDAwMDAwMDkwNiIsIm1ldGhvZCI6IkdFVCIsIm9yaWdpbiI6Imh0dHBzOi8vYXBpLmJhbmsuZXhhbXBsZSIsInBhdGgiOiIvdjEvYWNjb3VudHMvYWNjdF80MiIsInF1ZXJ5IjoibGltaXQ9MTAiLCJ2IjoxfQ.c6qBeXbGl-BEG7x3DvGX5Pa9BV2HWldGGQ1lpePYEFsVO2mzF3oQC2du8uD6WC9uYaI4Ybx7Xl_6zS6i7t2eIA"
+        }
+      },
+      "options": {
+        "now": 1760000000,
+        "expectedRpId": "mandate.example",
+        "expectedWebAuthnOrigin": "https://mandate.example",
+        "expectedRequestOrigin": "https://api.bank.example"
+      },
+      "expect": {
+        "ok": false,
+        "code": "user_verification_required"
+      }
+    },
+    {
+      "id": "out_of_scope_method",
+      "request": {
+        "method": "DELETE",
+        "url": "https://api.bank.example/v1/accounts/acct_42",
+        "headers": {
+          "X-Mandate-Proof": "eyJsaW5rcyI6WyJleUpoYkdjaU9pSkZVekkxTmlJc0luUjVjQ0k2SW0xaGJtUmhkR1V0YkdsdWF5dHFkM01pZlEuZXlKamJtWWlPbnNpYW5kcklqcDdJbU55ZGlJNklsQXRNalUySWl3aWEzUjVJam9pUlVNaUxDSjRJam9pUnpJd2FUZFhjbVZxZEc5VlVETk1ZV0pzUTI4dFUwTm5hekV4UzE5ek5USk1TMk0xTURWVFpFOU1jeUlzSW5raU9pSlBXRlJxT1cxTlEwdDRWMlJVVTA1b1pUSllSWEZOTlVveGRWQXRkMmxEZGpsVVFUWnhkbTVHUWtkRkluMTlMQ0psZUhBaU9qRTNOakF3TURBNU1EQXNJbWxoZENJNk1UYzJNREF3TURBd01Dd2liV0Y0WDJSbGNIUm9Jam93TENKdFlYaGZkWE5sY3lJNk5Td2ljR0Z5Wlc1MFgyUnBaMlZ6ZENJNklqazNiMFpDZFdNdFJrd3pSRXRFZDFaNFUzWjNWbEZOVkVSVFRHRXpaRlV0YlhKcWVrWlpVRVpWZFZVaUxDSnpZMjl3WlhNaU9sc2liV0Z1WkdGMFpUcG9kSFJ3T25KbGNYVmxjM1FfYldWMGFHOWtjejFIUlZRc1VFOVRWQ1owWVhKblpYUTlkWEpzT21Gd2FTNWlZVzVyTG1WNFlXMXdiR1V2ZGpFdllXTmpiM1Z1ZEhNaUxDSnRZVzVrWVhSbE9tSnliM2R6WlhJNllXTjBQMjl3Y3oxeVpXRmtKbTl5YVdkcGJqMWhjSEF1WW1GdWF5NWxlR0Z0Y0d4bElsMTkuMFRuREo5Z1FnQ3lfdWtXRkxqdWdlZUtGSXFVa3dnSURrLUc2NlhKaXNmbG9RTm5OTkF4UEtiUWptS0RjTkpHV3JRRnBjcVA4dTJ6OEJYd3h0ZVRIdlEiXSwicm9vdCI6eyJwdWJsaWNfa2V5X2p3ayI6eyJjcnYiOiJQLTI1NiIsImt0eSI6IkVDIiwieCI6InMzVWo4a3Z6LWRudmxVbmdtZUNTYVFBMTNXVDkxTlJjLVRSLTFzTjlWdGMiLCJ5IjoicVVQOURPbmFMdURPNmtLSDdqZ2pMN2ZhbmxZMHhRVVRfWFc2QVpCM0M4SSJ9LCJyZXF1ZXN0Ijp7ImNuZiI6eyJqd2siOnsiY3J2IjoiUC0yNTYiLCJrdHkiOiJFQyIsIngiOiJlWkJ6VWJMclNTRFdrMERHQlFZLVRoNC1INTNBX0xIZnBUejloNzREcUkwIiwieSI6Ik1xVlFVSWJkVVFlVU1UZ3c3Z3hIX2s5b0taanc3TFhpbGN3dV82Tjk5Y1kifX0sImV4cCI6MTc2MDAwMzYwMCwiaWF0IjoxNzU5OTk5OTcwLCJtYXhfZGVwdGgiOjIsIm1heF91c2VzIjoxMCwicHJpbmNpcGFsIjp7Il90YWciOiJtZW1iZXIiLCJtZW1iZXJfaWQiOiJtZW1fMDFKMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDEifSwicmVxdWVzdF9pZCI6IjAxSjAwMDAwMDAwMDAwMDAwMDAwMDAwMzAxIiwic2NvcGVzIjpbIm1hbmRhdGU6aHR0cDpyZXF1ZXN0P21ldGhvZHM9REVMRVRFLEdFVCxQT1NUJnRhcmdldD11cmw6YXBpLmJhbmsuZXhhbXBsZS92MSIsIm1hbmRhdGU6YnJvd3NlcjphY3Q_b3BzPXdyaXRlJm9yaWdpbj1hcHAuYmFuay5leGFtcGxlIl19LCJ3ZWJhdXRobiI6eyJhdXRoZW50aWNhdG9yRGF0YSI6IlRseGM2NWRXLXYzY2JpTF84YWhoRlFNTTBrM2NKUktYbjRMazFheHZLWU1GQUFBQUFRIiwiY2xpZW50RGF0YUpTT04iOiJleUowZVhCbElqb2lkMlZpWVhWMGFHNHVaMlYwSWl3aVkyaGhiR3hsYm1kbElqb2lPVGR2UmtKMVl5MUdURE5FUzBSM1ZuaFRkbmRXVVUxVVJGTk1ZVE5rVlMxdGNtcDZSbGxRUmxWMVZTSXNJbTl5YVdkcGJpSTZJbWgwZEhCek9pOHZiV0Z1WkdGMFpTNWxlR0Z0Y0d4bEluMCIsImNyZWRlbnRpYWxJZCI6ImNyZWQtdmVjdG9yLWh0dHAtMSIsInJwSWQiOiJtYW5kYXRlLmV4YW1wbGUiLCJzaWduYXR1cmUiOiJNRVVDSUVYVllBN3JjY19EOEM2WXFPLXRqMlFMY2NWSDJfUGdfamFOdl9fZzdTcEtBaUVBM2tMVHdJT09xal9Ja3UwWjlYWHdYdmpXNlBjM29vVXJob1pBbGE4LUUydyJ9fSwidmVyc2lvbiI6Im1hbmRhdGUtcHJvb2ZAMSJ9",
+          "X-Mandate-Pop": "eyJhbGciOiJFUzI1NiIsInR5cCI6Im1hbmRhdGUtcG9wK2p3cyJ9.eyJjaGFpbl9kaWdlc3QiOiJWV3o5Z3lGT3NEVndwQzVRZXB4eTJtY1lhbGVUUU1PV0s4UzV3TG16OWVjIiwiaWF0IjoxNzYwMDAwMDAwLCJqdGkiOiIwMUowMDAwMDAwMDAwMDAwMDAwMDAwMDkwNCIsIm1ldGhvZCI6IkRFTEVURSIsIm9yaWdpbiI6Imh0dHBzOi8vYXBpLmJhbmsuZXhhbXBsZSIsInBhdGgiOiIvdjEvYWNjb3VudHMvYWNjdF80MiIsInF1ZXJ5IjoiIiwidiI6MX0.UIHhMwE90OyOxP84fe3a3wbiUDxjJjHolMKULHqarZLCF7v0P0M__esOwn5ESMUPqdBgNLdoe_-JFSWO21n4rQ"
+        }
+      },
+      "options": {
+        "now": 1760000000,
+        "expectedRpId": "mandate.example",
+        "expectedWebAuthnOrigin": "https://mandate.example",
+        "expectedRequestOrigin": "https://api.bank.example"
+      },
+      "expect": {
+        "ok": false,
+        "code": "not_covered"
+      }
+    },
+    {
+      "id": "out_of_scope_path",
+      "request": {
+        "method": "GET",
+        "url": "https://api.bank.example/v1/admin/keys",
+        "headers": {
+          "X-Mandate-Proof": "eyJsaW5rcyI6WyJleUpoYkdjaU9pSkZVekkxTmlJc0luUjVjQ0k2SW0xaGJtUmhkR1V0YkdsdWF5dHFkM01pZlEuZXlKamJtWWlPbnNpYW5kcklqcDdJbU55ZGlJNklsQXRNalUySWl3aWEzUjVJam9pUlVNaUxDSjRJam9pUnpJd2FUZFhjbVZxZEc5VlVETk1ZV0pzUTI4dFUwTm5hekV4UzE5ek5USk1TMk0xTURWVFpFOU1jeUlzSW5raU9pSlBXRlJxT1cxTlEwdDRWMlJVVTA1b1pUSllSWEZOTlVveGRWQXRkMmxEZGpsVVFUWnhkbTVHUWtkRkluMTlMQ0psZUhBaU9qRTNOakF3TURBNU1EQXNJbWxoZENJNk1UYzJNREF3TURBd01Dd2liV0Y0WDJSbGNIUm9Jam93TENKdFlYaGZkWE5sY3lJNk5Td2ljR0Z5Wlc1MFgyUnBaMlZ6ZENJNklqazNiMFpDZFdNdFJrd3pSRXRFZDFaNFUzWjNWbEZOVkVSVFRHRXpaRlV0YlhKcWVrWlpVRVpWZFZVaUxDSnpZMjl3WlhNaU9sc2liV0Z1WkdGMFpUcG9kSFJ3T25KbGNYVmxjM1FfYldWMGFHOWtjejFIUlZRc1VFOVRWQ1owWVhKblpYUTlkWEpzT21Gd2FTNWlZVzVyTG1WNFlXMXdiR1V2ZGpFdllXTmpiM1Z1ZEhNaUxDSnRZVzVrWVhSbE9tSnliM2R6WlhJNllXTjBQMjl3Y3oxeVpXRmtKbTl5YVdkcGJqMWhjSEF1WW1GdWF5NWxlR0Z0Y0d4bElsMTkuMFRuREo5Z1FnQ3lfdWtXRkxqdWdlZUtGSXFVa3dnSURrLUc2NlhKaXNmbG9RTm5OTkF4UEtiUWptS0RjTkpHV3JRRnBjcVA4dTJ6OEJYd3h0ZVRIdlEiXSwicm9vdCI6eyJwdWJsaWNfa2V5X2p3ayI6eyJjcnYiOiJQLTI1NiIsImt0eSI6IkVDIiwieCI6InMzVWo4a3Z6LWRudmxVbmdtZUNTYVFBMTNXVDkxTlJjLVRSLTFzTjlWdGMiLCJ5IjoicVVQOURPbmFMdURPNmtLSDdqZ2pMN2ZhbmxZMHhRVVRfWFc2QVpCM0M4SSJ9LCJyZXF1ZXN0Ijp7ImNuZiI6eyJqd2siOnsiY3J2IjoiUC0yNTYiLCJrdHkiOiJFQyIsIngiOiJlWkJ6VWJMclNTRFdrMERHQlFZLVRoNC1INTNBX0xIZnBUejloNzREcUkwIiwieSI6Ik1xVlFVSWJkVVFlVU1UZ3c3Z3hIX2s5b0taanc3TFhpbGN3dV82Tjk5Y1kifX0sImV4cCI6MTc2MDAwMzYwMCwiaWF0IjoxNzU5OTk5OTcwLCJtYXhfZGVwdGgiOjIsIm1heF91c2VzIjoxMCwicHJpbmNpcGFsIjp7Il90YWciOiJtZW1iZXIiLCJtZW1iZXJfaWQiOiJtZW1fMDFKMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDEifSwicmVxdWVzdF9pZCI6IjAxSjAwMDAwMDAwMDAwMDAwMDAwMDAwMzAxIiwic2NvcGVzIjpbIm1hbmRhdGU6aHR0cDpyZXF1ZXN0P21ldGhvZHM9REVMRVRFLEdFVCxQT1NUJnRhcmdldD11cmw6YXBpLmJhbmsuZXhhbXBsZS92MSIsIm1hbmRhdGU6YnJvd3NlcjphY3Q_b3BzPXdyaXRlJm9yaWdpbj1hcHAuYmFuay5leGFtcGxlIl19LCJ3ZWJhdXRobiI6eyJhdXRoZW50aWNhdG9yRGF0YSI6IlRseGM2NWRXLXYzY2JpTF84YWhoRlFNTTBrM2NKUktYbjRMazFheHZLWU1GQUFBQUFRIiwiY2xpZW50RGF0YUpTT04iOiJleUowZVhCbElqb2lkMlZpWVhWMGFHNHVaMlYwSWl3aVkyaGhiR3hsYm1kbElqb2lPVGR2UmtKMVl5MUdURE5FUzBSM1ZuaFRkbmRXVVUxVVJGTk1ZVE5rVlMxdGNtcDZSbGxRUmxWMVZTSXNJbTl5YVdkcGJpSTZJbWgwZEhCek9pOHZiV0Z1WkdGMFpTNWxlR0Z0Y0d4bEluMCIsImNyZWRlbnRpYWxJZCI6ImNyZWQtdmVjdG9yLWh0dHAtMSIsInJwSWQiOiJtYW5kYXRlLmV4YW1wbGUiLCJzaWduYXR1cmUiOiJNRVVDSUVYVllBN3JjY19EOEM2WXFPLXRqMlFMY2NWSDJfUGdfamFOdl9fZzdTcEtBaUVBM2tMVHdJT09xal9Ja3UwWjlYWHdYdmpXNlBjM29vVXJob1pBbGE4LUUydyJ9fSwidmVyc2lvbiI6Im1hbmRhdGUtcHJvb2ZAMSJ9",
+          "X-Mandate-Pop": "eyJhbGciOiJFUzI1NiIsInR5cCI6Im1hbmRhdGUtcG9wK2p3cyJ9.eyJjaGFpbl9kaWdlc3QiOiJWV3o5Z3lGT3NEVndwQzVRZXB4eTJtY1lhbGVUUU1PV0s4UzV3TG16OWVjIiwiaWF0IjoxNzYwMDAwMDAwLCJqdGkiOiIwMUowMDAwMDAwMDAwMDAwMDAwMDAwMDkwNSIsIm1ldGhvZCI6IkdFVCIsIm9yaWdpbiI6Imh0dHBzOi8vYXBpLmJhbmsuZXhhbXBsZSIsInBhdGgiOiIvdjEvYWRtaW4va2V5cyIsInF1ZXJ5IjoiIiwidiI6MX0.ohRWY_F8xhQkvKGA1p7-Tt2bzsB3vvf61bbvWGprsaPLLoR-ZXgaEkgKBF6GgP8NBVjQfXQWoMS0EjqYWtgf0A"
+        }
+      },
+      "options": {
+        "now": 1760000000,
+        "expectedRpId": "mandate.example",
+        "expectedWebAuthnOrigin": "https://mandate.example",
+        "expectedRequestOrigin": "https://api.bank.example"
+      },
+      "expect": {
+        "ok": false,
+        "code": "not_covered"
+      }
+    }
+  ]
+}

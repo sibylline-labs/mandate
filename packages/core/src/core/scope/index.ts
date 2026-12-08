@@ -60,7 +60,11 @@ export {
   type MandateRoleSpec,
   type MandateVerbDefaults,
 } from "./registry-schema.js";
-export { MANDATE_REGISTRY } from "./registry.js";
+export {
+  CORE_MANDATE_REGISTRY,
+  GOVERNANCE_MANDATE_REGISTRY,
+  MANDATE_REGISTRY,
+} from "./registry.js";
 export {
   coveringScope,
   decodeRegisteredScope,

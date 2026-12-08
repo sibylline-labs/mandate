@@ -57,6 +57,40 @@ export async function runGoldenVectors(mandate, suites) {
     });
   }
 
+  if (suites.httpPop) {
+    for (const c of suites.httpPop.cases) {
+      const opts = { ...c.options };
+      if (typeof opts.requiredCustomScope === "string") {
+        const fixedScope = opts.requiredCustomScope;
+        delete opts.requiredCustomScope;
+        opts.scopeMapper = () => fixedScope;
+      }
+      if (c.useReplayStore) {
+        const store = mandate.createMemoryReplayStore();
+        const first = await mandate.verifyHttpRequest(c.request, { ...opts, replayStore: store });
+        const second = await mandate.verifyHttpRequest(c.request, { ...opts, replayStore: store });
+        const ok = first.ok === true && second.ok === false && second.code === c.expect.code;
+        results.push({
+          suite: "http-pop",
+          id: c.id,
+          ok,
+          detail: ok ? "pass" : `first=${JSON.stringify(first)}, second=${JSON.stringify(second)}`,
+        });
+        continue;
+      }
+      const res = await mandate.verifyHttpRequest(c.request, opts);
+      const ok =
+        res.ok === c.expect.ok &&
+        (c.expect.ok ? res.depth === c.expect.depth : res.code === c.expect.code);
+      results.push({
+        suite: "http-pop",
+        id: c.id,
+        ok,
+        detail: ok ? "pass" : `got ${JSON.stringify(res)}, expected ${JSON.stringify(c.expect)}`,
+      });
+    }
+  }
+
   const failures = results.filter((r) => !r.ok);
   return { total: results.length, passed: results.length - failures.length, failures, results };
 }
