@@ -150,7 +150,7 @@ jobs:
       - name: Stamp version and publish
         working-directory: packages/core
         run: |
-          npm version "${TAG#v}" --no-git-tag-version --ignore-scripts
+          npm pkg set version="${TAG#v}" --ignore-scripts
           if [[ "$PRERELEASE" == true ]]; then dist=next; else dist=latest; fi
           npm publish --dry-run --ignore-scripts --tag "$dist"
           if [[ "$(npm view --ignore-scripts "@sibylline-labs/mandate@${TAG#v}" version 2>/dev/null || true)" == "${TAG#v}" ]]; then
@@ -207,7 +207,7 @@ jobs:
       - name: Stamp version and publish
         working-directory: ${{ matrix.dir }}
         run: |
-          npm version "${TAG#v}" --no-git-tag-version --ignore-scripts
+          npm pkg set version="${TAG#v}" --ignore-scripts
           if [[ "$PRERELEASE" == true ]]; then dist=next; else dist=latest; fi
           npm publish --dry-run --ignore-scripts --tag "$dist"
           if [[ "$(npm view --ignore-scripts "${PKG_NAME}@${TAG#v}" version 2>/dev/null || true)" == "${TAG#v}" ]]; then
