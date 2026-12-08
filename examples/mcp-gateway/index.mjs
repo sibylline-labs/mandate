@@ -13,7 +13,7 @@
  */
 
 import assert from "node:assert/strict";
-import { createMemoryAuthority, rootRequestDigest } from "@sibylline-labs/mandate";
+import { base64UrlDecode, base64UrlEncode, createMemoryAuthority, rootRequestDigest } from "@sibylline-labs/mandate";
 import { createSoftAuthenticator } from "@sibylline-labs/mandate/testing";
 import { MANDATE_HEADER, MANDATE_PROOF_HEADER } from "@sibylline-labs/mandate-mcp";
 import { GATEWAY_REGISTRY, startMcpGateway } from "./server.mjs";
@@ -23,8 +23,11 @@ const RP_ID = "mcp-gateway.example";
 const ORIGIN = `https://${RP_ID}`;
 const SIGN_URL_BASE = "https://signer.example/mandates/sign";
 
-function tamperLastByte(str) {
-  return `${str.slice(0, -1)}${str.endsWith("A") ? "B" : "A"}`;
+function tamperLastByte(base64url) {
+  const bytes = base64UrlDecode(base64url);
+  assert.ok(bytes && bytes.length > 0, "expected canonical base64url signature");
+  bytes[bytes.length - 1] ^= 0x01;
+  return base64UrlEncode(bytes);
 }
 
 async function rpcCall(url, payload, extraHeaders = {}) {

@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import {
   AuthorityClientError,
+  base64UrlDecode,
+  base64UrlEncode,
   createAuthorityClient,
   mandateStampOf,
   rootRequestDigest,
@@ -11,7 +13,7 @@ import { createMemoryAuthority, createSoftAuthenticator } from "../packages/core
 describe("Tier 2 online stamp verifier and Authority HTTP client", () => {
   const NOW = 1_760_000_000;
 
-  // admits: boundary-io: exercises real WebCrypto ES256 JWKS stamp verification and every refusal reason (jwks_unavailable, unknown_key, bad_signature, stamp_mismatch).
+  // admits: boundary-io: exercises real WebCrypto ES256 JWKS stamp verification and every refusal reason (jwks_unavailable, unknown_key, bad_signature, malformed, stamp_mismatch).
   test("verifyMandateStamp verifies JWKS-backed stamp and refuses unknown_key, bad_signature, org mismatch, and jwks_unavailable", async () => {
     const authority = createMemoryAuthority({ now: () => NOW });
     const auth = await createSoftAuthenticator();
@@ -59,12 +61,26 @@ describe("Tier 2 online stamp verifier and Authority HTTP client", () => {
       reason: "stamp_mismatch",
     });
 
-    // Mutated signature -> bad_signature
+    // Mutated signature -> bad_signature (decode -> XOR byte 0 -> re-encode keeps canonical base64url)
     const parts = stamp.attestation.split(".");
-    parts[2] = parts[2]!.slice(0, -2) + (parts[2]!.endsWith("AA") ? "BB" : "AA");
-    expect(await verifyMandateStamp({ ...stamp, attestation: parts.join(".") }, jwks)).toEqual({
+    const sigBytes = base64UrlDecode(parts[2]!);
+    expect(sigBytes).not.toBeNull();
+    const mutatedSig = new Uint8Array(sigBytes!);
+    mutatedSig[0] = mutatedSig[0]! ^ 0x01;
+    expect(
+      await verifyMandateStamp({ ...stamp, attestation: `${parts[0]}.${parts[1]}.${base64UrlEncode(mutatedSig)}` }, jwks),
+    ).toEqual({
       verified: false,
       reason: "bad_signature",
+    });
+
+    // Non-canonical trailing bits in 86-char P1363 base64url signature -> malformed
+    const nonCanonicalSig = `${parts[2]!.slice(0, -1)}B`;
+    expect(
+      await verifyMandateStamp({ ...stamp, attestation: `${parts[0]}.${parts[1]}.${nonCanonicalSig}` }, jwks),
+    ).toEqual({
+      verified: false,
+      reason: "malformed",
     });
   });
 

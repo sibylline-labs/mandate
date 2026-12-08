@@ -6,6 +6,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import {
   attenuateOfflineProof,
+  base64UrlDecode,
   base64UrlEncode,
   canonicalJson,
   computeArgvSha256,
@@ -51,10 +52,20 @@ const CUSTOM_REGISTRY: MandateRegistry = {
   },
 };
 
+function flipSignatureByte(b64u: string, index: number): string {
+  const bytes = base64UrlDecode(b64u);
+  if (bytes === null || bytes.length === 0) {
+    throw new Error("Expected canonical non-empty base64url signature");
+  }
+  const mutated = new Uint8Array(bytes);
+  const pos = index < 0 ? mutated.length + index : index;
+  mutated[pos] = mutated[pos]! ^ 0x01;
+  return base64UrlEncode(mutated);
+}
+
 function flipSignatureTail(jws: string): string {
   const parts = jws.split(".");
-  const sig = parts[2]!;
-  parts[2] = sig.slice(0, -2) + (sig.endsWith("AA") ? "BB" : "AA");
+  parts[2] = flipSignatureByte(parts[2]!, 0);
   return parts.join(".");
 }
 
@@ -153,14 +164,13 @@ async function generateOfflineVectors() {
   const wrongType = await auth.signRootProof(rootBase.root.request, { type: "webauthn.create" });
   const wrongOrigin = await auth.signRootProof(rootBase.root.request, { origin: "https://evil.example" });
 
-  const sig = rootBase.root.webauthn.signature;
   const tamperedWaSig: MandateOfflineProof = {
     ...rootBase,
     root: {
       ...rootBase.root,
       webauthn: {
         ...rootBase.root.webauthn,
-        signature: sig.slice(0, -2) + (sig.endsWith("AA") ? "BB" : "AA"),
+        signature: flipSignatureByte(rootBase.root.webauthn.signature, -1),
       },
     },
   };
