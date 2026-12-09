@@ -4,10 +4,32 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Mandate v1 — Zero-Backend Passkey &amp; Edge HTTP PoP Playground</title>
+  <link rel="stylesheet" href="./tokens.css" />
   <link rel="stylesheet" href="./style.css" />
+  <script>
+    // Paper (light) unless the reader chose teal (dark). Same key as docs.sibylline.group.
+    (() => {
+      let mode = "light";
+      try { if (localStorage.getItem("ui-mode") === "dark") mode = "dark"; } catch {}
+      if (mode === "dark") document.documentElement.setAttribute("data-mode", "dark");
+    })();
+  </script>
 </head>
 <body>
-  <div class="shell">
+  <header class="mp-bar">
+    <div class="mp-bar-inner">
+      <a class="mp-wordmark" href="https://docs.sibylline.group/mandate/">Mandate <small>Playground</small></a>
+      <nav class="mp-bar-links" aria-label="Site">
+        <a class="mp-bar-link" href="https://docs.sibylline.group/mandate/">Docs</a>
+        <a class="mp-bar-link" href="https://github.com/sibylline-labs/mandate">GitHub</a>
+        <button id="theme-toggle" type="button" class="mp-theme-toggle" data-testid="theme-toggle" aria-label="Toggle dark mode" aria-pressed="false">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M 20.5 14.5 A 8.5 8.5 0 0 1 9.5 3.5 a 8.5 8.5 0 1 0 11 11 z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M 12 2 v 2 M 12 20 v 2 M 4.9 4.9 l 1.4 1.4 M 17.7 17.7 l 1.4 1.4 M 2 12 h 2 M 20 12 h 2 M 4.9 19.1 l 1.4 -1.4 M 17.7 6.3 l 1.4 -1.4"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+  <div class="mp">
     <header class="hero">
       <div class="hero-copy">
         <div class="eyebrow">Mandate Spec v1 · Pure WebCrypto · Zero Dependencies · Zero Backend</div>
@@ -272,6 +294,21 @@
     </footer>
   </div>
 
+  <script>
+    (() => {
+      const root = document.documentElement;
+      const btn = document.getElementById("theme-toggle");
+      const sync = () => btn.setAttribute("aria-pressed", String(root.getAttribute("data-mode") === "dark"));
+      sync();
+      btn.addEventListener("click", () => {
+        const dark = root.getAttribute("data-mode") !== "dark";
+        if (dark) root.setAttribute("data-mode", "dark");
+        else root.removeAttribute("data-mode");
+        try { localStorage.setItem("ui-mode", dark ? "dark" : "light"); } catch {}
+        sync();
+      });
+    })();
+  </script>
   <script type="module" src="./dist/playground.js"></script>
 </body>
 </html>

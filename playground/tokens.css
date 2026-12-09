@@ -1,0 +1,173 @@
+/*
+ * Sigil palette tokens for the standalone playground page.
+ *
+ * The same `--nb-*` names and values docs.sibylline.group declares, so
+ * `style.css` renders identically in both places. Paper (light) is the
+ * default register; deep teal is `[data-mode="dark"]` on <html>.
+ * No web fonts are fetched: each stack names the brand face first and
+ * falls back to a local face of the same kind.
+ */
+
+:root {
+  color-scheme: light;
+
+  --nb-background: #f5f2ee; /* paper */
+  --nb-foreground: #0a0a0a; /* ink */
+  --nb-card: #fdfcfb; /* sheet */
+  --nb-muted: #f0ede8; /* paper-2 */
+  --nb-muted-foreground: rgb(10 10 10 / 0.6);
+  --nb-accent: rgb(10 10 10 / 0.06);
+
+  --nb-primary: #8bc540; /* lime, a fill */
+  --nb-primary-foreground: #0a0a0a;
+  --nb-primary-hover: #a6da6e;
+
+  --nb-brand: #1a6b3c; /* forest, the accent that is read */
+  --nb-brand-hover: #124a2a;
+  --nb-brand-wash: color-mix(in oklch, var(--nb-brand) 9%, transparent);
+
+  --nb-border: rgb(10 10 10 / 0.1);
+  --nb-border-strong: rgb(10 10 10 / 0.2);
+  --nb-ring: #1a6b3c;
+  --nb-highlight: color-mix(in srgb, var(--nb-primary) 55%, transparent);
+
+  --nb-success: #1a6b3c;
+  --nb-success-foreground: #1a6b3c;
+  --nb-success-muted: rgb(26 107 60 / 0.09);
+  --nb-warning: #8a5a00;
+  --nb-warning-foreground: #8a5a00;
+  --nb-warning-muted: rgb(138 90 0 / 0.08);
+  --nb-danger: #b92d1b;
+  --nb-danger-foreground: #b92d1b;
+  --nb-danger-muted: rgb(185 45 27 / 0.08);
+
+  --nb-radius: 0.5rem;
+  --nb-radius-sm: 0.25rem;
+
+  --nb-font-display: "Playfair Display Variable", "Playfair Display", ui-serif, Georgia, Cambria, serif;
+  --nb-font-sans: "DM Sans Variable", "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Helvetica Neue", sans-serif;
+  --nb-font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, Consolas, monospace;
+}
+
+[data-mode="dark"] {
+  color-scheme: dark;
+
+  --nb-background: #0d2e2b; /* deep teal */
+  --nb-foreground: #f5f2ee; /* paper, as ink */
+  --nb-card: #123b36; /* teal-2 */
+  --nb-muted: #0a2623; /* sunken teal */
+  --nb-muted-foreground: rgb(245 242 238 / 0.66);
+  --nb-accent: rgb(245 242 238 / 0.08);
+
+  --nb-brand: #8bc540; /* on teal, lime reads */
+  --nb-brand-hover: #a6da6e;
+  --nb-brand-wash: color-mix(in oklch, var(--nb-brand) 12%, transparent);
+
+  --nb-border: rgb(245 242 238 / 0.12);
+  --nb-border-strong: rgb(245 242 238 / 0.26);
+  --nb-ring: #8bc540;
+  --nb-highlight: color-mix(in srgb, var(--nb-primary) 30%, transparent);
+
+  --nb-success: #a6da6e;
+  --nb-success-foreground: #a6da6e;
+  --nb-success-muted: rgb(166 218 110 / 0.12);
+  --nb-warning: #f0c36b;
+  --nb-warning-foreground: #f0c36b;
+  --nb-warning-muted: rgb(240 195 107 / 0.12);
+  --nb-danger: #ff8a66;
+  --nb-danger-foreground: #ff8a66;
+  --nb-danger-muted: rgb(255 138 102 / 0.12);
+}
+
+html { background: var(--nb-background); }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--nb-background);
+  color: var(--nb-foreground);
+  font-family: var(--nb-font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection { background: var(--nb-highlight); color: var(--nb-foreground); }
+
+/* ---- Page bar: wordmark + theme toggle ---- */
+
+.mp-bar {
+  border-bottom: 1px solid var(--nb-border);
+  background: var(--nb-background);
+}
+
+.mp-bar-inner {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 0.75rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.mp-wordmark {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  color: var(--nb-foreground);
+  text-decoration: none;
+  font-family: var(--nb-font-display);
+  font-size: 1.25rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.mp-wordmark small {
+  font-family: var(--nb-font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--nb-muted-foreground);
+}
+
+.mp-bar-links {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.mp-bar-link {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--nb-muted-foreground);
+  text-decoration: none;
+  padding: 0.4rem 0.6rem;
+}
+
+.mp-bar-link:hover { color: var(--nb-brand); }
+
+.mp-theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--nb-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--nb-foreground);
+  cursor: pointer;
+}
+
+.mp-theme-toggle:hover { border-color: var(--nb-border-strong); background: var(--nb-accent); }
+
+.mp-theme-toggle:focus-visible,
+.mp-bar-link:focus-visible,
+.mp-wordmark:focus-visible {
+  outline: 2px solid var(--nb-ring);
+  outline-offset: 3px;
+}
+
+.mp-theme-toggle svg { width: 1.05rem; height: 1.05rem; }
+.mp-theme-toggle .icon-moon { display: block; }
+.mp-theme-toggle .icon-sun { display: none; }
+[data-mode="dark"] .mp-theme-toggle .icon-moon { display: none; }
+[data-mode="dark"] .mp-theme-toggle .icon-sun { display: block; }
