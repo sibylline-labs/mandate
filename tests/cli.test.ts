@@ -166,6 +166,7 @@ describe("mandate CLI", () => {
 
       const server = Bun.serve({
         port: 0,
+        hostname: "127.0.0.1",
         async fetch(req) {
           if (new URL(req.url).pathname === "/v1/mandates/use" && req.method === "POST") {
             const body = (await req.json()) as { handle: string; session: string; scope: string };

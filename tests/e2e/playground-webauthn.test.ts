@@ -141,7 +141,7 @@ describe("Passkey Playground virtual WebAuthn browser E2E", () => {
     try {
       let stderr = "";
       const wsUrl = await new Promise<string>((resolve, reject) => {
-        const timer = setTimeout(() => reject(new Error(`Chromium startup timed out: ${stderr}`)), 15_000);
+        const timer = setTimeout(() => reject(new Error(`Chromium startup timed out: ${stderr}`)), 45_000);
         chrome.stderr.on("data", (chunk) => {
           stderr += chunk.toString();
           const match = stderr.match(/DevTools listening on (ws:\/\/\S+)/);
