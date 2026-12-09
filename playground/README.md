@@ -22,7 +22,7 @@ bun run playground:dev
 # Open http://localhost:4173/
 ```
 
-All asset paths (`./style.css`, `./dist/playground.js`) are relative, so the directory can be hosted statically at any subpath such as `/mandate/playground/`.
+All asset paths (`./tokens.css`, `./style.css`, `./dist/playground.js`) are relative, so the directory can be hosted statically at any subpath such as `/mandate/playground/`.
 
 ## Run Virtual WebAuthn Browser E2E
 
