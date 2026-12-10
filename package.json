@@ -10,7 +10,7 @@
   "scripts": {
     "build:playground": "bun scripts/build-playground.ts",
     "build": "bunx tsc -p packages/core/tsconfig.json && bunx tsc -p packages/mcp/tsconfig.json && bunx tsc -p packages/executor/tsconfig.json && bunx tsc -p packages/payments/tsconfig.json && bun run build:playground",
-    "typecheck": "bunx tsc --noEmit -p packages/core/tsconfig.core.json && bunx tsc --noEmit -p packages/core/tsconfig.json && bunx tsc --noEmit -p packages/mcp/tsconfig.core.json && bunx tsc --noEmit -p packages/mcp/tsconfig.json && bunx tsc --noEmit -p packages/executor/tsconfig.core.json && bunx tsc --noEmit -p packages/executor/tsconfig.json && bunx tsc --noEmit -p packages/payments/tsconfig.core.json && bunx tsc --noEmit -p packages/payments/tsconfig.json && bunx tsc --noEmit -p examples/executor-app/tsconfig.json && bunx tsc --noEmit -p playground/tsconfig.json && bunx tsc --noEmit -p tsconfig.json",
+    "typecheck": "bunx tsc --noEmit -p packages/core/tsconfig.core.json && bunx tsc --noEmit -p packages/core/tsconfig.json && bunx tsc --noEmit -p packages/mcp/tsconfig.core.json && bunx tsc --noEmit -p packages/mcp/tsconfig.json && bunx tsc --noEmit -p packages/executor/tsconfig.core.json && bunx tsc --noEmit -p packages/executor/tsconfig.json && bunx tsc --noEmit -p packages/payments/tsconfig.core.json && bunx tsc --noEmit -p packages/payments/tsconfig.json && bunx tsc --noEmit -p examples/executor-app/tsconfig.json && bunx tsc --noEmit -p examples/mandate-pay/tsconfig.json && bunx tsc --noEmit -p playground/tsconfig.json && bunx tsc --noEmit -p tsconfig.json",
     "lint:ast-grep": "ast-grep scan && ast-grep test --skip-snapshot-tests",
     "lint:hygiene": "bun scripts/check-hygiene.ts",
     "lint:scrub": "bun scripts/scrub-check.ts --history",
@@ -26,11 +26,13 @@
     "ci": "bun run build && bun run typecheck && bun run lint:ast-grep && bun run lint:hygiene && bun run lint:scrub && bun run test:bun && bun run test:node && bun run test:workerd"
   },
   "devDependencies": {
+    "@basis-theory/web-agentic": "1.4.1",
     "@types/node": "24.19.4",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "apps": "0.0.1-beta.143",
     "bun-types": "1.4.4",
+    "lucide-react": "1.85.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "typescript": "6.0.3",

@@ -1,0 +1,22 @@
+{
+  "name": "mandate-pay-template",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Passkey-authorized compound spending & data-read guardrails for Crossmint Agent Checkouts and AgentCard v2 on Executor",
+  "dependencies": {
+    "apps": "0.0.1-beta.151",
+    "@sibylline-labs/mandate": "^0.3.0",
+    "@sibylline-labs/mandate-executor": "^0.3.0",
+    "@sibylline-labs/mandate-payments": "^0.3.0",
+    "@basis-theory/web-agentic": "1.4.1",
+    "lucide-react": "^1.89.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0"
+  }
+}

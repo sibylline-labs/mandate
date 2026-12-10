@@ -5,11 +5,13 @@
     "": {
       "name": "@sibylline-labs/mandate-workspace",
       "devDependencies": {
+        "@basis-theory/web-agentic": "1.4.1",
         "@types/node": "24.19.4",
         "@types/react": "19.3.3",
         "@types/react-dom": "19.3.0",
         "apps": "0.0.1-beta.143",
         "bun-types": "1.4.4",
+        "lucide-react": "1.85.0",
         "react": "19.3.1",
         "react-dom": "19.3.1",
         "typescript": "6.0.3",
@@ -50,6 +52,8 @@
     },
   },
   "packages": {
+    "@basis-theory/web-agentic": ["@basis-theory/web-agentic@1.4.1", "", {}, "sha512-okqcdmZaSskGEhzugUUkrvJazTLteFi3Z0akcoimelS6o2MdGdtYfIuUa6uVUkv9pv4wCHGUC/A86TwYaH+A+Q=="],
+
     "@cloudflare/workerd-darwin-64": ["@cloudflare/workerd-darwin-64@1.20261123.1", "", { "os": "darwin", "cpu": "x64" }, "sha512-eHJEySbW8swWiAYYaOn4LdtHQEPfug9oetPATkaXbsYxjsMX+nfyJ16//2ghXws8npxA+ZJkt5RYpimFfVdgkQ=="],
 
     "@cloudflare/workerd-darwin-arm64": ["@cloudflare/workerd-darwin-arm64@1.20261123.1", "", { "os": "darwin", "cpu": "arm64" }, "sha512-rDj5iScvzFD/6/pk01GqyIWa78DOGYLf18WCNG4bzfw1Z+VE/pG8msAllduLh0F/1WGD/PYxXJn03CCeSQPOUw=="],
@@ -83,6 +87,8 @@
     "csstype": ["csstype@3.2.4", "", {}, "sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ=="],
 
     "effect": ["effect@4.1.4", "", {}, "sha512-Tgrv/9FN+TZYyOn8XSli+fVqAfwDrDAkiX5Uu9vztINb675VTQdhD0gWI5Kzvhlh9QqzjZvw72iugqw5pwoghQ=="],
+
+    "lucide-react": ["lucide-react@1.85.0", "", { "peerDependencies": { "@types/react": "*", "react": "^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0" }, "optionalPeers": ["@types/react"] }, "sha512-LKMsNNmDCJnnx/sPm5A4HrOXN/x/+nxfxwaud7s2Z7RX7mukpJyyySCH10bO0PIDQvQofMOIoBzd6q7CxMxGiQ=="],
 
     "react": ["react@19.3.1", "", {}, "sha512-QNhWdt7nrgVWWQG58QuGsAR3jv3Hbe4mb4vz7w2csnHavciZJgda1CPNaldF6eVxv90ud3jUXpKlHL69gO38yw=="],
 

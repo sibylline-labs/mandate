@@ -41,6 +41,7 @@ flowchart LR
 | [`@sibylline-labs/mandate-payments`](packages/payments/) | Mandate-gated payment-rail adapters for Crossmint Agent Cards/Checkouts and AgentCard virtual cards (`payments:spend`, `X-Mandate-Pop`, cumulative caps, `Idempotency-Key`, cascade revoke) | `dependencies: {}` (peer: `@sibylline-labs/mandate`) |
 | [`examples/edge-agent-auth`](examples/edge-agent-auth/) | Standalone zero-dep Fetch / Cloudflare Worker edge verifier for Agent Browsers (`mandate:browser:act` + HTTP PoP, `< 1 ms`) | `@sibylline-labs/mandate` |
 | [`examples/executor-app`](examples/executor-app/) | Deployable Mandate Executor app with React 19 passkey UI, SQLite audit log, and `review-refunds` + `github-merge` demos | Executor app manifest |
+| [`examples/mandate-pay`](examples/mandate-pay/) | Turnkey, forkable Mandate Pay Executor app template for Crossmint Agent Checkouts, AgentCard v2, and `brief:read` guardrails (Local Executor + Cloud) | Executor app manifest |
 | [`examples/executor-refunds`](examples/executor-refunds/) | Standalone `< 5`-min zero-account Executor refunds quickstart (Tier 1 offline + Tier 2 online) | `@sibylline-labs/mandate`, `@sibylline-labs/mandate-executor` |
 | [`examples/mcp-gateway`](examples/mcp-gateway/) | Standalone `< 5`-min zero-account local HTTP MCP JSON-RPC 2.0 gateway quickstart | `@sibylline-labs/mandate`, `@sibylline-labs/mandate-mcp` |
 | [`examples/git-commit-guard`](examples/git-commit-guard/) | Standalone `< 5`-min zero-account git `pre-push` hook + `mandate exec` `argv_sha256` quickstart | `@sibylline-labs/mandate` |
