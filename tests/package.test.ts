@@ -24,6 +24,11 @@ describe("package zero-dependency and tarball contract", () => {
         name: "@sibylline-labs/mandate-executor",
         allowedExternal: new Set(["@sibylline-labs/mandate", "apps", "apps/operations/approval"]),
       },
+      {
+        dir: "packages/payments",
+        name: "@sibylline-labs/mandate-payments",
+        allowedExternal: new Set(["@sibylline-labs/mandate"]),
+      },
     ];
 
     for (const spec of specs) {
@@ -63,7 +68,7 @@ describe("package zero-dependency and tarball contract", () => {
       mkdirSync(consumerDir, { recursive: true });
 
       const tarballs: Array<string> = [];
-      for (const pkgDir of ["packages/core", "packages/mcp", "packages/executor"]) {
+      for (const pkgDir of ["packages/core", "packages/mcp", "packages/executor", "packages/payments"]) {
         const pack = spawnSync("npm", ["pack", "--ignore-scripts", "--silent", "--pack-destination", packDir], {
           cwd: join(process.cwd(), pkgDir),
           encoding: "utf8",
@@ -91,7 +96,10 @@ describe("package zero-dependency and tarball contract", () => {
           `import { narrows, describeMandateScope, createMemoryAuthority, CORE_MANDATE_REGISTRY, GOVERNANCE_MANDATE_REGISTRY, signHttpRequest, verifyHttpRequest, createMemoryReplayStore, MANDATE_PROOF_HEADER, MANDATE_POP_HEADER } from "@sibylline-labs/mandate";
            import { createMcpMandateMiddleware } from "@sibylline-labs/mandate-mcp";
            import { createMandateVerifier, createMandateApproval } from "@sibylline-labs/mandate-executor/core";
+           import { buildPaymentScope, createPaymentMandateGate, PAYMENT_MANDATE_REGISTRY } from "@sibylline-labs/mandate-payments";
            if (!narrows(["mandate:browser:act?ops=write&origin=docs.example"], "mandate:browser:act?ops=read&origin=docs.example", { registry: CORE_MANDATE_REGISTRY })) throw new Error("narrows failed");
+           if (!narrows([buildPaymentScope({ maxCents: 1500, currency: "GBP" })], buildPaymentScope({ maxCents: 500, currency: "GBP", rail: "crossmint" }), { registry: PAYMENT_MANDATE_REGISTRY })) throw new Error("payments narrows failed");
+           if (typeof createPaymentMandateGate !== "function") throw new Error("missing createPaymentMandateGate");
            if (!Object.hasOwn(GOVERNANCE_MANDATE_REGISTRY, "role:tpm")) throw new Error("missing governance registry");
            if (typeof signHttpRequest !== "function" || typeof verifyHttpRequest !== "function" || typeof createMemoryReplayStore !== "function") throw new Error("missing http pop exports");
            if (MANDATE_PROOF_HEADER !== "X-Mandate-Proof" || MANDATE_POP_HEADER !== "X-Mandate-Pop") throw new Error("bad header constants");

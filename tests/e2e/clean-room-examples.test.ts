@@ -6,7 +6,7 @@ import { join } from "node:path";
 interface ExampleSpec {
   readonly name: string;
   readonly dir: string;
-  readonly packages: ReadonlyArray<"core" | "mcp" | "executor">;
+  readonly packages: ReadonlyArray<"core" | "mcp" | "executor" | "payments">;
   readonly expectedMarkers: ReadonlyArray<string>;
 }
 
@@ -76,12 +76,31 @@ const EXAMPLES: ReadonlyArray<ExampleSpec> = [
       "ALL EDGE AGENT AUTH CHECKS PASSED.",
     ],
   },
+  {
+    name: "payment-rails",
+    dir: "examples/payment-rails",
+    packages: ["core", "payments"],
+    expectedMarkers: [
+      "Widened child attempt (2500 > 1500) -> widened",
+      "Crossmint order intent created: oi_mock_1 (RS256 JWKS verified, Mandate digest in description)",
+      "Draw 1 (Crossmint 600 GBP, X-Mandate-Pop) -> minted cred_mock_2",
+      "Duplicate Idempotency-Key replay -> idempotency_conflict (0 duplicate upstream calls)",
+      "Draw 2 (AgentCard 700 GBP, X-Mandate-Pop) -> issued card_mock_1",
+      "Draw 3 (300 GBP exceeds remaining 200 GBP root cap) -> cap_exceeded (0 upstream calls)",
+      "1-byte tampered child proof -> invalid_signature (0 upstream calls)",
+      "Cascade revokeRoot() -> cancelled Crossmint oi_mock_1 & closed AgentCard card_mock_1",
+      "Post-revoke sub-agent draw -> revoked (0 upstream calls)",
+      "Tier 2 online Authority spend (900 USD) -> JWKS stamp verified",
+      "ALL PAYMENT RAILS CHECKS PASSED.",
+    ],
+  },
 ];
 
-const PACKAGE_NAMES: Record<"core" | "mcp" | "executor", string> = {
+const PACKAGE_NAMES: Record<"core" | "mcp" | "executor" | "payments", string> = {
   core: "@sibylline-labs/mandate",
   mcp: "@sibylline-labs/mandate-mcp",
   executor: "@sibylline-labs/mandate-executor",
+  payments: "@sibylline-labs/mandate-payments",
 };
 
 function runOrThrow(cmd: string, args: ReadonlyArray<string>, cwd: string, env: NodeJS.ProcessEnv): {
@@ -99,8 +118,8 @@ function runOrThrow(cmd: string, args: ReadonlyArray<string>, cwd: string, env: 
 }
 
 describe("clean-room npm-pack tarball examples", () => {
-  // admits: boundary-io: packs core, executor, and mcp into real npm tarballs, installs them offline into isolated consumer copies with zero workspace symlinks, and executes all 4 standalone examples verbatim via Node >= 20, Fetch edge guard, loopback HTTP, real git pre-push hooks, and the installed mandate CLI binary.
-  test("all 4 standalone examples install offline from npm-pack tarballs and pass verbatim", () => {
+  // admits: boundary-io: packs core, executor, mcp, and payments into real npm tarballs, installs them offline into isolated consumer copies with zero workspace symlinks, and executes all 5 standalone examples verbatim via Node >= 20, Fetch edge guard, payment-rail mocks, loopback HTTP, real git pre-push hooks, and the installed mandate CLI binary.
+  test("all 5 standalone examples install offline from npm-pack tarballs and pass verbatim", () => {
     const repoRoot = process.cwd();
     const scratchBase = join(repoRoot, "data/scratch");
     mkdirSync(scratchBase, { recursive: true });
@@ -115,13 +134,14 @@ describe("clean-room npm-pack tarball examples", () => {
       const cleanEnv: NodeJS.ProcessEnv = { ...process.env, MANDATE_DEMO_DIR: demoWorkDir };
       delete cleanEnv.NODE_PATH;
 
-      // 1. Pack all 3 workspace packages into real .tgz tarballs
-      const tarballs: Record<"core" | "mcp" | "executor", string> = {
+      // 1. Pack all 4 workspace packages into real .tgz tarballs
+      const tarballs: Record<"core" | "mcp" | "executor" | "payments", string> = {
         core: "",
         mcp: "",
         executor: "",
+        payments: "",
       };
-      for (const key of ["core", "mcp", "executor"] as const) {
+      for (const key of ["core", "mcp", "executor", "payments"] as const) {
         const packed = runOrThrow(
           "npm",
           ["pack", "--ignore-scripts", "--silent", "--pack-destination", packDir],

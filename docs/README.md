@@ -11,4 +11,5 @@
 - [Standalone Executor Refunds Quickstart](../examples/executor-refunds/README.md) — `< 5`-minute zero-account Node quickstart for `@sibylline-labs/mandate-executor/core` (Tier 1 offline + Tier 2 online).
 - [Standalone MCP Gateway Quickstart](../examples/mcp-gateway/README.md) — `< 5`-minute zero-account local HTTP MCP JSON-RPC 2.0 gateway using `@sibylline-labs/mandate-mcp`.
 - [Standalone Git Commit & Push Guard Quickstart](../examples/git-commit-guard/README.md) — `< 5`-minute zero-account git `pre-push` hook and `mandate exec` `argv_sha256` pinning demo.
+- [Standalone Payment Rails Quickstart (Crossmint & AgentCard)](../examples/payment-rails/README.md) — zero-account mock dry-run and live-credentials quickstart for `@sibylline-labs/mandate-payments` (multi-hop caps, `X-Mandate-Pop`, `Idempotency-Key`, and cascade revocation).
 - [Golden Test Vectors](../vectors/README.md) — language-agnostic JSON conformance suite for cross-implementation verification.

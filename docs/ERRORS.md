@@ -225,3 +225,35 @@ The configured `scopeMapper` threw an error or returned an empty/invalid scope (
 ### `authority_error`
 The middleware could not reach or validate a response from the configured Tier 2 online Mandate Authority, or received an online `mnd_` handle when no online authority was configured.
 **Fix:** Verify the online Authority client `baseUrl`, credentials, and network reachability, or supply a Tier 1 offline proof if the gateway supports offline verification.
+
+## Payment Rail Adapter Error Codes
+
+Returned by `@sibylline-labs/mandate-payments` (`createPaymentMandateGate`, `createCrossmintPaymentAdapter`, and `createAgentCardPaymentAdapter`) in addition to the core authority, offline, HTTP PoP, and stamp codes above.
+
+### `cap_exceeded`
+A requested payment draw would exceed the cumulative `max` spend ceiling of the root Mandate or one of its attenuated child hops (or the upstream payment rail reported `ORDER_INTENT_AMOUNT_EXCEEDED`).
+**Fix:** Stay within the remaining cumulative Mandate spend ceiling, or request a fresh human-signed Mandate with a higher `max` bound.
+
+### `idempotency_conflict`
+The supplied `Idempotency-Key` was already recorded in the reconcile store (`pending`, `issued`, `failed`, or `uncertain`) or rejected with HTTP 409 by the upstream rail.
+**Fix:** Inspect the recorded reconcile status (`idempotencyStore.get(...)`) and upstream rail state before issuing a new draw with a fresh `Idempotency-Key`; never retry an uncertain or issued credential blindly.
+
+### `credential_already_issued`
+The upstream Crossmint rail returned `409 ORDER_INTENT_CREDENTIAL_ALREADY_ISSUED`, indicating a one-time card credential payload was already generated for that `Idempotency-Key` and cannot be replayed.
+**Fix:** Do not retry credential minting; query `getOrderIntent()` to reconcile ledger spend and cancel the intent (`revokeOrderIntent`) if the original credential payload was lost.
+
+### `rail_misconfigured`
+The payment-rail adapter was invoked with missing credentials, a mismatched staging/production API key and environment, or an auth hook that failed or returned an empty token.
+**Fix:** Supply matching staging or production rail credentials, configure a valid RS256 JWKS custom JWT provider or bearer token, and verify `baseUrl` uses `https://`.
+
+### `rail_error`
+The upstream payment rail returned an unexpected HTTP error, malformed response payload, or network transport failure.
+**Fix:** Inspect the redacted error `detail`, `upstreamStatus`, and `upstreamCode`; for 5xx or transport errors after an idempotent write, reconcile upstream state before retrying.
+
+### `intent_not_found`
+The supplied Crossmint `orderIntentId` or `runId` failed identifier validation or was returned as HTTP 404 by the upstream rail.
+**Fix:** Verify the `orderIntentId` or checkout `runId` exists in the configured Crossmint environment before minting, submitting payment, or revoking.
+
+### `card_not_found`
+The supplied AgentCard `cardId` failed identifier validation or was returned as HTTP 404 by the upstream rail.
+**Fix:** Verify the virtual card ID exists and belongs to the configured AgentCard organization before reading details or closing the card.

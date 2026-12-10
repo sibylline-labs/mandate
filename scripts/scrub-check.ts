@@ -22,6 +22,7 @@ const CONTACT_FILES = new Set([
   "packages/core/README.md",
   "packages/executor/README.md",
   "packages/mcp/README.md",
+  "packages/payments/README.md",
   "examples/executor-app/README.md",
 ]);
 const LICENCE_FILES = new Set([
@@ -29,6 +30,7 @@ const LICENCE_FILES = new Set([
   "packages/core/LICENSE",
   "packages/executor/LICENSE",
   "packages/mcp/LICENSE",
+  "packages/payments/LICENSE",
   "NOTICE",
 ]);
 const PUBLIC_HOSTS = new Set(["api.sibylline.group", "docs.sibylline.group"]);

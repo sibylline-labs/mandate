@@ -38,19 +38,22 @@ flowchart LR
 | [`@sibylline-labs/mandate`](packages/core/) | Mandate Spec v1 core verifier, HTTP Request PoP (`signHttpRequest` / `verifyHttpRequest`), `narrows()` lattice, `CORE_MANDATE_REGISTRY` / `GOVERNANCE_MANDATE_REGISTRY`, Tier 2 Authority client/JWKS verifier, and CLI | `dependencies: {}` |
 | [`@sibylline-labs/mandate-executor`](packages/executor/) | Drop-in `withMandateApprovals(router, scopeMapper, verifier)` middleware for [Executor](https://executor.sh) (`withApprovals` / `Approval<Input>`) | `dependencies: {}` (peers: `@sibylline-labs/mandate`, optional `apps`) |
 | [`@sibylline-labs/mandate-mcp`](packages/mcp/) | MCP JSON-RPC & Fetch HTTP gateway middleware (`_meta.mandate` / `X-Mandate` -> `mandate_required` + `sign_url`) | `dependencies: {}` (peer: `@sibylline-labs/mandate`) |
+| [`@sibylline-labs/mandate-payments`](packages/payments/) | Mandate-gated payment-rail adapters for Crossmint Agent Cards/Checkouts and AgentCard virtual cards (`payments:spend`, `X-Mandate-Pop`, cumulative caps, `Idempotency-Key`, cascade revoke) | `dependencies: {}` (peer: `@sibylline-labs/mandate`) |
 | [`examples/edge-agent-auth`](examples/edge-agent-auth/) | Standalone zero-dep Fetch / Cloudflare Worker edge verifier for Agent Browsers (`mandate:browser:act` + HTTP PoP, `< 1 ms`) | `@sibylline-labs/mandate` |
 | [`examples/executor-app`](examples/executor-app/) | Deployable Mandate Executor app with React 19 passkey UI, SQLite audit log, and `review-refunds` + `github-merge` demos | Executor app manifest |
 | [`examples/executor-refunds`](examples/executor-refunds/) | Standalone `< 5`-min zero-account Executor refunds quickstart (Tier 1 offline + Tier 2 online) | `@sibylline-labs/mandate`, `@sibylline-labs/mandate-executor` |
 | [`examples/mcp-gateway`](examples/mcp-gateway/) | Standalone `< 5`-min zero-account local HTTP MCP JSON-RPC 2.0 gateway quickstart | `@sibylline-labs/mandate`, `@sibylline-labs/mandate-mcp` |
 | [`examples/git-commit-guard`](examples/git-commit-guard/) | Standalone `< 5`-min zero-account git `pre-push` hook + `mandate exec` `argv_sha256` quickstart | `@sibylline-labs/mandate` |
+| [`examples/payment-rails`](examples/payment-rails/) | Standalone Crossmint & AgentCard payment-rails demo (zero-account mock dry-run + live credentials quickstart) | `@sibylline-labs/mandate`, `@sibylline-labs/mandate-payments` |
 
 ## Install
 
 ```bash
 npm install @sibylline-labs/mandate
-# Optional middleware packages:
+# Optional middleware & adapter packages:
 npm install @sibylline-labs/mandate-executor
 npm install @sibylline-labs/mandate-mcp
+npm install @sibylline-labs/mandate-payments
 ```
 
 Zero third-party runtime dependencies across all published packages (`"dependencies": {}`).
@@ -196,6 +199,7 @@ if (!check.verified) {
 - [Architecture & Wire Specification](docs/ARCHITECTURE.md)
 - [Interactive Touch ID & Edge PoP Playground](https://docs.sibylline.group/mandate/playground/) ([local guide](playground/README.md))
 - [Edge Agent Auth Cloudflare Worker Example](examples/edge-agent-auth/README.md)
+- [Payment Rails Demo (Crossmint & AgentCard)](examples/payment-rails/README.md)
 - [Tier 2 Online Authority OpenAPI 3.1 Spec](docs/openapi/mandate-v1.yaml)
 - [Error Codes Reference](docs/ERRORS.md)
 - [Repository Layout](docs/dev/LAYOUT.md)

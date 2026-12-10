@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Mandate is a public MIT TypeScript monorepo publishing `@sibylline-labs/mandate` (`packages/core/`), `@sibylline-labs/mandate-executor` (`packages/executor/`), `@sibylline-labs/mandate-mcp` (`packages/mcp/`), a deployable Executor demo app (`examples/executor-app/`), and language-agnostic golden test vectors (`vectors/`).
+Mandate is a public MIT TypeScript monorepo publishing `@sibylline-labs/mandate` (`packages/core/`), `@sibylline-labs/mandate-executor` (`packages/executor/`), `@sibylline-labs/mandate-mcp` (`packages/mcp/`), `@sibylline-labs/mandate-payments` (`packages/payments/`), a deployable Executor demo app (`examples/executor-app/`), standalone quickstart examples (`examples/*/`), and language-agnostic golden test vectors (`vectors/`).
 
 ## Commands
 
@@ -23,13 +23,13 @@ bun run ci                      # run all gates end-to-end
 
 ## Architectural Rules
 
-- **Zero runtime dependencies**: `packages/core/package.json`, `packages/executor/package.json`, and `packages/mcp/package.json` keep `"dependencies": {}`. Never add runtime packages to published workspace packages (`@sibylline-labs/mandate` and optional `apps` are declared strictly in `peerDependencies`).
+- **Zero runtime dependencies**: `packages/core/package.json`, `packages/executor/package.json`, `packages/mcp/package.json`, and `packages/payments/package.json` keep `"dependencies": {}`. Never add runtime packages to published workspace packages (`@sibylline-labs/mandate` and optional `apps` are declared strictly in `peerDependencies`).
 - **Isolated pure-WebCrypto source planes**:
-  - `packages/core/src/core/`, `packages/core/src/testing/`, `packages/executor/src/`, and `packages/mcp/src/` — pure ES2022 + WebCrypto + Fetch API (`tsconfig.core.json` sets `"types": []`; `ast-grep` bans `node:*`, bare Node built-ins, and `cli/` imports).
+  - `packages/core/src/core/`, `packages/core/src/testing/`, `packages/executor/src/`, `packages/mcp/src/`, and `packages/payments/src/` — pure ES2022 + WebCrypto + Fetch API (`tsconfig.core.json` sets `"types": []`; `ast-grep` bans `node:*`, bare Node built-ins, and `cli/` imports).
   - `packages/core/src/cli/` — thin Node/Bun CLI (`verify`, `inspect`, `attenuate`, `exec`); the only published plane allowed to import `node:*`.
-- **Small, focused modules**: target 80–220 lines per source file; `scripts/check-hygiene.ts` enforces a 300-line ceiling across `packages/{core,executor,mcp}/src/`, `examples/{edge-agent-auth,executor-app,executor-refunds,mcp-gateway,git-commit-guard}/`, and `playground/src/`.
+- **Small, focused modules**: target 80–220 lines per source file; `scripts/check-hygiene.ts` enforces a 300-line ceiling across `packages/{core,executor,mcp,payments}/src/`, `examples/{edge-agent-auth,executor-app,executor-refunds,mcp-gateway,git-commit-guard,payment-rails}/`, and `playground/src/`.
 - **Fail closed and redact bearers**: untrusted inputs are `unknown`; malformed, expired, widened, or unknown inputs are refused; `mnd_` handles and `mct_` claim tokens are never printed, logged, or placed inside scopes or error strings.
-- **Error code documentation**: every refusal/error code declared in `packages/core/src/core/errors/codes.ts`, `packages/executor/src/types.ts`, and `packages/mcp/src/types.ts` must have a `### <code>` heading in `docs/ERRORS.md`.
+- **Error code documentation**: every refusal/error code declared in `packages/core/src/core/errors/codes.ts`, `packages/executor/src/types.ts`, `packages/mcp/src/types.ts`, and `packages/payments/src/types.ts` must have a `### <code>` heading in `docs/ERRORS.md`.
 - **Public repository hygiene**: never commit internal org references, issue tracker keys, private document labels, or session paths. Run `bun run lint:scrub` before pushing.
 
 ## Documentation Map

@@ -20,7 +20,8 @@
       "@sibylline-labs/mandate/cli": ["./packages/core/src/cli/main.ts"],
       "@sibylline-labs/mandate-mcp": ["./packages/mcp/src/index.ts"],
       "@sibylline-labs/mandate-executor": ["./packages/executor/src/index.ts"],
-      "@sibylline-labs/mandate-executor/core": ["./packages/executor/src/core.ts"]
+      "@sibylline-labs/mandate-executor/core": ["./packages/executor/src/core.ts"],
+      "@sibylline-labs/mandate-payments": ["./packages/payments/src/index.ts"]
     }
   },
   "include": [
