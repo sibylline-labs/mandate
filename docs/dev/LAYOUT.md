@@ -71,8 +71,11 @@ packages/payments/                  # @sibylline-labs/mandate-payments ("depende
     ├── crossmint-types.ts          # Crossmint Agent Cards & Agent Checkouts contracts
     ├── crossmint-checkouts.ts      # Crossmint Agent Checkouts lifecycle operations
     ├── crossmint.ts                # Crossmint order intents, credentials & cascade cancel adapter
-    ├── agentcard-types.ts          # AgentCard virtual-card adapter contracts
-    └── agentcard.ts                # AgentCard issueCard/getCard/closeCard & cascade cancel adapter
+    ├── agentcard-types.ts          # AgentCard /api/v2 virtual-card adapter contracts
+    ├── agentcard-oauth.ts          # AgentCard OAuth2 client-credentials provider (1h JWT cache + single-flight)
+    ├── agentcard-parse.ts          # AgentCard /api/v2 wire parsers and snake_case serializers
+    ├── agentcard-ops.ts            # AgentCard /api/v2 read, company-wallet, and sandbox helpers
+    └── agentcard.ts                # AgentCard issueCard, collectPendingCard, closeCard & cascade cancel adapter
 examples/edge-agent-auth/           # Standalone zero-dep Fetch / Cloudflare Worker HTTP PoP & Agent Browser quickstart
 examples/executor-app/              # Deployable Mandate Executor app (SQLite + React 19 UI + demos)
 ├── package.json                    # Pins apps@0.0.1-beta.143 + react@19.3.1 + react-dom@19.3.1

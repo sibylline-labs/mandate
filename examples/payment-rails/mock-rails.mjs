@@ -1,13 +1,14 @@
 /**
  * Deterministic in-process Fetch mocks for Crossmint Agent Cards/Checkouts and
- * AgentCard virtual cards, mirroring real upstream wire semantics and error codes.
+ * AgentCard `/api/v2` virtual cards, mirroring real upstream wire semantics.
  *
  * Used by `--mode mock` (zero external accounts) to prove exact call counts,
  * fail-closed refusals before touching either rail, idempotency replay 409s,
- * and cascading `DELETE` cancellations on root revocation.
+ * and cascading cancellations on root revocation.
  */
 
 import { formatMinorUnits, parseMinorUnits } from "@sibylline-labs/mandate-payments";
+export { createMockAgentCardRail } from "./mock-agentcard.mjs";
 
 const ALLOWED_INTENT_KEYS = new Set(["paymentMethodId", "amount", "description", "expiresAt", "merchant"]);
 
@@ -178,73 +179,4 @@ function toIntentDto(record) {
     rails: record.rails,
     expiresAt: record.expiresAt,
   };
-}
-
-/** Create an in-process mock Fetch simulating AgentCard `/api/v1/cards` endpoints. */
-export function createMockAgentCardRail() {
-  const cards = new Map();
-  const byIdemKey = new Map();
-  const calls = [];
-  let seq = 0;
-
-  const fetch = async (input, init = {}) => {
-    const url = new URL(typeof input === "string" ? input : input.url);
-    const method = (init.method ?? "GET").toUpperCase();
-    const headers = new Headers(init.headers ?? {});
-    const body = typeof init.body === "string" && init.body.length > 0 ? JSON.parse(init.body) : null;
-    calls.push({ method, path: url.pathname, headers: Object.fromEntries(headers.entries()), body });
-
-    if (!headers.get("authorization")?.startsWith("Bearer ")) {
-      return json({ error: { code: "unauthorized", message: "Missing bearer token" } }, 401);
-    }
-
-    if (method === "POST" && url.pathname === "/api/v1/cards") {
-      const idemKey = headers.get("idempotency-key");
-      if (idemKey && byIdemKey.has(idemKey)) {
-        return json({ error: { code: "idempotency_conflict", message: "Card already issued for key" } }, 409);
-      }
-      const amountCents = Number(body?.amountCents);
-      if (!Number.isInteger(amountCents) || amountCents < 100) {
-        return json({ error: { code: "invalid_amount", message: "amountCents must be >= 100" } }, 400);
-      }
-      seq += 1;
-      const id = `card_mock_${seq}`;
-      const card = {
-        id,
-        ...(body?.cardholderId ? { cardholderId: body.cardholderId } : {}),
-        last4: "4242",
-        expiry: "12/29",
-        spendLimitCents: amountCents,
-        balanceCents: amountCents,
-        status: "OPEN",
-        createdAt: new Date().toISOString(),
-      };
-      cards.set(id, card);
-      if (idemKey) byIdemKey.set(idemKey, id);
-      return json(card, 201);
-    }
-
-    const detailsMatch = /^\/api\/v1\/cards\/([^/]+)\/details$/.exec(url.pathname);
-    if (detailsMatch && method === "GET") {
-      const card = cards.get(decodeURIComponent(detailsMatch[1]));
-      if (!card) return json({ error: { code: "not_found", message: "Card not found" } }, 404);
-      return json({ ...card, pan: "4242424242424242", cvv: "321" }, 200);
-    }
-
-    const cardMatch = /^\/api\/v1\/cards\/([^/]+)$/.exec(url.pathname);
-    if (cardMatch) {
-      const card = cards.get(decodeURIComponent(cardMatch[1]));
-      if (!card) return json({ error: { code: "not_found", message: "Card not found" } }, 404);
-      if (method === "GET") return json(card, 200);
-      if (method === "DELETE") {
-        card.status = "CLOSED";
-        card.balanceCents = 0;
-        return json({ id: card.id, status: "CLOSED" }, 200);
-      }
-    }
-
-    return json({ error: { code: "not_found", message: `Unhandled mock AgentCard route ${method} ${url.pathname}` } }, 404);
-  };
-
-  return { fetch, calls, cards };
 }

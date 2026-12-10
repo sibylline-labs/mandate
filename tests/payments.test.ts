@@ -16,6 +16,7 @@ import {
 import { createSoftAuthenticator } from "@sibylline-labs/mandate/testing";
 import {
   buildPaymentScope,
+  createAgentCardOAuthProvider,
   createAgentCardPaymentAdapter,
   createCrossmintPaymentAdapter,
   createMemoryIdempotencyStore,
@@ -146,10 +147,11 @@ describe("payment scopes, minor units, RS256 JWKS, and redaction", () => {
     expect(await auth.verifyUserJwt(`${h}.${p}.${flipLastByte(s)}`, "buyer-1")).toBeNull();
   });
 
-  // admits: algorithmic: verifies PAN/CVC masking (last4 null below 12 chars), JWT/API-key/Mandate bearer redaction, and sensitive header stripping.
+  // admits: algorithmic: verifies PAN/CVC masking (last4 null below 12 chars), client_secret/JWT/API-key/Mandate bearer redaction, and sensitive header stripping.
   test("redactPaymentValue and redactPaymentHeaders mask PCI credentials and strip auth/mandate secrets", () => {
     const sample = {
       apiKey: "ck_staging_secret_value_123",
+      client_secret: "acs_super_secret_oauth_value",
       credential: {
         number: "4000001000004242",
         cvc: "731",
@@ -158,8 +160,9 @@ describe("payment scopes, minor units, RS256 JWKS, and redaction", () => {
       },
       note: "card 4242 4242 4242 4242 leaked with mnd_01J00000000000000000000001_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     };
-    const out = redactPaymentValue(sample, ["ck_staging_secret_value_123"]) as Record<string, unknown>;
+    const out = redactPaymentValue(sample, ["ck_staging_secret_value_123", "acs_super_secret_oauth_value"]) as Record<string, unknown>;
     expect(out.apiKey).toBe("[REDACTED]");
+    expect(out.client_secret).toBe("[REDACTED]");
     const cred = out.credential as Record<string, { masked: boolean; len: number; last4: string | null }>;
     expect(cred.number).toEqual({ masked: true, len: 16, last4: "4242" });
     expect(cred.cvc).toEqual({ masked: true, len: 3, last4: null });
@@ -631,7 +634,7 @@ describe("Crossmint & AgentCard Mandate adapters — multi-hop caps, PoP, idempo
       fetch: mock.fetch,
     });
 
-    // Draw 1 (600 USD) + Draw 2 (700 USD) succeed
+    // Draw 1 (600 USD via cardholderId fallback) + Draw 2 (700 USD via userId) succeed
     const card1 = await agentCard.issueCard({
       credential: await makeSignedPop("/ac/cards", { amountCents: 600 }, childA.proof, childAKp.privateKey, now, "jti-ac-1"),
       amountCents: 600,
@@ -641,28 +644,45 @@ describe("Crossmint & AgentCard Mandate adapters — multi-hop caps, PoP, idempo
     const card2 = await agentCard.issueCard({
       credential: await makeSignedPop("/ac/cards", { amountCents: 700 }, childB.proof, childBKp.privateKey, now, "jti-ac-2"),
       amountCents: 700,
+      userId: "usr_02",
       idempotencyKey: "ac-idem-2",
     });
-    expect(card1.ok && card2.ok).toBe(true);
-    if (!card1.ok || !card2.ok) throw new Error("expected issued cards");
+    expect(card1.ok && !card1.pending && card2.ok && !card2.pending).toBe(true);
+    if (!card1.ok || card1.pending || !card2.ok || card2.pending) throw new Error("expected issued cards");
+    expect(card1.card.userId).toBe("ch_01");
+    expect(card2.card.userId).toBe("usr_02");
 
-    // Card details redaction masks PAN & CVV
+    // Card credentials & getCardDetails alias mask number/pan & cvc/cvv without requiring status/spend_limit_cents
+    const creds = await agentCard.getCardCredentials(card1.card.id);
+    expect(creds.ok).toBe(true);
+    if (creds.ok) {
+      expect(creds.credentials.object).toBe("card_credentials");
+      expect(creds.credentials.expiry).toBe("12/29");
+      const redacted = creds.redacted as {
+        number: { masked: boolean; len: number; last4: string };
+        cvc: { masked: boolean; len: number; last4: null };
+      };
+      expect(redacted.number).toEqual({ masked: true, len: 16, last4: "4242" });
+      expect(redacted.cvc).toEqual({ masked: true, len: 3, last4: null });
+    }
     const details = await agentCard.getCardDetails(card1.card.id);
     expect(details.ok).toBe(true);
     if (details.ok) {
+      expect(details.details.pan).toBe(details.details.number);
+      expect(details.details.cvv).toBe(details.details.cvc);
       const redacted = details.redacted as {
-        pan: { masked: boolean; len: number; last4: string };
-        cvv: { masked: boolean; len: number; last4: null };
+        number: { masked: boolean; len: number; last4: string };
+        cvc: { masked: boolean; len: number; last4: null };
       };
-      expect(redacted.pan.masked).toBe(true);
-      expect(redacted.pan.last4).toBe("4242");
-      expect(redacted.cvv).toEqual({ masked: true, len: 3, last4: null });
+      expect(redacted.number.last4).toBe("4242");
+      expect(redacted.cvc.last4).toBeNull();
     }
 
     // Draw 3 (300 USD > remaining 200 USD) + single over-cap (1000 > 900) + wrong rail -> 0 upstream calls
     const callsBeforeDenials = mock.calls.length;
     const overCumulative = await agentCard.issueCard({
       credential: await makeSignedPop("/ac/cards", { amountCents: 300 }, childA.proof, childAKp.privateKey, now, "jti-ac-3"),
+      userId: "usr_01",
       amountCents: 300,
     });
     expect(overCumulative.ok).toBe(false);
@@ -670,6 +690,7 @@ describe("Crossmint & AgentCard Mandate adapters — multi-hop caps, PoP, idempo
 
     const overChild = await agentCard.issueCard({
       credential: await makeSignedPop("/ac/cards", { amountCents: 1000 }, childA.proof, childAKp.privateKey, now, "jti-ac-4"),
+      userId: "usr_01",
       amountCents: 1000,
     });
     expect(overChild.ok).toBe(false);
@@ -677,22 +698,25 @@ describe("Crossmint & AgentCard Mandate adapters — multi-hop caps, PoP, idempo
 
     const crossRailAttempt = await agentCard.issueCard({
       credential: await makeSignedPop("/ac/cards", { amountCents: 100 }, wrongRail.proof, childBKp.privateKey, now, "jti-ac-5"),
+      userId: "usr_01",
       amountCents: 100,
     });
     expect(crossRailAttempt.ok).toBe(false);
     if (!crossRailAttempt.ok) expect(crossRailAttempt.code).toBe("not_covered");
     expect(mock.calls.length).toBe(callsBeforeDenials);
 
-    // Cascade root revocation cancels BOTH open AgentCard virtual cards and blocks subsequent draws
+    // Cascade root revocation fires POST /api/v2/cards/:id/close on BOTH open virtual cards and blocks subsequent draws
     const cascade = await gate.revokeRoot(rootDigest);
     expect(cascade.resources).toHaveLength(2);
     expect(cascade.resources.every((r) => r.ok)).toBe(true);
-    expect(mock.cards.get(card1.card.id)?.status).toBe("CLOSED");
-    expect(mock.cards.get(card2.card.id)?.status).toBe("CLOSED");
+    expect(mock.cards.get(card1.card.id)?.status).toBe("closed");
+    expect(mock.cards.get(card2.card.id)?.status).toBe("closed");
+    expect(mock.calls.filter((c) => c.method === "POST" && c.path.endsWith("/close"))).toHaveLength(2);
 
     const callsAfterRevoke = mock.calls.length;
     const postRevoke = await agentCard.issueCard({
       credential: await makeSignedPop("/ac/cards", { amountCents: 100 }, childA.proof, childAKp.privateKey, now, "jti-ac-6"),
+      userId: "usr_01",
       amountCents: 100,
     });
     expect(postRevoke.ok).toBe(false);
@@ -776,14 +800,18 @@ describe("Crossmint & AgentCard Mandate adapters — multi-hop caps, PoP, idempo
 
     const firstOnlineDraw = await agentCard.issueCard({
       credential: { kind: "online", handle: childA.handle, session: "session:agent-a" },
+      userId: "usr_online_1",
       amountCents: 700,
     });
     const secondOnlineDraw = await agentCard.issueCard({
       credential: { kind: "online", handle: childB.handle, session: "session:agent-b" },
+      userId: "usr_online_1",
       amountCents: 600,
     });
-    expect(firstOnlineDraw.ok && secondOnlineDraw.ok).toBe(true);
-    if (!firstOnlineDraw.ok || !secondOnlineDraw.ok) throw new Error("expected online draws");
+    expect(firstOnlineDraw.ok && !firstOnlineDraw.pending && secondOnlineDraw.ok && !secondOnlineDraw.pending).toBe(true);
+    if (!firstOnlineDraw.ok || firstOnlineDraw.pending || !secondOnlineDraw.ok || secondOnlineDraw.pending) {
+      throw new Error("expected online draws");
+    }
 
     const stamp = await verifyMandateStamp(firstOnlineDraw.grant.stamp!, await authority.jwks());
     expect(stamp.verified).toBe(true);
@@ -792,6 +820,7 @@ describe("Crossmint & AgentCard Mandate adapters — multi-hop caps, PoP, idempo
     const callsBefore = agentCardMock.calls.length;
     const thirdOnlineDraw = await agentCard.issueCard({
       credential: { kind: "online", handle: childA.handle, session: "session:agent-a" },
+      userId: "usr_online_1",
       amountCents: 300,
     });
     expect(thirdOnlineDraw.ok).toBe(false);
@@ -806,14 +835,227 @@ describe("Crossmint & AgentCard Mandate adapters — multi-hop caps, PoP, idempo
     expect(cascade.authorityRevoked).toContain(rootMinted.mandate_id);
     expect(cascade.authorityRevoked).toContain(childA.mandate_id);
     expect(cascade.authorityRevoked).toContain(childB.mandate_id);
-    expect(agentCardMock.cards.get(firstOnlineDraw.card.id)?.status).toBe("CLOSED");
-    expect(agentCardMock.cards.get(secondOnlineDraw.card.id)?.status).toBe("CLOSED");
+    expect(agentCardMock.cards.get(firstOnlineDraw.card.id)?.status).toBe("closed");
+    expect(agentCardMock.cards.get(secondOnlineDraw.card.id)?.status).toBe("closed");
 
     const afterRevoke = await agentCard.issueCard({
       credential: { kind: "online", handle: childB.handle, session: "session:agent-b" },
+      userId: "usr_online_1",
       amountCents: 100,
     });
     expect(afterRevoke.ok).toBe(false);
     if (!afterRevoke.ok) expect(afterRevoke.code).toBe("revoked");
+  });
+});
+
+describe("AgentCard /api/v2 OpenAPI parity", () => {
+  // admits: boundary-io: proves OAuth2 client_credentials form exchange, 1h JWT caching with skew refresh, single-flight deduplication across concurrent callers, and redaction of client_secret and tokens on OAuth errors.
+  test("OAuth2 client credentials caches JWT with refresh skew, deduplicates single-flight, and redacts secrets on error", async () => {
+    let clock = 1_800_000_000;
+    const mock = createMockAgentCardRail({ tokenTtlSeconds: 3600, rejectSecret: "bad_client_secret_xyz" });
+    const oauth = createAgentCardOAuthProvider({
+      clientId: "ac_client_1",
+      clientSecret: "ac_secret_1_supersecret",
+      fetch: mock.fetch,
+      now: () => clock,
+      refreshSkewSeconds: 60,
+    });
+
+    // 5 concurrent calls share 1 single-flight POST /api/v2/oauth/token
+    const batch = await Promise.all([
+      oauth.getAccessToken(),
+      oauth.getAccessToken(),
+      oauth.getAccessToken(),
+      oauth.getAccessToken(),
+      oauth.getAccessToken(),
+    ]);
+    expect(new Set(batch).size).toBe(1);
+    expect(mock.calls.filter((c) => c.path === "/api/v2/oauth/token")).toHaveLength(1);
+    expect(mock.calls[0]?.body).toEqual({
+      grant_type: "client_credentials",
+      client_id: "ac_client_1",
+      client_secret: "ac_secret_1_supersecret",
+    });
+
+    // Still cached before refresh skew window (t + 3539)
+    clock += 3539;
+    expect(await oauth.getAccessToken()).toBe(batch[0]!);
+    expect(mock.calls.filter((c) => c.path === "/api/v2/oauth/token")).toHaveLength(1);
+
+    // Refreshes once inside skew window (t + 3540)
+    clock += 1;
+    const refreshed = await oauth.getAccessToken();
+    expect(refreshed).not.toBe(batch[0]!);
+    expect(mock.calls.filter((c) => c.path === "/api/v2/oauth/token")).toHaveLength(2);
+
+    // OAuth error maps cleanly and never leaks client_secret in error detail
+    const gate = createPaymentMandateGate({ now: () => clock });
+    const badAdapter = createAgentCardPaymentAdapter({
+      gate,
+      clientId: "ac_client_bad",
+      clientSecret: "bad_client_secret_xyz",
+      fetch: async () =>
+        new Response(
+          JSON.stringify({ error: "invalid_client", error_description: "Bad secret bad_client_secret_xyz" }),
+          { status: 401, headers: { "content-type": "application/json" } },
+        ),
+    });
+    const denied = await badAdapter.getApiInfo();
+    expect(denied.ok).toBe(false);
+    if (!denied.ok) {
+      expect(denied.code).toBe("rail_misconfigured");
+      expect(denied.upstreamStatus).toBe(401);
+      expect(denied.upstreamCode).toBe("invalid_client");
+      expect(denied.detail).not.toContain("bad_client_secret_xyz");
+      expect(denied.detail).toContain("[REDACTED]");
+    }
+  });
+
+  // admits: integration: proves full v2 endpoints (GET /api/v2, company_wallet + test_fund, multi_use spending_controls, missing userId fail-closed, 202 async funding + collectPendingCard, 409/422 idempotency errors, listCards, testChargeCard, and closeCard).
+  test("AgentCard v2 endpoints: api info, wallet/test_fund, spending_controls, 202 async funding, 409/422 idempotency, listCards, and testChargeCard", async () => {
+    const now = 1_800_000_000;
+    const passkey = await createSoftAuthenticator({ rpId: RP_ID, origin: WEBAUTHN_ORIGIN });
+    const rootKp = await generateP256KeyPair();
+    const rootScope = buildPaymentScope({ maxCents: 10_000, currency: "USD" });
+    const rootReq = {
+      request_id: "01J00000000000000000000705",
+      principal: { _tag: "member" as const, member_id: "mem_01J00000000000000000000001" },
+      scopes: [rootScope],
+      iat: now - 5,
+      exp: now + 3600,
+      max_depth: 1,
+      max_uses: 10,
+      cnf: { jwk: await exportPublicJwk(rootKp.publicKey) },
+    };
+    const rootDigest = await rootRequestDigest(rootReq);
+    const rootProof = await passkey.signRootProof(rootReq);
+
+    const mock = createMockAgentCardRail({
+      asyncFundingKeys: ["idem-async-202"],
+      inFlightKeys: ["idem-inflight-409"],
+      initialWalletCents: 5000,
+    });
+    const gate = createPaymentMandateGate({
+      offline: { expectedRpId: RP_ID, expectedOrigin: WEBAUTHN_ORIGIN },
+      now: () => now,
+    });
+    const agentCard = createAgentCardPaymentAdapter({
+      gate,
+      clientId: "ac_client_v2",
+      clientSecret: "ac_secret_v2",
+      fetch: mock.fetch,
+      now: () => now,
+    });
+
+    // GET /api/v2
+    const info = await agentCard.getApiInfo();
+    expect(info.ok).toBe(true);
+    if (info.ok) {
+      expect(info.info).toEqual({ object: "api_v2", organizationId: "org_mock_1", testMode: true, mode: "sandbox" });
+    }
+
+    // Company wallet & test_fund
+    const w0 = await agentCard.getCompanyWallet();
+    expect(w0.ok && w0.wallet.availableCents === 5000).toBe(true);
+    const w1 = await agentCard.testFundCompanyWallet({ amountCents: 25_000 });
+    expect(w1.ok && w1.wallet.balanceCents === 30_000).toBe(true);
+
+    // Missing userId/cardholderId fails closed with rail_misconfigured and 0 POST /cards calls
+    const postsBeforeMissing = mock.calls.filter((c) => c.path === "/api/v2/cards").length;
+    const missingUser = await agentCard.issueCard({
+      credential: { kind: "offline", proof: rootProof },
+      amountCents: 1000,
+      idempotencyKey: "idem-missing-user",
+    });
+    expect(missingUser.ok).toBe(false);
+    if (!missingUser.ok) expect(missingUser.code).toBe("rail_misconfigured");
+    expect(mock.calls.filter((c) => c.path === "/api/v2/cards")).toHaveLength(postsBeforeMissing);
+    expect(gate.stateStore.getHopSpent(rootDigest, rootScope)).toBe(0);
+
+    // Multi-use card with snake_case spending_controls
+    const multi = await agentCard.issueCard({
+      credential: { kind: "offline", proof: rootProof },
+      userId: "usr_multi_1",
+      amountCents: 3000,
+      type: "multi_use",
+      expiresAt: "2027-06-01T00:00:00Z",
+      spendingControls: {
+        perAuthorizationCents: 1500,
+        limits: [{ interval: "daily", amountCents: 2000 }],
+        allowedMccs: ["5411", "5812"],
+      },
+      idempotencyKey: "idem-multi-1",
+    });
+    expect(multi.ok && !multi.pending).toBe(true);
+    if (!multi.ok || multi.pending) throw new Error("expected multi_use card");
+    expect(multi.card.type).toBe("multi_use");
+    expect(multi.card.spendingControls?.perAuthorizationCents).toBe(1500);
+    expect(multi.card.spendingControls?.limits).toEqual([{ interval: "daily", amountCents: 2000 }]);
+    expect(multi.card.spendingControls?.allowedMccs).toEqual(["5411", "5812"]);
+
+    // 202 Accepted async funding -> spend stays reserved, then collectPendingCard completes issuance
+    const asyncPending = await agentCard.issueCard({
+      credential: { kind: "offline", proof: rootProof },
+      userId: "usr_async_1",
+      amountCents: 1200,
+      idempotencyKey: "idem-async-202",
+    });
+    expect(asyncPending.ok && asyncPending.pending).toBe(true);
+    if (!asyncPending.ok || !asyncPending.pending) throw new Error("expected 202 pending funding");
+    expect(asyncPending.funding.status).toBe("funding_in_progress");
+    expect(asyncPending.funding.retryAfterSeconds).toBe(1);
+    expect(gate.stateStore.getHopSpent(rootDigest, rootScope)).toBe(4200);
+
+    const collected = await agentCard.collectPendingCard("idem-async-202");
+    expect(collected.ok && !collected.pending).toBe(true);
+    if (!collected.ok || collected.pending) throw new Error("expected collected card");
+    expect(collected.card.userId).toBe("usr_async_1");
+    expect(gate.stateStore.getHopSpent(rootDigest, rootScope)).toBe(4200);
+
+    // 409 idempotency_key_in_flight & 422 idempotency_key_reused (from another process)
+    const inflight = await agentCard.issueCard({
+      credential: { kind: "offline", proof: rootProof },
+      userId: "usr_1",
+      amountCents: 500,
+      idempotencyKey: "idem-inflight-409",
+    });
+    expect(inflight.ok).toBe(false);
+    if (!inflight.ok) {
+      expect(inflight.code).toBe("idempotency_conflict");
+      expect(inflight.upstreamStatus).toBe(409);
+      expect(inflight.upstreamCode).toBe("idempotency_key_in_flight");
+    }
+
+    const otherGate = createPaymentMandateGate({ offline: { expectedRpId: RP_ID, expectedOrigin: WEBAUTHN_ORIGIN }, now: () => now });
+    const otherAdapter = createAgentCardPaymentAdapter({ gate: otherGate, accessToken: "tok_other", fetch: mock.fetch });
+    const reused422 = await otherAdapter.issueCard({
+      credential: { kind: "offline", proof: rootProof },
+      userId: "usr_other",
+      amountCents: 999,
+      idempotencyKey: "idem-multi-1",
+    });
+    expect(reused422.ok).toBe(false);
+    if (!reused422.ok) {
+      expect(reused422.code).toBe("idempotency_conflict");
+      expect(reused422.upstreamStatus).toBe(422);
+      expect(reused422.upstreamCode).toBe("idempotency_key_reused");
+    }
+
+    // getCard, listCards, testChargeCard, closeCard
+    const fetched = await agentCard.getCard(collected.card.id);
+    expect(fetched.ok && fetched.card.id === collected.card.id).toBe(true);
+    const listed = await agentCard.listCards({ userId: "usr_async_1", limit: 10 });
+    expect(listed.ok && listed.cards.length === 1 && listed.hasMore === false).toBe(true);
+
+    const charged = await agentCard.testChargeCard(collected.card.id, { amountCents: 500, merchant: "Test Cafe", mcc: "5812" });
+    expect(charged.ok).toBe(true);
+    if (charged.ok) {
+      expect(charged.transaction.status).toBe("cleared");
+      expect(charged.transaction.card.status).toBe("closed");
+      expect(charged.transaction.card.balanceCents).toBe(700);
+    }
+
+    const closed = await agentCard.closeCard(multi.card.id);
+    expect(closed.ok && closed.card?.status === "closed").toBe(true);
   });
 });

@@ -1,10 +1,29 @@
 export { createAgentCardPaymentAdapter } from "./agentcard.js";
+export { AgentCardOAuthError, createAgentCardOAuthProvider } from "./agentcard-oauth.js";
 export type {
   AgentCardAdapterOptions,
+  AgentCardApiInfo,
+  AgentCardCompanyWallet,
+  AgentCardCredentials,
   AgentCardDetails,
+  AgentCardFunding,
   AgentCardIssueInput,
+  AgentCardIssueOutcome,
+  AgentCardListInput,
+  AgentCardOAuthProvider,
+  AgentCardOAuthProviderOptions,
   AgentCardPaymentAdapter,
+  AgentCardScopePreset,
+  AgentCardSpendingControls,
+  AgentCardSpendingControlsInput,
+  AgentCardSpendingLimit,
+  AgentCardSpendingLimitInterval,
+  AgentCardStatus,
   AgentCardSummary,
+  AgentCardTestChargeInput,
+  AgentCardTestFundInput,
+  AgentCardTestTransaction,
+  AgentCardType,
 } from "./agentcard-types.js";
 export { createCrossmintPaymentAdapter } from "./crossmint.js";
 export { hasPendingCvcRecollection, hasPendingVerification } from "./crossmint-helpers.js";

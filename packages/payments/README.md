@@ -18,9 +18,10 @@ Runs identically in **Node.js (`>= 20`)**, **Bun**, **Cloudflare Workers (`worke
   - Pure-WebCrypto RS256 JWKS custom JWT auth provider (`createRs256JwtAuthProvider`, `generateRs256KeyPair`, `exportRs256Jwks`) plus arbitrary `getUserJwt` hook
   - Embeds verified Mandate digest & scope in `description` (`<= 10,000` chars, respecting Crossmint's closed top-level schema)
   - `createOrderIntent`, `getOrderIntent`, `mintCredential` (non-retryable `409 ORDER_INTENT_CREDENTIAL_ALREADY_ISSUED` handling), `revokeOrderIntent` (`DELETE`), `startCheckoutRun`, `getCheckoutRun`, `submitCheckoutPayment`, `cancelCheckoutRun`
-- **AgentCard adapter (`createAgentCardPaymentAdapter`)**:
-  - `issueCard` (`POST /api/v1/cards`, `amountCents`), `getCard`, `getCardDetails`, and `closeCard` (`DELETE /api/v1/cards/:id`)
-- **PCI & Secret Redaction (`redactPaymentValue`, `redactPaymentHeaders`)**: Masks card numbers, CVCs (`last4: null` when `< 12` chars), cryptograms, JWTs, API keys, and Mandate `mnd_`/`mct_` bearers.
+- **AgentCard `/api/v2` adapter (`createAgentCardPaymentAdapter`)**:
+  - Built-in OAuth2 client credentials (`createAgentCardOAuthProvider`, `POST /api/v2/oauth/token`) with 1h JWT caching, refresh skew, and single-flight deduplication (or `getAccessToken` / static `accessToken`)
+  - `getApiInfo` (`GET /api/v2`), `issueCard` (`POST /api/v2/cards` supporting synchronous `Card` and `202 Accepted` async `card_funding` + `collectPendingCard`), `getCard`, `listCards`, `getCardCredentials` (`GET /api/v2/cards/:card_id/credentials`, plus `getCardDetails` alias), `closeCard` (`POST /api/v2/cards/:card_id/close` + cascade `revokeRoot()`), `getCompanyWallet`, `testFundCompanyWallet`, and `testChargeCard`
+- **PCI & Secret Redaction (`redactPaymentValue`, `redactPaymentHeaders`)**: Masks card numbers, CVCs (`last4: null` when `< 12` chars), cryptograms, JWTs, API keys, `client_secret`, and Mandate `mnd_`/`mct_` bearers.
 
 ## Install
 
@@ -64,7 +65,8 @@ const crossmint = createCrossmintPaymentAdapter({
 
 const agentCard = createAgentCardPaymentAdapter({
   gate,
-  accessToken: process.env.AGENTCARD_API_KEY!,
+  clientId: process.env.AGENTCARD_CLIENT_ID!,
+  clientSecret: process.env.AGENTCARD_CLIENT_SECRET!,
 });
 
 // Root scope: GBP 15.00 ceiling across sub-agents
