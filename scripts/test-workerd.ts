@@ -22,6 +22,7 @@ const entrySource = `
 import * as mandate from "../../packages/core/dist/index.js";
 import * as mandateExec from "../../packages/executor/dist/core.js";
 import * as mandateMcp from "../../packages/mcp/dist/index.js";
+import * as mandatePayments from "../../packages/payments/dist/index.js";
 import { runGoldenVectors } from "../../tests/runtimes/vector-runner.mjs";
 
 const suites = {
@@ -97,7 +98,60 @@ export default {
       throw new Error("mcp workerd denial failed: " + JSON.stringify(deniedJson));
     }
 
-    console.log("workerd: " + summary.passed + "/" + summary.total + " golden vectors + executor/core + mcp passed (zero nodejs_compat)");
+    // Verify @sibylline-labs/mandate-payments inside workerd (zero nodejs_compat): RS256 JWKS + AgentCard + cascade revoke
+    const rsa = await mandatePayments.generateRs256KeyPair();
+    const rs256 = mandatePayments.createRs256JwtAuthProvider({
+      issuer: "https://auth.worker.example",
+      kid: "workerd-rs256-1",
+      privateKey: rsa.privateKey,
+      publicKey: rsa.publicKey,
+      subject: "buyer-worker-1",
+    });
+    const userJwt = await rs256.getUserJwt();
+    const verifiedJwt = await rs256.verifyUserJwt(userJwt, "buyer-worker-1");
+    if (!verifiedJwt || verifiedJwt.sub !== "buyer-worker-1") {
+      throw new Error("payments workerd RS256 JWKS verification failed");
+    }
+    const payGate = mandatePayments.createPaymentMandateGate();
+    let closedCardId = "";
+    const agentCard = mandatePayments.createAgentCardPaymentAdapter({
+      gate: payGate,
+      accessToken: "ac_workerd_token",
+      fetch: async (url, init) => {
+        const u = new URL(typeof url === "string" ? url : url.url);
+        if ((init?.method ?? "GET") === "DELETE") {
+          closedCardId = u.pathname.split("/").pop() ?? "";
+          return new Response(JSON.stringify({ id: closedCardId, status: "CLOSED" }), { status: 200 });
+        }
+        return new Response(JSON.stringify({ id: "card_w1", status: "OPEN", spendLimitCents: 500, balanceCents: 500 }), { status: 201 });
+      },
+    });
+    const badCard = await agentCard.issueCard({
+      credential: { kind: "offline", proof: validCase.proof },
+      amountCents: 500,
+      currency: "USD",
+    });
+    if (badCard.ok || badCard.code !== "scope_unregistered") {
+      throw new Error("payments workerd expected scope_unregistered for non-payment proof: " + JSON.stringify(badCard));
+    }
+    const rootPayScope = mandatePayments.buildPaymentScope({ maxCents: 1500, currency: "GBP" });
+    const childPayScope = mandatePayments.buildPaymentScope({ maxCents: 800, currency: "GBP", rail: "agentcard" });
+    if (!mandate.narrows([rootPayScope], childPayScope, { registry: mandatePayments.PAYMENT_MANDATE_REGISTRY })) {
+      throw new Error("payments workerd narrows() check failed");
+    }
+    payGate.stateStore.registerResource({
+      rail: "agentcard",
+      kind: "virtual_card",
+      resourceId: "card_w1",
+      rootId: "root_w1",
+      chainDigest: "chain_w1",
+    });
+    const cascade = await payGate.revokeRoot("root_w1");
+    if (closedCardId !== "card_w1" || cascade.resources.length !== 1 || !cascade.resources[0]?.ok) {
+      throw new Error("payments workerd cascade revoke failed: " + JSON.stringify({ closedCardId, cascade }));
+    }
+
+    console.log("workerd: " + summary.passed + "/" + summary.total + " golden vectors + executor/core + mcp + payments passed (zero nodejs_compat)");
   },
 };
 `;

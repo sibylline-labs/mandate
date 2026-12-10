@@ -1,0 +1,13 @@
+{
+  "name": "mandate-example-payment-rails",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node index.mjs",
+    "start:live": "node index.mjs --mode live"
+  },
+  "dependencies": {
+    "@sibylline-labs/mandate": "^0.1.0",
+    "@sibylline-labs/mandate-payments": "^0.1.0"
+  }
+}

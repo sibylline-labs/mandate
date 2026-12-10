@@ -11,16 +11,18 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const MAX_LOC = 300;
-const ZERO_DEP_PACKAGES = ["packages/core", "packages/executor", "packages/mcp"];
+const ZERO_DEP_PACKAGES = ["packages/core", "packages/executor", "packages/mcp", "packages/payments"];
 const LOC_ROOTS = [
   "packages/core/src",
   "packages/executor/src",
   "packages/mcp/src",
+  "packages/payments/src",
   "examples/edge-agent-auth",
   "examples/executor-app",
   "examples/executor-refunds",
   "examples/mcp-gateway",
   "examples/git-commit-guard",
+  "examples/payment-rails",
   "playground/src",
 ];
 const CORE_SRC_ROOT = "packages/core/src";
@@ -38,11 +40,14 @@ const REQUIRED_DOCS = [
   "packages/executor/LICENSE",
   "packages/mcp/README.md",
   "packages/mcp/LICENSE",
+  "packages/payments/README.md",
+  "packages/payments/LICENSE",
   "examples/edge-agent-auth/README.md",
   "examples/executor-app/README.md",
   "examples/executor-refunds/README.md",
   "examples/mcp-gateway/README.md",
   "examples/git-commit-guard/README.md",
+  "examples/payment-rails/README.md",
   "playground/README.md",
   "docs/README.md",
   "docs/ARCHITECTURE.md",
@@ -55,6 +60,7 @@ const ERROR_CODE_SOURCES = [
   "packages/core/src/core/errors/codes.ts",
   "packages/executor/src/types.ts",
   "packages/mcp/src/types.ts",
+  "packages/payments/src/types.ts",
 ];
 
 function walkSourceFiles(dir: string): string[] {

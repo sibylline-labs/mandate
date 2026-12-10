@@ -9,8 +9,8 @@
   ],
   "scripts": {
     "build:playground": "bun scripts/build-playground.ts",
-    "build": "bunx tsc -p packages/core/tsconfig.json && bunx tsc -p packages/mcp/tsconfig.json && bunx tsc -p packages/executor/tsconfig.json && bun run build:playground",
-    "typecheck": "bunx tsc --noEmit -p packages/core/tsconfig.core.json && bunx tsc --noEmit -p packages/core/tsconfig.json && bunx tsc --noEmit -p packages/mcp/tsconfig.core.json && bunx tsc --noEmit -p packages/mcp/tsconfig.json && bunx tsc --noEmit -p packages/executor/tsconfig.core.json && bunx tsc --noEmit -p packages/executor/tsconfig.json && bunx tsc --noEmit -p examples/executor-app/tsconfig.json && bunx tsc --noEmit -p playground/tsconfig.json && bunx tsc --noEmit -p tsconfig.json",
+    "build": "bunx tsc -p packages/core/tsconfig.json && bunx tsc -p packages/mcp/tsconfig.json && bunx tsc -p packages/executor/tsconfig.json && bunx tsc -p packages/payments/tsconfig.json && bun run build:playground",
+    "typecheck": "bunx tsc --noEmit -p packages/core/tsconfig.core.json && bunx tsc --noEmit -p packages/core/tsconfig.json && bunx tsc --noEmit -p packages/mcp/tsconfig.core.json && bunx tsc --noEmit -p packages/mcp/tsconfig.json && bunx tsc --noEmit -p packages/executor/tsconfig.core.json && bunx tsc --noEmit -p packages/executor/tsconfig.json && bunx tsc --noEmit -p packages/payments/tsconfig.core.json && bunx tsc --noEmit -p packages/payments/tsconfig.json && bunx tsc --noEmit -p examples/executor-app/tsconfig.json && bunx tsc --noEmit -p playground/tsconfig.json && bunx tsc --noEmit -p tsconfig.json",
     "lint:ast-grep": "ast-grep scan && ast-grep test --skip-snapshot-tests",
     "lint:hygiene": "bun scripts/check-hygiene.ts",
     "lint:scrub": "bun scripts/scrub-check.ts --history",

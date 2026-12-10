@@ -54,6 +54,25 @@ packages/mcp/                       # @sibylline-labs/mandate-mcp ("dependencies
     ├── verify.ts                   # Lazy Tier 1 offline + Tier 2 online + JWKS + sign_url engine
     ├── response.ts                 # Structured mandate_required tool-error & JSON-RPC formatters
     └── middleware.ts               # handleToolCall, handleJsonRpc, wrapFetchHandler, wrapToolHandler
+packages/payments/                  # @sibylline-labs/mandate-payments ("dependencies": {})
+├── package.json                    # Pure WebCrypto/Fetch payment-rail adapters (Crossmint & AgentCard)
+├── tsconfig.json                   # Full package ESM build -> dist/ (.js + .d.ts)
+├── tsconfig.core.json              # Pure WebCrypto check ("types": [])
+└── src/
+    ├── index.ts                    # Main barrel export
+    ├── types.ts                    # Closed PAYMENT_ERROR_CODES & gate/store/adapter contracts
+    ├── scopes.ts                   # PAYMENT_MANDATE_REGISTRY (payments:spend), minor units, Crossmint descriptions
+    ├── redact.ts                   # PCI card-material, JWT, API-key, and Mandate bearer redaction
+    ├── rs256.ts                    # Pure-WebCrypto RS256 JWKS custom JWT auth provider
+    ├── store.ts                    # Lazy in-memory PaymentStateStore & write-first IdempotencyStore
+    ├── http-util.ts                # Shared HTTPS-enforcing Fetch transport & redacted error parsing
+    ├── gate-verify.ts              # Tier 1 offline/HTTP PoP + Tier 2 online verification & hop budgets
+    ├── gate.ts                     # Unified createPaymentMandateGate, cumulative caps & cascade revoke
+    ├── crossmint-types.ts          # Crossmint Agent Cards & Agent Checkouts contracts
+    ├── crossmint-checkouts.ts      # Crossmint Agent Checkouts lifecycle operations
+    ├── crossmint.ts                # Crossmint order intents, credentials & cascade cancel adapter
+    ├── agentcard-types.ts          # AgentCard virtual-card adapter contracts
+    └── agentcard.ts                # AgentCard issueCard/getCard/closeCard & cascade cancel adapter
 examples/edge-agent-auth/           # Standalone zero-dep Fetch / Cloudflare Worker HTTP PoP & Agent Browser quickstart
 examples/executor-app/              # Deployable Mandate Executor app (SQLite + React 19 UI + demos)
 ├── package.json                    # Pins apps@0.0.1-beta.143 + react@19.3.1 + react-dom@19.3.1
@@ -69,6 +88,7 @@ examples/executor-app/              # Deployable Mandate Executor app (SQLite + 
 examples/executor-refunds/          # Standalone < 5-min zero-account Executor refunds quickstart (Node ESM)
 examples/mcp-gateway/               # Standalone < 5-min zero-account local HTTP MCP gateway quickstart (Node ESM)
 examples/git-commit-guard/          # Standalone < 5-min zero-account git pre-push hook & mandate exec quickstart
+examples/payment-rails/             # Standalone Crossmint & AgentCard Mandate payment-rails demo (mock + live)
 playground/                         # Zero-backend interactive Touch ID Passkey Playground
 ├── index.html                      # Static SPA entry (no backend, no external CDNs)
 ├── style.css                       # Self-contained dark cryptographic studio stylesheet
