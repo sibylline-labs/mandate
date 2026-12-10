@@ -13,7 +13,7 @@
  *  5. Duplicate `Idempotency-Key` replay blocked fail-closed (`idempotency_conflict`, 0 upstream calls)
  *  6. Draw #3 (300) exceeding cumulative cap (600 + 700 + 300 > 1500) blocked fail-closed (0 upstream calls)
  *  7. 1-byte tampered child proof blocked fail-closed (`invalid_signature`, 0 upstream calls)
- *  8. Cascade root revocation cancelling Crossmint order intent (`DELETE`) + AgentCard (`DELETE`)
+ *  8. Cascade root revocation cancelling Crossmint order intent (`DELETE`) + AgentCard (`POST /close`)
  *  9. Tier 2 online `createMemoryAuthority` spend, JWKS stamp verification, and instant cascade revoke
  */
 
@@ -145,19 +145,12 @@ async function runMockDemo() {
   });
   const crossmintMock = createMockCrossmintRail({ verifyUserJwt: (jwt) => rs256Auth.verifyUserJwt(jwt, "buyer-demo-1") });
   const agentCardMock = createMockAgentCardRail();
-  const gate = createPaymentMandateGate({
-    offline: { expectedRpId: RP_ID, expectedOrigin: WEBAUTHN_ORIGIN },
-    expectedRequestOrigin: PROXY_ORIGIN,
-    requirePop: true,
-  });
-  const crossmint = createCrossmintPaymentAdapter({
-    gate,
-    apiKey: "ck_staging_demo_client_key",
-    environment: "staging",
-    getUserJwt: () => rs256Auth.getUserJwt(),
-    fetch: crossmintMock.fetch,
-  });
-  const agentCard = createAgentCardPaymentAdapter({ gate, accessToken: "ac_sandbox_demo_bearer_token", fetch: agentCardMock.fetch });
+  const gate = createPaymentMandateGate({ offline: { expectedRpId: RP_ID, expectedOrigin: WEBAUTHN_ORIGIN }, expectedRequestOrigin: PROXY_ORIGIN, requirePop: true });
+  const crossmint = createCrossmintPaymentAdapter({ gate, apiKey: "ck_staging_demo_client_key", environment: "staging", getUserJwt: () => rs256Auth.getUserJwt(), fetch: crossmintMock.fetch });
+  const agentCard = createAgentCardPaymentAdapter({ gate, clientId: "ac_client_demo", clientSecret: "ac_secret_demo", fetch: agentCardMock.fetch });
+  const apiInfo = await agentCard.getApiInfo();
+  const wallet = await agentCard.getCompanyWallet();
+  assert.equal(apiInfo.ok && apiInfo.info.testMode && wallet.ok && wallet.wallet.availableCents >= 1000, true);
 
   // 4. Create Crossmint order intent embedding Mandate digest in description
   const intentCred = await signedPopCredential("/crossmint/order-intents", { amountCents: 1500, currency: "GBP" }, rootProof, orchestratorKp.privateKey, "jti-intent-1");
@@ -202,11 +195,14 @@ async function runMockDemo() {
   // 6. Draw 2 (Sub-agent B -> AgentCard issueCard, 700 GBP)
   const draw2 = await agentCard.issueCard({
     credential: await signedPopCredential("/agentcard/cards", { amountCents: 700, currency: "GBP" }, childAgentCard.proof, subAgentCardKp.privateKey, "jti-ac-2"),
+    userId: "usr_demo_1",
     amountCents: 700,
     currency: "GBP",
     idempotencyKey: "idem-card-2",
   });
-  assert.equal(draw2.ok, true);
+  assert.equal(draw2.ok && !draw2.pending, true);
+  const creds2 = await agentCard.getCardCredentials(draw2.card.id);
+  assert.equal(creds2.ok && creds2.redacted.number.masked && creds2.redacted.cvc.last4 === null, true);
   console.log(`[5] Draw 2 (AgentCard 700 GBP, X-Mandate-Pop) -> issued ${draw2.card.id} (last4=${draw2.card.last4}, cumulative=1300/1500)`);
 
   // 7. Draw 3 (Sub-agent A -> 300 GBP: under child cap 800, exceeds root cap 1500)
@@ -229,6 +225,7 @@ async function runMockDemo() {
   const agentCardCallsBeforeTamper = agentCardMock.calls.length;
   const tamperedDraw = await agentCard.issueCard({
     credential: await signedPopCredential("/agentcard/cards", { amountCents: 100, currency: "GBP" }, tamperedProof, subAgentCardKp.privateKey, "jti-ac-tamper"),
+    userId: "usr_demo_1",
     amountCents: 100,
     currency: "GBP",
   });
@@ -242,12 +239,13 @@ async function runMockDemo() {
   assert.equal(cascade.resources.length, 2);
   assert.ok(cascade.resources.every((r) => r.ok));
   assert.equal(crossmintMock.intents.get(createdIntent.intent.orderIntentId)?.status, "cancelled");
-  assert.equal(agentCardMock.cards.get(draw2.card.id)?.status, "CLOSED");
+  assert.equal(agentCardMock.cards.get(draw2.card.id)?.status, "closed");
   console.log(`[8a] Cascade revokeRoot() -> cancelled Crossmint ${createdIntent.intent.orderIntentId} & closed AgentCard ${draw2.card.id}`);
 
   const callsAfterRevoke = agentCardMock.calls.length;
   const afterRevoke = await agentCard.issueCard({
     credential: await signedPopCredential("/agentcard/cards", { amountCents: 100, currency: "GBP" }, childAgentCard.proof, subAgentCardKp.privateKey, "jti-ac-after"),
+    userId: "usr_demo_1",
     amountCents: 100,
     currency: "GBP",
   });
@@ -263,15 +261,9 @@ async function runMockDemo() {
     request_id: "01J00000000000000000000902",
     principal: { _tag: "member", member_id: "mem_01J00000000000000000000001" },
     scopes: [buildPaymentScope({ maxCents: 1500, currency: "USD" })],
-    iat: issuedAt,
-    exp: issuedAt + 3600,
-    max_depth: 1,
-    max_uses: 3,
+    iat: issuedAt, exp: issuedAt + 3600, max_depth: 1, max_uses: 3,
   };
-  const mintedRoot = await authority.mintRoot({
-    request: onlineReq,
-    assertion: await passkey.signChallengeContract(await rootRequestDigest(onlineReq)),
-  });
+  const mintedRoot = await authority.mintRoot({ request: onlineReq, assertion: await passkey.signChallengeContract(await rootRequestDigest(onlineReq)) });
   assert.equal(mintedRoot._tag, "minted");
 
   const onlineGate = createPaymentMandateGate({ online: { authority, verifyStamp: { enabled: true } } });
@@ -279,14 +271,13 @@ async function runMockDemo() {
   const onlineAgentCard = createAgentCardPaymentAdapter({ gate: onlineGate, accessToken: "ac_sandbox_online", fetch: agentCardMock.fetch });
   const onlineDraw = await onlineAgentCard.issueCard({
     credential: { kind: "online", handle: mintedRoot.handle, session: "session:checkout-worker-1" },
-    amountCents: 900,
-    currency: "USD",
+    userId: "usr_demo_1", amountCents: 900, currency: "USD",
   });
-  assert.equal(onlineDraw.ok, true);
+  assert.equal(onlineDraw.ok && !onlineDraw.pending, true);
   const stampCheck = await verifyMandateStamp(onlineDraw.grant.stamp, await authority.jwks());
   assert.equal(stampCheck.verified, true);
   await onlineGate.revokeRoot(mintedRoot.mandate_id, { mandateId: mintedRoot.mandate_id });
-  assert.equal(agentCardMock.cards.get(onlineDraw.card.id)?.status, "CLOSED");
+  assert.equal(agentCardMock.cards.get(onlineDraw.card.id)?.status, "closed");
   console.log(`[9] Tier 2 online Authority spend (900 USD) -> JWKS stamp verified (kid=${stampCheck.kid}), cascade revoked ${onlineDraw.card.id}`);
 
   console.log("\nALL PAYMENT RAILS CHECKS PASSED.");

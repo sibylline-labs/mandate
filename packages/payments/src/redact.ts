@@ -39,6 +39,7 @@ const SECRET_KEYS = new Set([
   "apikey",
   "xapikey",
   "serverapikey",
+  "clientsecret",
   "jwt",
   "authorization",
   "secret",

@@ -10,7 +10,7 @@ Payment rails enforce single-card or single-intent limits, but they do not provi
 2. **Orchestrator attenuates** strictly narrower child Mandates (`narrows()` + leaf `cnf.jwk`) per sub-agent (`max=800&rail=crossmint`, `max=800&rail=agentcard`).
 3. **Payment Mandate Gate** verifies every draw (offline WebCrypto + `X-Mandate-Pop` or Tier 2 online Authority + JWKS stamp) and enforces cumulative ceilings across every hop BEFORE touching either rail.
 4. **Over-cap, widened, replayed, or tampered draws** fail closed with **0 upstream rail calls**.
-5. **Root cascade revocation** (`gate.revokeRoot(rootId)`) blocks all descendants immediately and fires `DELETE /order-intents/:id` on Crossmint and `DELETE /api/v1/cards/:id` on AgentCard.
+5. **Root cascade revocation** (`gate.revokeRoot(rootId)`) blocks all descendants immediately and fires `DELETE /order-intents/:id` on Crossmint and `POST /api/v2/cards/:card_id/close` on AgentCard.
 
 ## 1. Zero-Account Mock Dry-Run (`< 5 seconds`)
 
@@ -72,11 +72,15 @@ export CROSSMINT_ORIGIN="http://localhost:3000"
 
 ### AgentCard Setup
 
-Create an AgentCard platform access token (sandbox or live) and export:
+Create OAuth2 client credentials in the AgentCard dashboard (**Settings → Developers → Credentials**; sandbox or production) and export:
 
 ```bash
-export AGENTCARD_API_KEY="<agentcard platform bearer token>"
+export AGENTCARD_CLIENT_ID="ac_client_..."
+export AGENTCARD_CLIENT_SECRET="acs_..."
+export AGENTCARD_USER_ID="usr_..."  # connected user_id for POST /api/v2/cards
 ```
+
+Or pass a pre-minted platform bearer token via `AGENTCARD_API_KEY`.
 
 ### Run Live Mode
 
@@ -90,5 +94,5 @@ The live runner creates a Mandate-bound Crossmint order intent and/or AgentCard 
 
 For a crisp terminal screen recording:
 
-1. Run `clear && npm start` in a clean terminal window to walk through the complete 9-step sequence: passkey root -> widening refusal -> multi-rail sub-agent attenuation -> `X-Mandate-Pop` draws -> `Idempotency-Key` safety -> cumulative cap refusal (0 upstream calls) -> 1-byte tamper fail-closed -> cascade `DELETE` revocation across Crossmint & AgentCard -> Tier 2 JWKS stamp.
+1. Run `clear && npm start` in a clean terminal window to walk through the complete 9-step sequence: passkey root -> widening refusal -> multi-rail sub-agent attenuation -> `X-Mandate-Pop` draws -> `Idempotency-Key` safety -> cumulative cap refusal (0 upstream calls) -> 1-byte tamper fail-closed -> cascade revocation across Crossmint (`DELETE`) & AgentCard (`POST /api/v2/cards/:card_id/close`) -> Tier 2 JWKS stamp.
 2. Optionally pair with `npx @sibylline-labs/mandate inspect` or the [Touch ID Playground](https://docs.sibylline.group/mandate/playground/) to show live hardware passkey signing.

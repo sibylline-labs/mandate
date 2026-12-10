@@ -98,7 +98,7 @@ export default {
       throw new Error("mcp workerd denial failed: " + JSON.stringify(deniedJson));
     }
 
-    // Verify @sibylline-labs/mandate-payments inside workerd (zero nodejs_compat): RS256 JWKS + AgentCard + cascade revoke
+    // Verify @sibylline-labs/mandate-payments inside workerd (zero nodejs_compat): RS256 JWKS + AgentCard v2 OAuth + cascade revoke
     const rsa = await mandatePayments.generateRs256KeyPair();
     const rs256 = mandatePayments.createRs256JwtAuthProvider({
       issuer: "https://auth.worker.example",
@@ -114,20 +114,44 @@ export default {
     }
     const payGate = mandatePayments.createPaymentMandateGate();
     let closedCardId = "";
+    let oauthCalls = 0;
     const agentCard = mandatePayments.createAgentCardPaymentAdapter({
       gate: payGate,
-      accessToken: "ac_workerd_token",
+      clientId: "ac_client_w1",
+      clientSecret: "acs_secret_w1",
       fetch: async (url, init) => {
         const u = new URL(typeof url === "string" ? url : url.url);
-        if ((init?.method ?? "GET") === "DELETE") {
-          closedCardId = u.pathname.split("/").pop() ?? "";
-          return new Response(JSON.stringify({ id: closedCardId, status: "CLOSED" }), { status: 200 });
+        const m = init?.method ?? "GET";
+        if (m === "POST" && u.pathname === "/api/v2/oauth/token") {
+          oauthCalls += 1;
+          return new Response(JSON.stringify({ access_token: "ac_w_tok", token_type: "Bearer", expires_in: 3600, scope: "api" }), { status: 200 });
         }
-        return new Response(JSON.stringify({ id: "card_w1", status: "OPEN", spendLimitCents: 500, balanceCents: 500 }), { status: 201 });
+        if (m === "POST" && u.pathname.endsWith("/close")) {
+          const parts = u.pathname.split("/");
+          closedCardId = parts[parts.length - 2] ?? "";
+          return new Response(JSON.stringify({
+            object: "card", id: closedCardId, status: "closed", type: "single_use",
+            spend_limit_cents: 500, balance_cents: 0, last4: "4242", expiry: "12/29", created_at: "2026-12-10T00:00:00Z",
+          }), { status: 200 });
+        }
+        if (m === "GET" && u.pathname === "/api/v2/cards/card_w1/credentials") {
+          return new Response(JSON.stringify({
+            object: "card_credentials", id: "card_w1", number: "4242424242424242", exp_month: "12", exp_year: "2029", cvc: "321", last4: "4242",
+          }), { status: 200 });
+        }
+        return new Response(JSON.stringify({
+          object: "card", id: "card_w1", status: "open", type: "single_use",
+          spend_limit_cents: 500, balance_cents: 500, last4: "4242", expiry: "12/29", created_at: "2026-12-10T00:00:00Z",
+        }), { status: 201 });
       },
     });
+    const credsW = await agentCard.getCardCredentials("card_w1");
+    if (!credsW.ok || credsW.credentials.number !== "4242424242424242" || oauthCalls !== 1) {
+      throw new Error("payments workerd v2 OAuth + credentials failed: " + JSON.stringify({ credsW, oauthCalls }));
+    }
     const badCard = await agentCard.issueCard({
       credential: { kind: "offline", proof: validCase.proof },
+      userId: "usr_w1",
       amountCents: 500,
       currency: "USD",
     });
@@ -147,8 +171,8 @@ export default {
       chainDigest: "chain_w1",
     });
     const cascade = await payGate.revokeRoot("root_w1");
-    if (closedCardId !== "card_w1" || cascade.resources.length !== 1 || !cascade.resources[0]?.ok) {
-      throw new Error("payments workerd cascade revoke failed: " + JSON.stringify({ closedCardId, cascade }));
+    if (closedCardId !== "card_w1" || cascade.resources.length !== 1 || !cascade.resources[0]?.ok || oauthCalls !== 1) {
+      throw new Error("payments workerd cascade revoke failed: " + JSON.stringify({ closedCardId, cascade, oauthCalls }));
     }
 
     console.log("workerd: " + summary.passed + "/" + summary.total + " golden vectors + executor/core + mcp + payments passed (zero nodejs_compat)");

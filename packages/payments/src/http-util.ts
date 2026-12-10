@@ -68,10 +68,12 @@ export function extractUpstreamError(
   let message: string | null = null;
   if (isPlainRecord(data)) {
     if (typeof data.code === "string") upstreamCode = data.code;
+    else if (typeof data.error === "string") upstreamCode = data.error;
     else if (isPlainRecord(data.error) && typeof data.error.code === "string") upstreamCode = data.error.code;
 
     if (typeof data.message === "string") message = data.message;
     else if (typeof data.detail === "string") message = data.detail;
+    else if (typeof data.error_description === "string") message = data.error_description;
     else if (isPlainRecord(data.error) && typeof data.error.message === "string") message = data.error.message;
   }
   const raw = message
@@ -94,9 +96,12 @@ export async function fetchRailJson(
   },
   secrets: ReadonlyArray<string>,
 ): Promise<RailFetchOutcome> {
+  const isForm = init.body instanceof URLSearchParams;
   const headers: Record<string, string> = {
     accept: "application/json",
-    ...(init.body !== undefined ? { "content-type": "application/json" } : {}),
+    ...(init.body !== undefined
+      ? { "content-type": isForm ? "application/x-www-form-urlencoded" : "application/json" }
+      : {}),
     ...init.headers,
   };
 
@@ -105,7 +110,7 @@ export async function fetchRailJson(
     res = await fetchFn(url, {
       method: init.method,
       headers,
-      ...(init.body !== undefined ? { body: JSON.stringify(init.body) } : {}),
+      ...(init.body !== undefined ? { body: isForm ? init.body.toString() : JSON.stringify(init.body) } : {}),
     });
   } catch (err) {
     const name = err instanceof Error ? err.name : "NetworkError";
