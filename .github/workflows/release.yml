@@ -113,6 +113,13 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mandate-payments-dist
+          path: packages/payments/dist
+          if-no-files-found: error
+          retention-days: 1
+
   npm:
     name: publish @sibylline-labs/mandate (OIDC)
     needs: [plan, verify]
@@ -176,6 +183,9 @@ jobs:
           - pkg: "@sibylline-labs/mandate-executor"
             dir: packages/executor
             artifact: mandate-executor-dist
+          - pkg: "@sibylline-labs/mandate-payments"
+            dir: packages/payments
+            artifact: mandate-payments-dist
     env:
       TAG: ${{ needs.plan.outputs.tag }}
       PRERELEASE: ${{ needs.plan.outputs.prerelease }}
