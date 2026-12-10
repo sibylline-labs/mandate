@@ -7,6 +7,7 @@ export type {
   AgentCardSummary,
 } from "./agentcard-types.js";
 export { createCrossmintPaymentAdapter } from "./crossmint.js";
+export { hasPendingCvcRecollection, hasPendingVerification } from "./crossmint-helpers.js";
 export type {
   CrossmintAdapterOptions,
   CrossmintCheckoutMessage,

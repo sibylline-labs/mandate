@@ -25,6 +25,8 @@ import {
   formatMandateDescription,
   formatMinorUnits,
   generateRs256KeyPair,
+  hasPendingCvcRecollection,
+  hasPendingVerification,
   parseMinorUnits,
   PAYMENT_MANDATE_REGISTRY,
   redactPaymentHeaders,
@@ -302,6 +304,10 @@ describe("Crossmint & AgentCard Mandate adapters — multi-hop caps, PoP, idempo
     if (!intentRes.ok) throw new Error("expected order intent");
     expect(intentRes.intent.description).toContain(intentRes.grant.chainDigest);
     expect(intentRes.intent.description).toContain(rootDigest);
+    expect(hasPendingCvcRecollection(intentRes.intent)).toBe(false);
+    expect(hasPendingVerification(intentRes.intent)).toBe(false);
+    expect(hasPendingCvcRecollection({ rails: [{ rail: "encrypted-card", status: "pending_cvc_recollection" }] })).toBe(true);
+    expect(hasPendingVerification({ rails: [{ rail: "agentic-token", provider: "vic", status: "pending_verification" }] })).toBe(true);
 
     // Draw 1 (Sub-agent A: 600 GBP) -> succeeds
     const draw1 = await crossmint.mintCredential({
