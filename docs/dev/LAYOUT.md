@@ -89,6 +89,20 @@ examples/executor-app/              # Deployable Mandate Executor app (SQLite + 
 ├── index.ts                        # defineApp entry with withMandateApprovals
 └── ui/                             # React 19 + Tailwind v4 SPA (passkey WYSIWYS sign/attenuate/inspect)
 examples/executor-refunds/          # Standalone < 5-min zero-account Executor refunds quickstart (Node ESM)
+examples/mandate-pay/               # Turnkey Mandate Pay Executor app template (Crossmint + AgentCard + brief:read)
+├── package.json                    # Template manifest (apps, mandate, mandate-executor, mandate-payments, React 19)
+├── tsconfig.json                   # Strict TS check over server + React UI
+├── migrations/0001_mandate_pay.sql # App-scoped SQLite schema (mandates, briefs, checkout runs, spend caps, audit)
+├── skills/mandate-pay/SKILL.md     # Bundled agent operating contract for Executor MCP
+├── accounts.ts                     # Crossmint, AgentCard v2, and optional Mandate Authority providers
+├── scopes.ts                       # Custom MandateRegistry (payments:spend + hierarchical brief:read)
+├── schema.ts                       # Shared apps schemas for server & React UI
+├── config.ts                       # Runtime config, Local/Cloud WebAuthn origin policy & SQLite DTO helpers
+├── sqlite-store.ts                 # Durable SQLite PaymentStateStore & IdempotencyStore
+├── rail-helpers.ts                 # Crossmint RS256 JWT & AgentCard adapter builders + proof resolution
+├── attack-lab.ts                   # 4-case cryptographic negative-proof simulation suite
+├── tools-*.ts & index.ts           # defineApp entry & modular MCP tools (mandate, brief, crossmint, agentcard)
+└── ui/                             # React 19 + Tailwind v4 SPA (Touch ID / Simulated key, Cards & Vault, Live Checkout, Audit Lab)
 examples/mcp-gateway/               # Standalone < 5-min zero-account local HTTP MCP gateway quickstart (Node ESM)
 examples/git-commit-guard/          # Standalone < 5-min zero-account git pre-push hook & mandate exec quickstart
 examples/payment-rails/             # Standalone Crossmint & AgentCard Mandate payment-rails demo (mock + live)
