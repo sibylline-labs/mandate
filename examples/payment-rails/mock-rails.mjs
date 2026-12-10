@@ -40,6 +40,12 @@ export function createMockCrossmintRail(options = {}) {
       if (!claims) return json({ code: "INVALID_JWT", message: "RS256 user JWT failed JWKS verification" }, 401);
     }
 
+    if (method === "GET" && url.pathname.endsWith("/payment-methods")) {
+      return json({
+        data: [{ paymentMethodId: "pm_visa_4242", type: "card", status: "active", card: { brand: "visa", last4: "4242" } }],
+      }, 200);
+    }
+
     if (method === "POST" && url.pathname.endsWith("/order-intents")) {
       for (const key of Object.keys(body ?? {})) {
         if (!ALLOWED_INTENT_KEYS.has(key)) {
@@ -124,6 +130,20 @@ export function createMockCrossmintRail(options = {}) {
       const run = { runId, status: "running", revision: 1, constraints: body?.constraints ?? null };
       checkouts.set(runId, run);
       return json(run, 201);
+    }
+
+    const messagesMatch = /\/agent-checkouts\/([^/]+)\/messages$/.exec(url.pathname);
+    if (messagesMatch) {
+      const runId = decodeURIComponent(messagesMatch[1]);
+      const run = checkouts.get(runId);
+      if (!run) return json({ code: "NOT_FOUND", message: "Run not found" }, 404);
+      if (method === "GET") {
+        return json({ data: run.messages ?? [] }, 200);
+      }
+      if (method === "POST") {
+        run.messages = [...(run.messages ?? []), { id: body?.id ?? "msg_1", role: "user", parts: body?.parts ?? [] }];
+        return json({ status: "accepted", messageId: body?.id ?? "msg_1" }, 202);
+      }
     }
 
     const cancelRunMatch = /\/agent-checkouts\/([^/]+)\/cancel$/.exec(url.pathname);

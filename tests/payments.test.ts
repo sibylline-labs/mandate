@@ -282,6 +282,13 @@ describe("Crossmint & AgentCard Mandate adapters — multi-hop caps, PoP, idempo
       now: () => now,
     });
 
+    // List saved payment methods through adapter (redacted summary)
+    const pms = await crossmint.listPaymentMethods();
+    expect(pms.ok).toBe(true);
+    if (!pms.ok) throw new Error("expected payment methods");
+    expect(pms.paymentMethods[0]?.paymentMethodId).toBe("pm_visa_4242");
+    expect(pms.paymentMethods[0]?.last4).toBe("4242");
+
     // Create order intent with Mandate digest embedded in description (zero unknown top-level keys)
     const intentRes = await crossmint.createOrderIntent({
       credential: await makeSignedPop("/cm/intent", { amountCents: 1500 }, rootProof, rootKp.privateKey, now, "jti-intent-1"),
@@ -384,6 +391,17 @@ describe("Crossmint & AgentCard Mandate adapters — multi-hop caps, PoP, idempo
     });
     expect(runRes.ok).toBe(true);
     if (!runRes.ok) throw new Error("expected checkout run");
+
+    // Submit shipping form & read checkout messages before cascade revoke
+    const formSubmit = await crossmint.submitCheckoutForm({
+      runId: runRes.run.runId,
+      requestId: "req_form_1",
+      answers: { email: "buyer@example.com", postcode: "CF31 2ST" },
+    });
+    expect(formSubmit.ok).toBe(true);
+    const msgsRes = await crossmint.getCheckoutMessages(runRes.run.runId, 50);
+    expect(msgsRes.ok).toBe(true);
+    if (msgsRes.ok) expect(msgsRes.messages.length).toBe(1);
 
     const cascade = await gate.revokeRoot(rootDigest);
     expect(cascade.resources).toHaveLength(2);

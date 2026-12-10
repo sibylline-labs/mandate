@@ -9,6 +9,8 @@ export type {
 export { createCrossmintPaymentAdapter } from "./crossmint.js";
 export type {
   CrossmintAdapterOptions,
+  CrossmintCheckoutMessage,
+  CrossmintCheckoutMessagePart,
   CrossmintCheckoutRun,
   CrossmintCreateOrderIntentInput,
   CrossmintCredentialFormat,
@@ -19,8 +21,10 @@ export type {
   CrossmintOrderIntent,
   CrossmintOrderIntentRail,
   CrossmintPaymentAdapter,
+  CrossmintPaymentMethod,
   CrossmintRailProvider,
   CrossmintStartCheckoutInput,
+  CrossmintSubmitFormInput,
   CrossmintSubmitPaymentInput,
 } from "./crossmint-types.js";
 export { createPaymentMandateGate, signPaymentRequest } from "./gate.js";

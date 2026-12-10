@@ -61,6 +61,31 @@ export interface CrossmintMintedCredential {
   readonly raw: unknown;
 }
 
+export interface CrossmintPaymentMethod {
+  readonly paymentMethodId: string;
+  readonly type?: string;
+  readonly status?: string;
+  readonly brand?: string;
+  readonly last4?: string;
+  readonly raw: unknown;
+}
+
+export interface CrossmintCheckoutMessagePart {
+  readonly type: string;
+  readonly text?: string;
+  readonly status?: string;
+  readonly summary?: string;
+  readonly outcome?: string;
+  readonly question?: string;
+}
+
+export interface CrossmintCheckoutMessage {
+  readonly id: string;
+  readonly role: string;
+  readonly revision?: number;
+  readonly parts: ReadonlyArray<CrossmintCheckoutMessagePart>;
+}
+
 export interface CrossmintCheckoutRun {
   readonly runId: string;
   readonly status: string;
@@ -120,6 +145,13 @@ export interface CrossmintStartCheckoutInput {
   readonly idempotencyKey?: string;
 }
 
+export interface CrossmintSubmitFormInput {
+  readonly runId: string;
+  readonly requestId: string;
+  readonly answers: Readonly<Record<string, unknown>>;
+  readonly messageId?: string;
+}
+
 export interface CrossmintSubmitPaymentInput {
   readonly runId: string;
   readonly requestId: string;
@@ -130,6 +162,10 @@ export interface CrossmintSubmitPaymentInput {
 export interface CrossmintPaymentAdapter {
   readonly baseUrl: string;
   readonly environment: CrossmintEnvironment;
+  readonly listPaymentMethods: () => Promise<PaymentDecisionResult<{
+    readonly paymentMethods: ReadonlyArray<CrossmintPaymentMethod>;
+    readonly headers: Readonly<Record<string, string>>;
+  }>>;
   readonly createOrderIntent: (
     input: CrossmintCreateOrderIntentInput,
   ) => Promise<PaymentDecisionResult<{
@@ -170,6 +206,21 @@ export interface CrossmintPaymentAdapter {
   ) => Promise<PaymentDecisionResult<{
     readonly run: CrossmintCheckoutRun;
     readonly headers: Readonly<Record<string, string>>;
+  }>>;
+  readonly getCheckoutMessages: (
+    runId: string,
+    limit?: number,
+  ) => Promise<PaymentDecisionResult<{
+    readonly messages: ReadonlyArray<CrossmintCheckoutMessage>;
+    readonly headers: Readonly<Record<string, string>>;
+  }>>;
+  readonly submitCheckoutForm: (
+    input: CrossmintSubmitFormInput,
+  ) => Promise<PaymentDecisionResult<{
+    readonly runId: string;
+    readonly requestId: string;
+    readonly status: number;
+    readonly data: unknown;
   }>>;
   readonly submitCheckoutPayment: (
     input: CrossmintSubmitPaymentInput,
