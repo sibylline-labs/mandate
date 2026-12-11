@@ -20,14 +20,19 @@ export const CrossmintProtectedInput = forwardRef<
   }
 >(function CrossmintProtectedInput(props, ref) {
   const { apiKey, baseUrl } = useCrossmintEnv();
+  const fieldJson = JSON.stringify(props.field);
+  const appearanceJson = JSON.stringify(props.appearance ?? null);
   const url = useMemo(() => {
     const params = new URLSearchParams();
-    appendSdkParams(params, { field: props.field, appearance: props.appearance });
+    appendSdkParams(params, {
+      field: JSON.parse(fieldJson),
+      appearance: appearanceJson === "null" ? undefined : JSON.parse(appearanceJson),
+    });
     if (typeof window !== "undefined") {
       params.set("targetOrigin", window.location.origin);
     }
     return `${baseUrl}/sdk/unstable/protected-input?${params.toString()}`;
-  }, [baseUrl, props.appearance, props.field]);
+  }, [baseUrl, appearanceJson, fieldJson]);
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const bridgeRef = useRef<CrossmintIFrameBridge | null>(null);

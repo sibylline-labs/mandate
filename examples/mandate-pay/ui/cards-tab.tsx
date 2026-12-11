@@ -17,6 +17,7 @@ import {
 type UiConfigDto = Infer<typeof UiConfigResult>;
 type CrossmintCardsDto = Infer<typeof CrossmintCardsResult>;
 type AgentCardResultDto = Infer<typeof AgentCardResult>;
+const CROSSMINT_ALLOWED_MODES: Array<"new" | "existing"> = ["new", "existing"];
 
 export function CardsTab({
   isDark = false,
@@ -218,27 +219,21 @@ export function CardsTab({
                   <p className="syb-eyebrow syb-eyebrow-dot">PCI-isolated Crossmint Card Vault</p>
                   <CrossmintSdkShell apiKey={uiConfig.crossmintClientKey}>
                     <CrossmintPaymentMethodManagement
+                      key={uiConfig.activeBuyerId}
                       ref={pmRef}
                       jwt={uiConfig.crossmintBuyerJwt}
-                      allowedModes={["new", "existing"]}
+                      allowedModes={CROSSMINT_ALLOWED_MODES}
                       appearance={isDark ? MANDATE_CROSSMINT_APPEARANCE_DARK : MANDATE_CROSSMINT_APPEARANCE}
                       onReady={() => setPmReady(true)}
                       onChange={(ev) => setPmComplete(ev.complete)}
-                      onPaymentMethodSelected={(pm: CrossmintPaymentMethod) => {
-                        setNotice(`Selected payment method ${pm.paymentMethodId}`);
-                      }}
+                      onPaymentMethodSelected={(pm: CrossmintPaymentMethod) => setNotice(`Selected payment method ${pm.paymentMethodId}`)}
                     />
                   </CrossmintSdkShell>
                   <div className="flex items-center justify-between pt-2">
                     <span className="text-xs text-[var(--syb-ink-3)]">
                       {pmReady ? (pmComplete ? "Form complete" : "Enter card details in iframe") : "Loading Crossmint iframe…"}
                     </span>
-                    <button
-                      type="button"
-                      disabled={busy || !pmReady}
-                      onClick={() => void handleSaveOrSelectCard()}
-                      className="syb-btn-primary !h-8 !px-4 !text-xs"
-                    >
+                    <button type="button" disabled={busy || !pmReady} onClick={() => void handleSaveOrSelectCard()} className="syb-btn-primary !h-8 !px-4 !text-xs">
                       Save / use card
                     </button>
                   </div>
