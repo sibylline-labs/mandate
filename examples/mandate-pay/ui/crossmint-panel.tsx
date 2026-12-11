@@ -9,6 +9,7 @@ import {
   type CrossmintPaymentMethod,
   type CrossmintPaymentMethodManagementRef,
 } from "./crossmint-bridge.js";
+import { useStableIframeJwt } from "./jwt-latch.js";
 
 export * from "./crossmint-bridge.js";
 export * from "./crossmint-checkout-widgets.js";
@@ -25,12 +26,15 @@ export const CrossmintPaymentMethodManagement = forwardRef<
   }
 >(function CrossmintPaymentMethodManagement(props, ref) {
   const { apiKey, baseUrl } = useCrossmintEnv();
+  const stableJwt = useStableIframeJwt(props.jwt);
+  const allowedModesJson = JSON.stringify(props.allowedModes ?? null);
+  const appearanceJson = JSON.stringify(props.appearance ?? null);
   const url = useMemo(() => {
     const params = new URLSearchParams();
     appendSdkParams(params, {
-      jwt: props.jwt,
-      appearance: props.appearance,
-      allowedModes: props.allowedModes,
+      jwt: stableJwt,
+      appearance: appearanceJson === "null" ? undefined : JSON.parse(appearanceJson),
+      allowedModes: allowedModesJson === "null" ? undefined : JSON.parse(allowedModesJson),
       fields: { billingDetails: { address: true } },
     });
     params.append("hideSubmitButton", "true");
@@ -41,7 +45,7 @@ export const CrossmintPaymentMethodManagement = forwardRef<
       JSON.stringify({ name: "@sibylline-labs/mandate-pay", version: "0.1.0" }),
     );
     return `${baseUrl}/sdk/unstable/payment-method-management?${params.toString()}`;
-  }, [apiKey, baseUrl, props.allowedModes, props.appearance, props.jwt]);
+  }, [apiKey, baseUrl, allowedModesJson, appearanceJson, stableJwt]);
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const bridgeRef = useRef<CrossmintIFrameBridge | null>(null);
@@ -149,12 +153,14 @@ export const CrossmintCvcRecollection = forwardRef<
   }
 >(function CrossmintCvcRecollection(props, ref) {
   const { apiKey, baseUrl } = useCrossmintEnv();
+  const stableJwt = useStableIframeJwt(props.jwt);
+  const appearanceJson = JSON.stringify(props.appearance ?? null);
   const url = useMemo(() => {
     const params = new URLSearchParams();
     appendSdkParams(params, {
-      jwt: props.jwt,
+      jwt: stableJwt,
       paymentMethodId: props.paymentMethodId,
-      appearance: props.appearance,
+      appearance: appearanceJson === "null" ? undefined : JSON.parse(appearanceJson),
     });
     params.append("apiKey", apiKey);
     params.append(
@@ -162,7 +168,7 @@ export const CrossmintCvcRecollection = forwardRef<
       JSON.stringify({ name: "@sibylline-labs/mandate-pay", version: "0.1.0" }),
     );
     return `${baseUrl}/sdk/unstable/cvc-recollection?${params.toString()}`;
-  }, [apiKey, baseUrl, props.appearance, props.jwt, props.paymentMethodId]);
+  }, [apiKey, baseUrl, appearanceJson, stableJwt, props.paymentMethodId]);
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const bridgeRef = useRef<CrossmintIFrameBridge | null>(null);

@@ -1,10 +1,17 @@
 import { mutation, number, object, string } from "apps";
-import { hasPendingVerification } from "@sibylline-labs/mandate-payments";
+import { hasPendingVerification, type CrossmintOrderIntent } from "@sibylline-labs/mandate-payments";
 import type { MandatePayMutationContext } from "./accounts.js";
 import { logAuditDecision, resolveRuntimeConfig, validateProofOriginAndRpId } from "./config.js";
 import { asJson, createCrossmintAdapterForAccount, resolveProofBundle, toCurrency } from "./rail-helpers.js";
 import { CheckoutActionResult } from "./schema.js";
 import { createSqlitePaymentGate } from "./sqlite-store.js";
+
+function hasActiveCardRail(intent: CrossmintOrderIntent): boolean {
+  return (
+    Array.isArray(intent.rails) &&
+    intent.rails.some((r) => r.status === "active" && (r.rail === "encrypted-card" || r.rail === "agentic-token"))
+  );
+}
 
 export const crossmintCheckoutPay = mutation(
   {
@@ -38,7 +45,13 @@ export const crossmintCheckoutPay = mutation(
     const gate = createSqlitePaymentGate(ctx.sql, cfg);
     const { adapter } = createCrossmintAdapterForAccount(cm, gate, buyerId, ctx.fetch, cfg.displayOrigin);
 
-    let intentId = input.orderIntentId?.trim();
+    const existingRunIntent = ctx.sql
+      .exec<{ order_intent_id: string | null } & Record<string, string | number | null | ArrayBuffer>>(
+        "SELECT order_intent_id FROM checkout_runs WHERE run_id = ?",
+        input.runId,
+      )
+      .toArray()[0]?.order_intent_id;
+    let intentId = input.orderIntentId?.trim() || existingRunIntent?.trim() || undefined;
     let orderIntentObj: unknown = undefined;
     let upstreamCalls = 0;
 
@@ -114,7 +127,7 @@ export const crossmintCheckoutPay = mutation(
         Math.floor(Date.now() / 1000),
         input.runId,
       );
-      if (hasPendingVerification(created.intent)) {
+      if (hasPendingVerification(created.intent) && !hasActiveCardRail(created.intent)) {
         return {
           ok: true,
           stage: "pending_verification",
@@ -133,7 +146,7 @@ export const crossmintCheckoutPay = mutation(
       }
       upstreamCalls += 1;
       orderIntentObj = refreshed.intent;
-      if (hasPendingVerification(refreshed.intent)) {
+      if (hasPendingVerification(refreshed.intent) && !hasActiveCardRail(refreshed.intent)) {
         return {
           ok: true,
           stage: "pending_verification",
