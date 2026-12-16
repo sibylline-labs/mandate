@@ -16,6 +16,7 @@ bun run test:clean-room         # isolated offline npm-pack tarball E2E running 
 bun run test:executor-e2e       # live local `executor serve` E2E suite for examples/executor-app + mandate-mcp
 bun run test:playground-e2e     # headless Chromium virtual WebAuthn E2E suite for playground/
 bun run playground:dev          # serve playground/ on http://localhost:4173/
+bun run test:cloudflare-alchemy # isolated install + typecheck + `alchemy dev` local workerd E2E for examples/cloudflare-alchemy
 bun run test:node               # Node >= 20 golden vector runner against packages/core/dist/
 bun run test:workerd            # Cloudflare workerd golden vector + executor/core + mcp runner (no nodejs_compat)
 bun run ci                      # run all gates end-to-end
@@ -27,7 +28,7 @@ bun run ci                      # run all gates end-to-end
 - **Isolated pure-WebCrypto source planes**:
   - `packages/core/src/core/`, `packages/core/src/testing/`, `packages/executor/src/`, `packages/mcp/src/`, and `packages/payments/src/` — pure ES2022 + WebCrypto + Fetch API (`tsconfig.core.json` sets `"types": []`; `ast-grep` bans `node:*`, bare Node built-ins, and `cli/` imports).
   - `packages/core/src/cli/` — thin Node/Bun CLI (`verify`, `inspect`, `attenuate`, `exec`); the only published plane allowed to import `node:*`.
-- **Small, focused modules**: target 80–220 lines per source file; `scripts/check-hygiene.ts` enforces a 300-line ceiling across `packages/{core,executor,mcp,payments}/src/`, `examples/{edge-agent-auth,executor-app,executor-refunds,mcp-gateway,git-commit-guard,payment-rails}/`, and `playground/src/`.
+- **Small, focused modules**: target 80–220 lines per source file; `scripts/check-hygiene.ts` enforces a 300-line ceiling across `packages/{core,executor,mcp,payments}/src/`, `examples/cloudflare-alchemy/{alchemy.run.ts,src,scripts,tests}`, `examples/{edge-agent-auth,executor-app,executor-refunds,mcp-gateway,git-commit-guard,payment-rails}/`, and `playground/src/`.
 - **Fail closed and redact bearers**: untrusted inputs are `unknown`; malformed, expired, widened, or unknown inputs are refused; `mnd_` handles and `mct_` claim tokens are never printed, logged, or placed inside scopes or error strings.
 - **Error code documentation**: every refusal/error code declared in `packages/core/src/core/errors/codes.ts`, `packages/executor/src/types.ts`, `packages/mcp/src/types.ts`, and `packages/payments/src/types.ts` must have a `### <code>` heading in `docs/ERRORS.md`.
 - **Public repository hygiene**: never commit internal org references, issue tracker keys, private document labels, or session paths. Run `bun run lint:scrub` before pushing.

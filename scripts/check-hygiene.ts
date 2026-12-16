@@ -1,7 +1,7 @@
 /**
  * check-hygiene.ts — structural repository hygiene gate:
  *  1. Workspace packages (`packages/{core,executor,mcp}`) declare zero runtime dependencies (`dependencies: {}`).
- *  2. Every source file under `packages/{core,executor,mcp}/src/` and `examples/executor-app/` is <= 300 lines.
+ *  2. Every source file under the LOC_ROOTS directories (or LOC_ROOTS files) is <= 300 lines.
  *  3. `packages/core/src/` contains only the `index.ts` barrel at top level (`core/`, `testing/`, `cli/`).
  *  4. Required documentation files exist (root, package READMEs/LICENSEs, docs).
  *  5. Every exported error/denial code in `packages/{core,executor,mcp}` has a `### <code>` heading in `docs/ERRORS.md`.
@@ -17,6 +17,10 @@ const LOC_ROOTS = [
   "packages/executor/src",
   "packages/mcp/src",
   "packages/payments/src",
+  "examples/cloudflare-alchemy/alchemy.run.ts",
+  "examples/cloudflare-alchemy/src",
+  "examples/cloudflare-alchemy/scripts",
+  "examples/cloudflare-alchemy/tests",
   "examples/edge-agent-auth",
   "examples/executor-app",
   "examples/executor-refunds",
@@ -43,6 +47,7 @@ const REQUIRED_DOCS = [
   "packages/mcp/LICENSE",
   "packages/payments/README.md",
   "packages/payments/LICENSE",
+  "examples/cloudflare-alchemy/README.md",
   "examples/edge-agent-auth/README.md",
   "examples/executor-app/README.md",
   "examples/executor-refunds/README.md",
@@ -67,6 +72,7 @@ const ERROR_CODE_SOURCES = [
 
 function walkSourceFiles(dir: string): string[] {
   if (!existsSync(dir)) return [];
+  if (statSync(dir).isFile()) return [dir];
   const out: string[] = [];
   for (const entry of readdirSync(dir)) {
     if (entry === "node_modules" || entry === "dist") continue;

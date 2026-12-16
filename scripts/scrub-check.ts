@@ -35,7 +35,7 @@ const LICENCE_FILES = new Set([
 ]);
 const PUBLIC_HOSTS = new Set(["api.sibylline.group", "docs.sibylline.group"]);
 const CONTACT_ADDRESSES = new Set(["security@sibylline.group", "support@sibylline.group"]);
-const SKIP = new Set(["bun.lock"]);
+const SKIP = new Set(["bun.lock", "examples/cloudflare-alchemy/bun.lock"]);
 
 const EXAMPLE_DOMAIN = /(^|\.)(example\.(com|org|net)|example|test|invalid|localhost)$/i;
 const STANDARD_PREFIXES = new Set(["ABC", "RFC", "UTF", "SHA", "ISO", "CVE", "CWE", "EIP", "ERC", "DER", "JWS", "JWK", "JWT", "CLI", "API", "URL", "URI", "MIT"]);

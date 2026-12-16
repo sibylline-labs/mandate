@@ -1,0 +1,30 @@
+{
+  "name": "mandate-example-cloudflare-alchemy",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Single-tenant Mandate online authority and JWKS on one Cloudflare Worker and one SQLite Durable Object, deployed with Alchemy",
+  "scripts": {
+    "keygen": "bun scripts/keygen.ts",
+    "dev": "alchemy dev --stage dev",
+    "plan": "alchemy plan --stage prod",
+    "deploy": "alchemy deploy --stage prod",
+    "destroy": "alchemy destroy --stage prod",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@sibylline-labs/mandate": "^0.3.0"
+  },
+  "devDependencies": {
+    "@alchemy.run/cloudflare": "2.0.0-beta.88",
+    "@effect/platform-bun": "4.2.1",
+    "@effect/platform-node": "4.2.1",
+    "@sibylline-labs/mandate-mcp": "^0.3.0",
+    "@types/bun": "1.4.4",
+    "alchemy": "2.0.0-beta.88",
+    "effect": "4.2.1",
+    "typescript": "6.0.3"
+  }
+}
