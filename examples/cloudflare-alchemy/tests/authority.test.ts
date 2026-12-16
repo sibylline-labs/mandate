@@ -106,9 +106,17 @@ describe("cloudflare-alchemy authority on local workerd", () => {
   // admits: integration: every route but JWKS must refuse a missing or wrong bearer, the agent bearer must not reach admin routes, and a supplied passkey assertion must be refused rather than ignored.
   test("auth fails closed", async () => {
     const request = { request_id: generateUlid(), iat: now(), exp: now() + 600, max_depth: 1, max_uses: 1, scopes: [PARENT_SCOPE], principal: { _tag: "member", member_id: "mem_operator" } };
-    expect((await post("/v1/mandates/roots", { request, assertion: null })).status).toBe(401);
-    expect((await post("/v1/mandates/roots", { request, assertion: null }, "x".repeat(43))).status).toBe(401);
-    expect((await post("/v1/mandates/roots", { request, assertion: null }, stack.env.MANDATE_AGENT_TOKEN)).status).toBe(403);
+    const node = `/v1/mandates/${generateUlid()}`;
+    const adminOnly = [["POST", "/v1/mandates/roots"], ["GET", node], ["POST", `${node}/revoke`]] as const;
+    const shared = [["POST", "/v1/mandates/children"], ["POST", "/v1/mandates/use"]] as const;
+    const status = async ([method, path]: readonly [string, string], token?: string) =>
+      (await fetch(`${stack.url}${path}`, { method, ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}) })).status;
+    for (const route of [...adminOnly, ...shared]) {
+      expect(await status(route)).toBe(401);
+      expect(await status(route, "x".repeat(43))).toBe(401);
+    }
+    for (const route of adminOnly) expect(await status(route, stack.env.MANDATE_AGENT_TOKEN)).toBe(403);
+    for (const route of shared) expect(await status(route, stack.env.MANDATE_AGENT_TOKEN)).toBe(400);
     const assertion = { credential_id: "a", client_data_json: "b", authenticator_data: "c", signature: "d" };
     const withPasskey = await post("/v1/mandates/roots", { request, assertion }, stack.env.MANDATE_ADMIN_TOKEN);
     expect(((await withPasskey.json()) as { code: string }).code).toBe("passkey_unsupported");
