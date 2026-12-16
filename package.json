@@ -19,6 +19,7 @@
     "test:clean-room": "bun test ./tests/e2e/clean-room-examples.test.ts",
     "test:executor-e2e": "bun test ./tests/e2e/executor-live.test.ts",
     "test:playground-e2e": "bun test ./tests/e2e/playground-webauthn.test.ts",
+    "test:cloudflare-alchemy": "cd examples/cloudflare-alchemy && bun install --frozen-lockfile && bun run typecheck && bun test",
     "test:node": "node --test tests/runtimes/node-vectors.test.mjs",
     "test:workerd": "bun scripts/test-workerd.ts",
     "test": "bun run build && bun run test:bun && bun run test:node && bun run test:workerd",

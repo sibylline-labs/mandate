@@ -88,6 +88,15 @@ examples/executor-app/              # Deployable Mandate Executor app (SQLite + 
 ├── demo-tools.ts                   # review-refunds & github-merge demo operations
 ├── index.ts                        # defineApp entry with withMandateApprovals
 └── ui/                             # React 19 + Tailwind v4 SPA (passkey WYSIWYS sign/attenuate/inspect)
+examples/cloudflare-alchemy/         # Self-hosted single-tenant Tier 2 authority on Cloudflare (own bun.lock; not a workspace)
+├── alchemy.run.ts                  # Alchemy stack: one Worker + one SQLite Durable Object + secrets
+├── scripts/keygen.ts               # Writes .env (org id, P-256 signing key, admin + agent tokens)
+├── src/worker.ts                   # Routes, bearer roles, body validation, problem+json
+├── src/authority.ts                # Durable Object: mint, attenuate, spend, revoke inside transactionSync
+├── src/schema.ts                   # SQLite tables (CHECK spend cap, UNIQUE idempotency) + recursive queries
+├── src/config.ts                   # Fail-closed secret validation + public JWKS
+├── src/http.ts                     # Constant-time bearer auth, bounded JSON bodies
+└── tests/                          # alchemy dev (local workerd) end-to-end suite
 examples/executor-refunds/          # Standalone < 5-min zero-account Executor refunds quickstart (Node ESM)
 examples/mandate-pay/               # Turnkey Mandate Pay Executor app template (Crossmint + AgentCard + brief:read)
 ├── package.json                    # Template manifest (apps, mandate, mandate-executor, mandate-payments, React 19)

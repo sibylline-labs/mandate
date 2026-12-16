@@ -1,0 +1,4 @@
+node_modules/
+# Both hold your secrets in plain text.
+.env
+.alchemy/

@@ -42,6 +42,7 @@ flowchart LR
 | [`examples/edge-agent-auth`](examples/edge-agent-auth/) | Standalone zero-dep Fetch / Cloudflare Worker edge verifier for Agent Browsers (`mandate:browser:act` + HTTP PoP, `< 1 ms`) | `@sibylline-labs/mandate` |
 | [`examples/executor-app`](examples/executor-app/) | Deployable Mandate Executor app with React 19 passkey UI, SQLite audit log, and `review-refunds` + `github-merge` demos | Executor app manifest |
 | [`examples/mandate-pay`](examples/mandate-pay/) | Turnkey, forkable Mandate Pay Executor app template for Crossmint Agent Checkouts, AgentCard v2, and `brief:read` guardrails (Local Executor + Cloud) | Executor app manifest |
+| [`examples/cloudflare-alchemy`](examples/cloudflare-alchemy/) | Self-hosted single-tenant Tier 2 authority + JWKS on one Cloudflare Worker and one SQLite Durable Object, deployed with Alchemy (attenuation, atomic spend caps, idempotent spends, cascade revocation) | `@sibylline-labs/mandate` |
 | [`examples/executor-refunds`](examples/executor-refunds/) | Standalone `< 5`-min zero-account Executor refunds quickstart (Tier 1 offline + Tier 2 online) | `@sibylline-labs/mandate`, `@sibylline-labs/mandate-executor` |
 | [`examples/mcp-gateway`](examples/mcp-gateway/) | Standalone `< 5`-min zero-account local HTTP MCP JSON-RPC 2.0 gateway quickstart | `@sibylline-labs/mandate`, `@sibylline-labs/mandate-mcp` |
 | [`examples/git-commit-guard`](examples/git-commit-guard/) | Standalone `< 5`-min zero-account git `pre-push` hook + `mandate exec` `argv_sha256` quickstart | `@sibylline-labs/mandate` |
@@ -201,6 +202,7 @@ if (!check.verified) {
 - [Interactive Touch ID & Edge PoP Playground](https://docs.sibylline.group/mandate/playground/) ([local guide](playground/README.md))
 - [Edge Agent Auth Cloudflare Worker Example](examples/edge-agent-auth/README.md)
 - [Payment Rails Demo (Crossmint & AgentCard)](examples/payment-rails/README.md)
+- [Self-Hosted Authority on Cloudflare (Alchemy)](examples/cloudflare-alchemy/README.md)
 - [Tier 2 Online Authority OpenAPI 3.1 Spec](docs/openapi/mandate-v1.yaml)
 - [Error Codes Reference](docs/ERRORS.md)
 - [Repository Layout](docs/dev/LAYOUT.md)
