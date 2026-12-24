@@ -16,9 +16,9 @@ export function BuyerSwitcher({
   onApplyBuyer: (next: string) => Promise<void>;
 }) {
   return (
-    <section className="syb-panel syb-lit flex flex-wrap items-center justify-between gap-4 p-5">
-      <div className="flex items-center gap-3">
-        <div className="syb-sunken flex h-9 w-9 items-center justify-center text-[var(--syb-gold)]">
+    <section className="syb-panel syb-lit flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5">
+      <div className="flex min-w-0 items-center gap-3">
+        <div className="syb-sunken flex h-9 w-9 shrink-0 items-center justify-center text-[var(--syb-gold)]">
           <UserCheck className="h-4 w-4" />
         </div>
         <div>

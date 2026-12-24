@@ -52,7 +52,7 @@ export function AuditTab({
   return (
     <div className="space-y-6">
       <div className="grid gap-5 lg:grid-cols-12">
-        <section className="syb-panel syb-lit p-6 lg:col-span-6 space-y-4">
+        <section className="syb-panel syb-lit p-4 sm:p-6 lg:col-span-6 space-y-4">
           <div>
             <p className="syb-eyebrow syb-eyebrow-dot">Compound brief:read Gate</p>
             <h2 className="font-serif-display mt-1 text-xl font-medium">
@@ -69,10 +69,10 @@ export function AuditTab({
             {topics.map((t) => (
               <div
                 key={t.id}
-                className="syb-sunken flex items-center justify-between gap-4 px-3.5 py-2.5 text-xs"
+                className="syb-sunken flex items-center justify-between gap-3 px-3.5 sm:gap-4 py-2.5 text-xs"
               >
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span
                       className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
                         t.classification === "travel"
@@ -88,7 +88,7 @@ export function AuditTab({
                       />
                       {t.classification}
                     </span>
-                    <span className="truncate font-medium text-[var(--syb-ink)]">{t.title}</span>
+                    <span className="font-medium text-[var(--syb-ink)]">{t.title}</span>
                   </div>
                   <p className="font-mono-data mt-0.5 text-[11px] text-[var(--syb-ink-3)]">{t.topic}</p>
                 </div>
@@ -138,7 +138,7 @@ export function AuditTab({
           )}
         </section>
 
-        <section className="syb-panel p-6 lg:col-span-6 space-y-4">
+        <section className="syb-panel p-4 sm:p-6 lg:col-span-6 space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="syb-eyebrow syb-eyebrow-dot">Live Gate Verification</p>
@@ -167,7 +167,7 @@ export function AuditTab({
               {attackResult.cases.map((c) => (
                 <div
                   key={c.name}
-                  className="syb-sunken flex items-start justify-between gap-4 px-3.5 py-2.5 text-xs"
+                  className="syb-sunken flex flex-col justify-between gap-2 px-3.5 sm:flex-row sm:items-start sm:gap-4 py-2.5 text-xs"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="font-medium text-[var(--syb-ink)]">{c.name}</p>
@@ -206,7 +206,7 @@ export function AuditTab({
         </section>
       </div>
 
-      <section className="syb-panel p-6 space-y-3">
+      <section className="syb-panel p-4 sm:p-6 space-y-3">
         <div className="flex items-center justify-between">
           <div>
             <p className="syb-eyebrow">Durable telemetry</p>
@@ -217,8 +217,8 @@ export function AuditTab({
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead>
+          <table className="block w-full text-left text-xs lg:table">
+            <thead className="hidden lg:table-header-group">
               <tr className="border-b border-[var(--syb-hairline-strong)] text-xs font-medium text-[var(--syb-ink-3)]">
                 <th className="py-2.5 pr-3 font-medium">Time</th>
                 <th className="py-2.5 pr-3 font-medium">Tool</th>
@@ -228,16 +228,16 @@ export function AuditTab({
                 <th className="py-2.5 font-medium">Scope &amp; reason</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[var(--syb-hairline)]">
+            <tbody className="block divide-y lg:table-row-group divide-[var(--syb-hairline)]">
               {decisions.map((d) => (
-                <tr key={d.id}>
-                  <td className="font-mono-data whitespace-nowrap py-2.5 pr-3 text-[11px] text-[var(--syb-ink-3)]">
+                <tr key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 lg:table-row">
+                  <td className="font-mono-data whitespace-nowrap lg:py-2.5 lg:pr-3 text-[11px] text-[var(--syb-ink-3)]">
                     {new Date(d.ts * 1000).toLocaleTimeString()}
                   </td>
-                  <td className="font-mono-data whitespace-nowrap py-2.5 pr-3 text-[var(--syb-ink)]">
+                  <td className="font-mono-data whitespace-nowrap lg:py-2.5 lg:pr-3 text-[var(--syb-ink)]">
                     {d.toolName}
                   </td>
-                  <td className="whitespace-nowrap py-2.5 pr-3">
+                  <td className="whitespace-nowrap lg:py-2.5 lg:pr-3">
                     <span
                       className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
                         d.outcome === "allowed"
@@ -256,23 +256,23 @@ export function AuditTab({
                       {d.code ? ` · ${d.code}` : ""}
                     </span>
                   </td>
-                  <td className="font-mono-data whitespace-nowrap py-2.5 pr-3 text-[var(--syb-ink-2)]">
+                  <td className="font-mono-data whitespace-nowrap lg:py-2.5 lg:pr-3 text-[var(--syb-ink-2)]">
                     {d.amountCents !== undefined ? formatMinor(d.amountCents, d.currency ?? "GBP") : "—"}
                   </td>
-                  <td className="whitespace-nowrap py-2.5 pr-3">
+                  <td className="whitespace-nowrap lg:py-2.5 lg:pr-3">
                     <span className="font-mono-data rounded-full border border-[var(--syb-hairline)] bg-[var(--syb-sunken)] px-2 py-0.5 text-[11px] text-[var(--syb-ink-2)]">
                       {d.upstreamCalls} upstream calls
                     </span>
                   </td>
-                  <td className="py-2.5 text-[var(--syb-ink-2)]">
+                  <td className="w-full text-[var(--syb-ink-2)] lg:w-auto lg:py-2.5">
                     <div>{d.reason}</div>
                     <div className="font-mono-data text-[11px] text-[var(--syb-ink-3)]">{d.scope}</div>
                   </td>
                 </tr>
               ))}
               {decisions.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="py-4 text-center text-[var(--syb-ink-3)]">
+                <tr className="block lg:table-row">
+                  <td colSpan={6} className="block py-4 text-center lg:table-cell text-[var(--syb-ink-3)]">
                     No enforcement decisions logged yet.
                   </td>
                 </tr>

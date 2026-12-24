@@ -108,7 +108,8 @@ function createMandateOperations(runtime: DemoRuntimeState, baseConfig: Resolved
 
   const requestMandateAuthority = mutation(
     {
-      description: "Create a signing request (`sign_url`) for a target Mandate scope.",
+      description:
+        "Get a signing link (`signUrl`) for a target Mandate scope. Send it to the person who can approve; nothing is signed until they authorize with their passkey. No `signUrl` means no signing page is configured, so they sign in this app's own UI.",
       input: object({ scope: string({ minLength: 8 }), maxUses: number().default(1), maxDepth: number().default(1) }),
       output: SignPromptResult,
     },

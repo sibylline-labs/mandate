@@ -46,7 +46,7 @@ export function CheckoutStartForm({
   statusBanner: { tone: "ok" | "err" | "info"; text: string } | null;
 }) {
   return (
-    <section className="syb-panel syb-lit p-6 lg:col-span-5 space-y-4">
+    <section className="syb-panel syb-lit p-4 sm:p-6 lg:col-span-5 space-y-4">
       <div>
         <p className="syb-eyebrow syb-eyebrow-dot">Pre-flight PaymentGate</p>
         <h2 className="font-serif-display mt-1 text-xl font-medium">Start agent checkout</h2>

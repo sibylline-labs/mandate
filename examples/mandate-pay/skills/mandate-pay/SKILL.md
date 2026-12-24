@@ -10,7 +10,7 @@ description: Use Mandate Pay for passkey-authorized compound data-read (brief:re
 
 2. **Never ask for card numbers, CVCs, or passwords in chat:**
    Direct the user to the active **Mandate Pay** UI in Executor (`http://mandate-pay.localhost:<port>` locally or `https://<app-slug>.<org>.executor.website` on Executor Cloud — never hardcode an organization URL):
-   - To authorize or attenuate a Mandate with Touch ID: open the **Authorize** tab.
+   - To authorize or attenuate a Mandate with Touch ID: open the **Authorize** tab. To ask for a specific scope, send the UI URL with `/?scope=<URL-encoded scope>` (repeat `scope` for several). The link only fills in the form; the user still reviews and signs it. If another app's `requestAuthority` returned a `signUrl`, send that link as it is.
    - To save cards, complete CVC recollection, or manage Crossmint / AgentCard rails: open the **Cards & Vault** tab (`<CrossmintPaymentMethodManagement>`).
    - To answer protected merchant fields (`handling: "protected"`) or approve 3DS/card-network allowance verification: open the **Live Checkout** tab (`<CrossmintProtectedInput>` / `<OrderIntentVerification>`).
 

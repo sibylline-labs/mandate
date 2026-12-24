@@ -220,7 +220,7 @@ export function CheckoutTab(props: CheckoutTabProps) {
           statusBanner={statusBanner}
         />
 
-        <section className="syb-panel p-6 lg:col-span-7 space-y-4">
+        <section className="syb-panel p-4 sm:p-6 lg:col-span-7 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="syb-eyebrow syb-eyebrow-dot">Run inspector</p>
