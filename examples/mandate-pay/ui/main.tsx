@@ -56,20 +56,20 @@ function MandatePayApp() {
 
   return (
     <div className="syb-paper-grid min-h-screen bg-[var(--syb-ground)] text-[var(--syb-ink)]">
-      <header className="reg-teal sticky top-0 z-30 border-b border-[var(--syb-hairline)] bg-[var(--syb-ground)] text-[var(--syb-ink)]">
-        <div className="mx-auto flex max-w-[82.5rem] flex-wrap items-center justify-between gap-3 px-6 py-3 lg:flex-nowrap">
-          <div className="flex min-w-0 items-center gap-3">
+      <header className="reg-teal z-30 lg:sticky lg:top-0 border-b border-[var(--syb-hairline)] bg-[var(--syb-ground)] text-[var(--syb-ink)]">
+        <div className="mx-auto flex max-w-[82.5rem] flex-wrap items-center justify-between gap-x-2 gap-y-3 px-4 py-3 sm:gap-x-3 sm:px-6 lg:flex-nowrap">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <img
               src="/brand/mandate-mark.svg"
               alt="Mandate Pay"
               className="h-7 w-7 shrink-0 rounded-lg"
             />
-            <span className="h-5 w-px shrink-0 bg-[var(--syb-hairline-strong)]" aria-hidden="true" />
-            <div className="flex items-center gap-2.5 whitespace-nowrap">
-              <h1 className="font-serif-display text-xl font-medium tracking-tight text-[var(--syb-ink)]">
+            <span className="hidden h-5 w-px shrink-0 sm:block bg-[var(--syb-hairline-strong)]" aria-hidden="true" />
+            <div className="flex flex-col items-start gap-x-2.5 gap-y-1 whitespace-nowrap sm:flex-row sm:items-center">
+              <h1 className="font-serif-display text-lg font-medium sm:text-xl tracking-tight text-[var(--syb-ink)]">
                 Mandate Pay
               </h1>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--syb-hairline)] bg-[var(--syb-panel)] px-2.5 py-0.5 font-mono-data text-[11px] text-[var(--syb-ink-2)]">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--syb-hairline)] bg-[var(--syb-panel)] px-2 py-0.5 font-mono-data sm:px-2.5 text-[11px] text-[var(--syb-ink-2)]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[var(--syb-lime)]" aria-hidden="true" />
                 {activeRootsCount} active root{activeRootsCount === 1 ? "" : "s"}
               </span>
@@ -101,31 +101,31 @@ function MandatePayApp() {
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2.5">
-            <nav className="syb-sunken flex p-0.5 text-[13px]">
-              {(
-                [
-                  ["authorize", "Authorize"],
-                  ["cards", "Cards & Vault"],
-                  ["checkout", "Live Checkout"],
-                  ["audit", "Audit & Demo Lab"],
-                ] as const
-              ).map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setTab(id)}
-                  className={`rounded-lg px-3 py-1.5 font-medium transition ${
-                    tab === id
-                      ? "bg-[var(--syb-panel)] text-[var(--syb-ink)] border-b-2 border-[var(--syb-lime)]"
-                      : "text-[var(--syb-ink-2)] hover:text-[var(--syb-ink)]"
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </nav>
+          <nav className="syb-sunken order-last grid w-full grid-cols-2 p-0.5 text-[13px] sm:flex sm:w-auto lg:order-none lg:ml-auto lg:shrink-0">
+            {(
+              [
+                ["authorize", "Authorize"],
+                ["cards", "Cards & Vault"],
+                ["checkout", "Live Checkout"],
+                ["audit", "Audit & Demo Lab"],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setTab(id)}
+                className={`rounded-lg px-3 py-2 font-medium sm:py-1.5 transition ${
+                  tab === id
+                    ? "bg-[var(--syb-panel)] text-[var(--syb-ink)] border-b-2 border-[var(--syb-lime)]"
+                    : "text-[var(--syb-ink-2)] hover:text-[var(--syb-ink)]"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
 
+          <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
             <button
               type="button"
               onClick={() => setUiMode((m) => (m === "light" ? "dark" : "light"))}
@@ -140,7 +140,7 @@ function MandatePayApp() {
               type="button"
               disabled={app.revoking}
               onClick={() => void app.handleRevokeRoot()}
-              className="syb-btn-danger"
+              className="syb-btn-danger !px-3 sm:!px-4"
               title="1-click cascading kill-switch: revoke active roots & cancel rail resources"
             >
               <PowerOff className="h-3.5 w-3.5" />
@@ -150,7 +150,7 @@ function MandatePayApp() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-[82.5rem] space-y-6 px-6 py-7">
+      <main className="mx-auto max-w-[82.5rem] space-y-6 px-4 py-5 sm:px-6 sm:py-7">
         {app.killBanner && (
           <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--syb-danger)]/40 bg-[var(--syb-danger)]/10 px-4 py-2.5 text-xs text-[var(--syb-danger)]">
             <span className="flex items-center gap-2">

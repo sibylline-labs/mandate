@@ -1,3 +1,5 @@
+import { safeDescribeScope } from "../scopes.js";
+
 export function toBase64Url(bytes: Uint8Array): string {
   let bin = "";
   for (const b of bytes) bin += String.fromCharCode(b);
@@ -278,9 +280,10 @@ export function describeScopePlain(scope: string): string {
     const cur = params.get("currency") ?? "USD";
     const rail = params.get("rail");
     const major = Number.isFinite(max) ? (max / 100).toFixed(2) : "0.00";
-    return `Spend up to ${cur} ${major}${rail ? ` via ${rail}` : ""}`;
+    const merchant = params.get("merchant");
+    return `Spend up to ${cur} ${major}${merchant ? ` at ${merchant}` : ""}${rail ? ` via ${rail}` : ""}`;
   }
-  return scope;
+  return safeDescribeScope(scope) ?? scope;
 }
 
 export function formatMinor(cents: number, currency = "GBP"): string {

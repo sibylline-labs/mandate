@@ -59,8 +59,8 @@ export function AuthorizeFormBody({
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-12">
-        <label className="block text-xs font-medium text-[var(--syb-ink-2)] sm:col-span-6">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-12">
+        <label className="block text-xs font-medium text-[var(--syb-ink-2)] col-span-2 sm:col-span-6">
           Label
           <input
             className="syb-input mt-1 w-full"
@@ -90,14 +90,14 @@ export function AuthorizeFormBody({
       <label className="block text-xs font-medium text-[var(--syb-ink-2)]">
         Canonical scopes (one per line)
         <textarea
-          className="syb-input font-mono-data mt-1 h-24 w-full leading-relaxed"
+          className="syb-input font-mono-data mt-1 h-32 w-full sm:h-24 leading-relaxed"
           value={scopeInput}
           onChange={(e) => setScopeInput(e.target.value)}
         />
       </label>
 
       <div className="syb-sunken space-y-2 p-3.5">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="syb-eyebrow text-[var(--syb-gold)]">
             What you sign is what you see
           </span>
@@ -113,7 +113,7 @@ export function AuthorizeFormBody({
           {scopesList.map((s, idx) => (
             <li key={`${s}-${idx}`} className="flex items-start gap-2 text-xs">
               <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--syb-ok)]" />
-              <div>
+              <div className="min-w-0">
                 <p className="text-[var(--syb-ink)]">{describeScopePlain(s)}</p>
                 <p className="font-mono-data text-[11px] text-[var(--syb-ink-3)]">{s}</p>
               </div>
@@ -121,7 +121,7 @@ export function AuthorizeFormBody({
           ))}
         </ul>
         {showRawBytes && (
-          <pre className="mt-2 overflow-x-auto rounded-lg border border-[var(--syb-hairline)] bg-[var(--syb-panel)] p-2.5 text-[11px] text-[var(--syb-ink-2)]">
+          <pre className="mt-2 whitespace-pre-wrap break-all rounded-lg border border-[var(--syb-hairline)] bg-[var(--syb-panel)] p-2.5 text-[11px] text-[var(--syb-ink-2)]">
             {canonicalJson(previewRequest)}
           </pre>
         )}

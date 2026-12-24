@@ -61,10 +61,10 @@ export function AgentCardPanel({
       : [];
 
   return (
-    <section className="syb-panel p-6 space-y-4">
+    <section className="syb-panel p-4 sm:p-6 space-y-4">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="syb-eyebrow syb-eyebrow-dot">AgentCard /api/v2</span>
             <span
               className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${

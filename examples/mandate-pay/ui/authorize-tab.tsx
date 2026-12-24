@@ -4,7 +4,6 @@ import type { Infer } from "apps";
 import type { ActiveMandateRecord, StoreProofResult } from "../schema.js";
 import { AuthorizeFormBody } from "./authorize-form.js";
 import { AuthorizeModeBar } from "./authorize-mode-bar.js";
-import { AUTHORIZE_PRESETS } from "./authorize-presets.js";
 import { ActiveMandatesList } from "./mandates-list.js";
 import {
   attenuateProofInBrowser,
@@ -17,6 +16,8 @@ import {
   type EnrolledPasskey,
   type EphemeralHolderKey,
 } from "./passkey.js";
+import { clearPageScopeLink, draftFromScopeLink, readPageScopeLink, type ScopeLink } from "./scope-link.js";
+import { ScopeLinkNotice } from "./scope-link-notice.js";
 
 type MandateDto = Infer<typeof ActiveMandateRecord>;
 type StoreProofDto = Infer<typeof StoreProofResult>;
@@ -49,10 +50,12 @@ export function AuthorizeTab({
   const [enrolled, setEnrolled] = useState<EnrolledPasskey | null>(() =>
     loadEnrolledPasskey(rpId, activeBuyerId),
   );
-  const [label, setLabel] = useState<string>(AUTHORIZE_PRESETS[0].label);
-  const [scopeInput, setScopeInput] = useState<string>(AUTHORIZE_PRESETS[0].scopes.join("\n"));
-  const [maxUses, setMaxUses] = useState<string>(AUTHORIZE_PRESETS[0].maxUses);
-  const [ttlSeconds, setTtlSeconds] = useState<string>(AUTHORIZE_PRESETS[0].ttlSeconds);
+  const [link, setLink] = useState<ScopeLink>(readPageScopeLink);
+  const [draft] = useState(() => draftFromScopeLink(link));
+  const [label, setLabel] = useState<string>(draft.label);
+  const [scopeInput, setScopeInput] = useState<string>(draft.scopes.join("\n"));
+  const [maxUses, setMaxUses] = useState<string>(draft.maxUses);
+  const [ttlSeconds, setTtlSeconds] = useState<string>(draft.ttlSeconds);
   const [showRawBytes, setShowRawBytes] = useState(false);
   const [busy, setBusy] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{ tone: "ok" | "err" | "info"; text: string } | null>(null);
@@ -142,6 +145,10 @@ export function AuthorizeTab({
       }
 
       onSaveHolderKey(stored.mandate.rootDigest, holder);
+      if (link._tag !== "none") {
+        clearPageScopeLink();
+        setLink({ _tag: "none" });
+      }
       setStatusMsg({
         tone: "ok",
         text: `Authorized & stored root ${stored.mandate.rootDigest.slice(0, 12)}... (${stored.mandate.scopes.length} scope${stored.mandate.scopes.length > 1 ? "s" : ""}).`,
@@ -199,7 +206,7 @@ export function AuthorizeTab({
   return (
     <div className="space-y-6">
       <div className="grid gap-5 lg:grid-cols-12">
-        <section className="syb-panel syb-lit p-6 lg:col-span-7 space-y-5">
+        <section className="syb-panel syb-lit p-4 sm:p-6 lg:col-span-7 space-y-5">
           <AuthorizeModeBar
             rpId={rpId}
             activeBuyerId={activeBuyerId}
@@ -209,6 +216,8 @@ export function AuthorizeTab({
             busy={busy}
             onEnrollTouchId={() => void handleEnrollTouchId()}
           />
+
+          <ScopeLinkNotice link={link} scopeInput={scopeInput} />
 
           <AuthorizeFormBody
             label={label}

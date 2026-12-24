@@ -100,10 +100,10 @@ export function CardsTab({
       )}
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <section className="syb-panel p-6 space-y-4">
-          <div className="flex items-start justify-between gap-3">
+        <section className="syb-panel p-4 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="syb-eyebrow syb-eyebrow-dot">Crossmint Agent Cards</span>
                 <span
                   className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
@@ -179,8 +179,8 @@ export function CardsTab({
                     key={pm.paymentMethodId}
                     className="syb-sunken flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-xs"
                   >
-                    <div className="flex items-center gap-2.5">
-                      <CreditCard className="h-4 w-4 text-[var(--syb-gold)]" />
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <CreditCard className="h-4 w-4 shrink-0 text-[var(--syb-gold)]" />
                       <div>
                         <p className="font-medium text-[var(--syb-ink)]">
                           {(pm.brand ?? pm.type ?? "Card").toUpperCase()}{" "}
@@ -229,7 +229,7 @@ export function CardsTab({
                       onPaymentMethodSelected={(pm: CrossmintPaymentMethod) => setNotice(`Selected payment method ${pm.paymentMethodId}`)}
                     />
                   </CrossmintSdkShell>
-                  <div className="flex items-center justify-between pt-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
                     <span className="text-xs text-[var(--syb-ink-3)]">
                       {pmReady ? (pmComplete ? "Form complete" : "Enter card details in iframe") : "Loading Crossmint iframe…"}
                     </span>

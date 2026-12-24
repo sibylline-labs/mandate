@@ -19,7 +19,7 @@ export function ActiveMandatesList({
   onRevokeRoot: (rootDigest: string) => Promise<void>;
 }) {
   return (
-    <section className="syb-panel p-6 lg:col-span-5 space-y-4">
+    <section className="syb-panel p-4 sm:p-6 lg:col-span-5 space-y-4">
       <div className="flex items-center justify-between">
         <div>
           <p className="syb-eyebrow syb-eyebrow-dot">SQLite vault</p>
@@ -29,10 +29,10 @@ export function ActiveMandatesList({
         </div>
       </div>
 
-      <div className="space-y-3 max-h-[640px] overflow-y-auto pr-0.5">
+      <div className="space-y-3 lg:max-h-[640px] lg:overflow-y-auto lg:pr-0.5">
         {mandates.length === 0 && (
           <div className="syb-sunken p-4 text-xs text-[var(--syb-ink-3)]">
-            No Mandates stored yet. Pick a preset on the left and tap Authorize to sign your first root.
+            No Mandates stored yet. Pick a preset and tap Authorize to sign your first root.
           </div>
         )}
         {mandates.map((m) => {
@@ -53,7 +53,7 @@ export function ActiveMandatesList({
               }`}
             >
               <div className="flex items-start justify-between gap-2">
-                <div>
+                <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span
                       className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
@@ -87,7 +87,7 @@ export function ActiveMandatesList({
                   <button
                     type="button"
                     onClick={() => void onRevokeRoot(m.rootDigest)}
-                    className="text-xs font-medium text-[var(--syb-danger)] hover:underline"
+                    className="shrink-0 py-1 text-xs font-medium text-[var(--syb-danger)] hover:underline"
                   >
                     Revoke
                   </button>

@@ -78,7 +78,7 @@ export const mandateAuthorityProvider = defineProvider({
           string({
             title: "Sign URL Template",
             description:
-              "Optional signing URL template containing {scope} used when no online Authority URL is configured.",
+              "Optional signing page used when no online Authority issues a sign_url. Include {scope}, which is replaced with the URL-encoded scope (for example, `https://<mandate-pay-app>.<org>.executor.website/?scope={scope}`).",
           }).optional(),
         ),
       }),

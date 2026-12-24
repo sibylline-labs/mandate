@@ -123,6 +123,11 @@ pre,
   font-variant-numeric: tabular-nums;
 }
 
+.font-mono-data,
+code {
+  overflow-wrap: anywhere;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
@@ -153,6 +158,7 @@ pre,
 }
 
 .syb-panel {
+  min-width: 0;
   background-color: var(--syb-panel);
   border: 1px solid var(--syb-hairline);
   border-radius: 0.875rem;
@@ -291,6 +297,13 @@ pre,
   font-size: 0.875rem;
   outline: none;
   transition: border-color 150ms ease;
+}
+
+/* Phones zoom the page when a focused field is under 16px. */
+@media (pointer: coarse) {
+  .syb-input {
+    font-size: 1rem;
+  }
 }
 
 .syb-input:hover {

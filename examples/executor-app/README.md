@@ -20,6 +20,27 @@ On hosted Executor (`workerd`), isolates recycle between requests and reset modu
 1. **Approval middleware (`withMandateApprovals`)**: Executor's `ApprovalContext` does not expose `ctx.sql`. Link the optional `mandateAuthority` app account (with `plain()` fields `expectedRpId`, `expectedOrigin`, `authorityUrl`, and `signUrlTemplate`) so Executor injects your relying party and authority settings into the async `defineApp` factory on every cold isolate. Because the slot uses `.many()`, unlinked installs still run out of the box against the `localhost` demo defaults.
 2. **SQLite-backed operations (`mandate.{getConfig,verify,requestAuthority,configure}`)**: Each handler hydrates persisted config from SQLite `mandate_config` via `ctx.sql`, falling back to the linked `mandateAuthority` app account and then defaults when no row has been persisted.
 
+## Where People Sign
+
+`mandate.requestAuthority` and denied tool calls return a signing link. It comes from the first source that answers:
+
+1. **Online Authority** (`authorityUrl`): the `sign_url` the authority issues for the request.
+2. **`signUrlTemplate`**: your signing page, with `{scope}` replaced by the URL-encoded scope.
+3. **Neither**: no link. Sign in this app's own UI, which covers `refund:issue` and `github:merge`.
+
+To send people to a deployed [`examples/mandate-pay`](../mandate-pay/README.md) app, point the template at its page:
+
+```js
+await tools.mandate.mandate.configure({
+  signUrlTemplate: "https://<mandate-pay-app>.<org>.executor.website/?scope={scope}",
+});
+```
+
+- The link fills in the **Authorize** tab. Nothing is signed until the person authorizes it with their passkey.
+- Mandate Pay accepts the scopes in its own registry, such as `payments:spend` and `brief:read`. It refuses a link for `refund:issue` or `github:merge`, so sign those here.
+- A proof is bound to the site it was signed on. This app accepts one only when `expectedRpId` and `expectedOrigin` match that site.
+- `mandate.recentDecisions` keeps each link as it was issued, so changing the template does not rewrite older rows.
+
 ## Local Verification Against `executor serve`
 
 From the repository root:

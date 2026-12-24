@@ -45,6 +45,22 @@ Immediately after deploying — with **no Crossmint or AgentCard credentials lin
 
 ---
 
+## Signing Links
+
+Open the app with `?scope=<URL-encoded scope>` to fill in the **Authorize** tab for someone. Repeat `scope` to request several:
+
+```text
+https://<app-slug>.<org>.executor.website/?scope=mandate%3Apayments%3Aspend%3Fcurrency%3DGBP%26max%3D2000
+```
+
+- **A link only fills in the form.** The person reviews the scope and authorizes it with their passkey. Max uses starts at 1.
+- **An invalid link is refused whole.** If any scope is malformed, not URL-encoded, or not in this app's registry, the form stays empty and says why.
+- **The person must be signed in to Executor.** Hosted Executor answers `403` to anyone who is not, so they sign in and open the link again.
+
+To have [`examples/executor-app`](../executor-app/README.md#where-people-sign) return these links from `mandate.requestAuthority`, set its `signUrlTemplate` to `https://<app-slug>.<org>.executor.website/?scope={scope}`.
+
+---
+
 ## Optional: Link Payment Rails in Executor Accounts
 
 Open the app's **Accounts** tab in Executor to connect live or sandbox payment rails:

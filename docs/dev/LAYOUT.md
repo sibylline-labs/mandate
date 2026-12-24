@@ -111,7 +111,7 @@ examples/mandate-pay/               # Turnkey Mandate Pay Executor app template 
 ├── rail-helpers.ts                 # Crossmint RS256 JWT & AgentCard adapter builders + proof resolution
 ├── attack-lab.ts                   # 4-case cryptographic negative-proof simulation suite
 ├── tools-*.ts & index.ts           # defineApp entry & modular MCP tools (mandate, brief, crossmint, agentcard)
-└── ui/                             # React 19 + Tailwind v4 SPA (Touch ID / Simulated key, Cards & Vault, Live Checkout, Audit Lab)
+└── ui/                             # React 19 + Tailwind v4 SPA (Touch ID / Simulated key, ?scope= signing links, Cards & Vault, Live Checkout, Audit Lab)
 examples/mcp-gateway/               # Standalone < 5-min zero-account local HTTP MCP gateway quickstart (Node ESM)
 examples/git-commit-guard/          # Standalone < 5-min zero-account git pre-push hook & mandate exec quickstart
 examples/payment-rails/             # Standalone Crossmint & AgentCard Mandate payment-rails demo (mock + live)
