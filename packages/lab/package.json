@@ -1,0 +1,56 @@
+{
+  "name": "@sibylline-labs/mandate-lab",
+  "version": "0.1.0",
+  "description": "Runnable lab that replays five protocol failures in AP2 v0.2 and Verifiable Intent v0.1, then runs Mandate on the same inputs",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sibylline-labs/mandate.git",
+    "directory": "packages/lab"
+  },
+  "homepage": "https://github.com/sibylline-labs/mandate#readme",
+  "bugs": {
+    "url": "https://github.com/sibylline-labs/mandate/issues"
+  },
+  "keywords": [
+    "mandate",
+    "ap2",
+    "verifiable-intent",
+    "agentic-commerce",
+    "ai-agents",
+    "delegation",
+    "security",
+    "webauthn"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "sideEffects": false,
+  "bin": {
+    "mandate-lab": "dist/cli/bin.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && bun ../../scripts/build-lab.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.core.json && tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@sibylline-labs/mandate": "^0.1.0",
+    "@sibylline-labs/mandate-payments": "^0.1.0"
+  }
+}

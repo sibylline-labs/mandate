@@ -21,7 +21,8 @@
       "@sibylline-labs/mandate-mcp": ["./packages/mcp/src/index.ts"],
       "@sibylline-labs/mandate-executor": ["./packages/executor/src/index.ts"],
       "@sibylline-labs/mandate-executor/core": ["./packages/executor/src/core.ts"],
-      "@sibylline-labs/mandate-payments": ["./packages/payments/src/index.ts"]
+      "@sibylline-labs/mandate-payments": ["./packages/payments/src/index.ts"],
+      "@sibylline-labs/mandate-lab": ["./packages/lab/src/index.ts"]
     }
   },
   "include": [

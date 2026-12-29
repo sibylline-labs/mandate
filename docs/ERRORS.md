@@ -293,3 +293,13 @@ The authorization ID already belongs to a different purchase, or to a hold that 
 ### `hold_unavailable`
 The `SpendHoldStore` threw, or did not answer within `holdTimeoutMs` (`91`). The store may still have recorded the hold.
 **Fix:** Check the store's health. Release the hold by authorization ID, or let it lapse.
+
+## Attack Lab Error Codes
+
+### `lab_runner_invalid`
+The concurrency runner passed to `runLab({ concurrencyDst })` returned something other than a valid `dst-attestation@1` report for the requested seed range.
+**Fix:** Return `schema`, `status`, `seedsRun` (1 to `count`), a `seedRange` equal to the input `seed` and `count`, and a complete `shrunkCounterexample` when one is present.
+
+### `lab_scenario_failed`
+A scenario could not show both sides: the check-then-record baseline did not overspend, the Mandate hold did not pass every seed, or Mandate refused a valid setup step.
+**Fix:** With custom `--seed` or `--seeds` values, search more seeds. With the defaults, treat it as a regression in Mandate or in the injected runner.

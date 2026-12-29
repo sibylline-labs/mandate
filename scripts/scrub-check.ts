@@ -23,6 +23,7 @@ const CONTACT_FILES = new Set([
   "packages/executor/README.md",
   "packages/mcp/README.md",
   "packages/payments/README.md",
+  "packages/lab/README.md",
   "examples/executor-app/README.md",
 ]);
 const LICENCE_FILES = new Set([
@@ -31,10 +32,13 @@ const LICENCE_FILES = new Set([
   "packages/executor/LICENSE",
   "packages/mcp/LICENSE",
   "packages/payments/LICENSE",
+  "packages/lab/LICENSE",
   "NOTICE",
 ]);
 const PUBLIC_HOSTS = new Set(["api.sibylline.group", "docs.sibylline.group"]);
 const CONTACT_ADDRESSES = new Set(["security@sibylline.group", "support@sibylline.group"]);
+/** Public specification commits that `packages/lab` cites: AP2 v0.2.0 and Verifiable Intent v0.1.0. */
+const CITED_SPEC_SHAS = ["b4587ac1d055888a73b4b21750973cffba961793", "1dc3d4189512041fb3d0f8348fe100dfe25ced91"];
 const SKIP = new Set(["bun.lock", "examples/cloudflare-alchemy/bun.lock"]);
 
 const EXAMPLE_DOMAIN = /(^|\.)(example\.(com|org|net)|example|test|invalid|localhost)$/i;
@@ -150,7 +154,7 @@ function git(...args: string[]): string {
 }
 
 function knownShas(): Set<string> {
-  const known = new Set(git("rev-list", "HEAD").split("\n").filter(Boolean));
+  const known = new Set([...CITED_SPEC_SHAS, ...git("rev-list", "HEAD").split("\n").filter(Boolean)]);
   const dir = ".github/workflows";
   if (existsSync(dir)) {
     for (const f of readdirSync(dir)) {

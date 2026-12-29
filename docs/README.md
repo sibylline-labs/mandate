@@ -13,4 +13,5 @@
 - [Standalone MCP Gateway Quickstart](../examples/mcp-gateway/README.md) — `< 5`-minute zero-account local HTTP MCP JSON-RPC 2.0 gateway using `@sibylline-labs/mandate-mcp`.
 - [Standalone Git Commit & Push Guard Quickstart](../examples/git-commit-guard/README.md) — `< 5`-minute zero-account git `pre-push` hook and `mandate exec` `argv_sha256` pinning demo.
 - [Standalone Payment Rails Quickstart (Crossmint & AgentCard)](../examples/payment-rails/README.md) — zero-account mock dry-run and live-credentials quickstart for `@sibylline-labs/mandate-payments` (multi-hop caps, `X-Mandate-Pop`, `Idempotency-Key`, and cascade revocation).
+- [Attack Lab CLI](../packages/lab/README.md) — `bunx @sibylline-labs/mandate-lab` replays five protocol failures in AP2 v0.2 and Verifiable Intent v0.1 with pinned citations and concessions, then runs Mandate on the same inputs.
 - [Golden Test Vectors](../vectors/README.md) — language-agnostic JSON conformance suite for cross-implementation verification.

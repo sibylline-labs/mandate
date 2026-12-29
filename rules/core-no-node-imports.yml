@@ -15,7 +15,10 @@ files:
   - packages/executor/src/**/*.ts
   - packages/mcp/src/**/*.ts
   - packages/payments/src/**/*.ts
+  - packages/lab/src/**/*.ts
   - playground/src/**/*.ts
+ignores:
+  - packages/lab/src/cli/**/*.ts
 utils:
   specifier:
     any:

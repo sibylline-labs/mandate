@@ -82,6 +82,20 @@ packages/payments/                  # @sibylline-labs/mandate-payments ("depende
     ├── card-authorizer.ts          # createCardAuthorizer: verify, reserve the hold, sign the receipt
     ├── card-receipt.ts             # Signed human-readable receipts (mandate-card-receipt+jws)
     └── hold-store.ts               # In-memory SpendHoldStore
+packages/lab/                       # @sibylline-labs/mandate-lab ("dependencies": {}, Mandate inlined at build)
+├── package.json                    # `mandate-lab` bin + browser-safe engine export
+├── tsconfig.json                   # Declarations -> dist/ (.d.ts); JS comes from scripts/build-lab.ts
+├── tsconfig.core.json              # Pure WebCrypto check ("types": []) over everything outside cli/
+└── src/
+    ├── index.ts                    # Engine barrel export
+    ├── lab.ts                      # runLab, labPassed, traceDigest
+    ├── types.ts                    # Closed LAB_ERROR_CODES & report contracts
+    ├── citations.ts                # Verbatim AP2 v0.2.0 / Verifiable Intent v0.1.0 quotes pinned by commit
+    ├── world.ts                    # Fixed clock, software passkey, agents, signed roots
+    ├── models/upstream.ts          # Ports of the upstream decision rules
+    ├── concurrency/                # Injectable dst-attestation@1 contract + built-in seeded runner and shrinker
+    ├── scenarios/                  # delegation, constraints, concurrency
+    └── cli/                        # Node/Bun CLI (only lab plane allowed to import node:*)
 examples/edge-agent-auth/           # Standalone zero-dep Fetch / Cloudflare Worker HTTP PoP & Agent Browser quickstart
 examples/executor-app/              # Deployable Mandate Executor app (SQLite + React 19 UI + demos)
 ├── package.json                    # Pins apps@0.0.1-beta.143 + react@19.3.1 + react-dom@19.3.1
@@ -149,6 +163,7 @@ scripts/
 ├── bench-card-jit.ts               # JIT card latency gate: pure verify + workerd with a Durable Object hold
 ├── generate-card-vectors.ts        # writes vectors/card-jit-v1.json
 ├── build-playground.ts             # bundles playground/src/main.ts -> playground/dist/playground.js
+├── build-lab.ts                    # bundles packages/lab into self-contained dist/ JS
 ├── check-hygiene.ts                # dependencies:{}, 300-LOC cap, layout, docs/ERRORS.md parity
 ├── scrub-check.ts                  # public-repo tree & git-history scrub gate
 ├── generate-vectors.ts             # deterministic golden vector generator
