@@ -8,12 +8,12 @@ import {
   setActiveBuyerInSql,
   toAuditDto,
   toCheckoutRunDto,
-  toMandateDto,
   verifyProofWithRuntimeConfig,
   type ActiveMandateRow,
   type AuditDecisionRow,
   type CheckoutRunRow,
 } from "./config.js";
+import { withUsage } from "./mandate-usage.js";
 import { createCrossmintAdapterForAccount, extractSpendBounds, normalizeCrossmintEnv } from "./rail-helpers.js";
 import {
   ActiveMandateRecord,
@@ -36,10 +36,10 @@ export const status = query(
     const cfg = resolveRuntimeConfig(ctx.sql, ctx.app.accounts.mandateAuthority);
     const cm = ctx.app.accounts.crossmint[0];
     const ac = ctx.app.accounts.agentcard[0];
-    const mandates = ctx.sql
-      .exec<ActiveMandateRow>("SELECT * FROM active_mandates ORDER BY created_at DESC LIMIT 40")
-      .toArray()
-      .map(toMandateDto);
+    const mandates = await withUsage(
+      ctx.sql,
+      ctx.sql.exec<ActiveMandateRow>("SELECT * FROM active_mandates ORDER BY created_at DESC LIMIT 40").toArray(),
+    );
     const decisions = ctx.sql
       .exec<AuditDecisionRow>("SELECT * FROM audit_decisions ORDER BY ts DESC LIMIT 40")
       .toArray()
@@ -216,10 +216,11 @@ export const mandateStoreProof = mutation(
       return tx.exec<ActiveMandateRow>("SELECT * FROM active_mandates WHERE id = ?", id).one();
     });
 
+    const [mandate] = await withUsage(ctx.sql, [row]);
     return {
       ok: true,
       detail: `Verified & stored ${kind} Mandate`,
-      mandate: toMandateDto(row),
+      ...(mandate ? { mandate } : {}),
     };
   },
 );
@@ -232,10 +233,12 @@ export const mandateList = query(
   },
   async (ctx: MandatePayQueryContext, { limit }) => {
     const safeLimit = Math.max(1, Math.min(100, Math.floor(limit)));
-    return ctx.sql
-      .exec<ActiveMandateRow>("SELECT * FROM active_mandates ORDER BY created_at DESC LIMIT ?", safeLimit)
-      .toArray()
-      .map(toMandateDto);
+    return withUsage(
+      ctx.sql,
+      ctx.sql
+        .exec<ActiveMandateRow>("SELECT * FROM active_mandates ORDER BY created_at DESC LIMIT ?", safeLimit)
+        .toArray(),
+    );
   },
 );
 

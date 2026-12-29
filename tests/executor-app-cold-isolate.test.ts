@@ -1,13 +1,13 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { Database } from "bun:sqlite";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { createAppHandler, hostContext } from "apps/host";
-import type { AppSqlStorage, SqlValue } from "apps/contracts";
+import type { AppSqlStorage } from "apps/contracts";
 import type { MandateRootRequest } from "@sibylline-labs/mandate";
 import { createMemoryAuthority, createSoftAuthenticator, type SoftAuthenticator } from "@sibylline-labs/mandate/testing";
 import { createMandateDemoApp } from "../examples/executor-app/index.js";
 import { DEMO_MANDATE_REGISTRY } from "../examples/executor-app/scopes.js";
+import { createSqliteAppStorage } from "./support/app-sqlite.js";
 
 const REPO_ROOT = resolve(import.meta.dir, "..");
 const MIGRATION_SQL = readFileSync(
@@ -15,41 +15,6 @@ const MIGRATION_SQL = readFileSync(
   "utf8",
 );
 const APP_FILES = [{ path: "migrations/0001_mandate_audit.sql", content: MIGRATION_SQL }];
-
-function createSqliteAppStorage(): { readonly db: Database; readonly storage: AppSqlStorage } {
-  const db = new Database(":memory:");
-  const storage: AppSqlStorage = {
-    sql: {
-      exec(sql: string, ...bindings: SqlValue[]) {
-        const isRead = /^\s*(SELECT|PRAGMA|EXPLAIN|WITH)\b/i.test(sql) || /\bRETURNING\b/i.test(sql);
-        if (isRead) {
-          const stmt = db.query(sql);
-          const rows = stmt.all(...(bindings as never[])) as Record<string, SqlValue>[];
-          return { columnNames: stmt.columnNames, rowsRead: rows.length, rowsWritten: 0, toArray: () => rows };
-        }
-        if (bindings.length === 0) {
-          db.exec(sql);
-          return { columnNames: [], rowsRead: 0, rowsWritten: 0, toArray: () => [] };
-        }
-        const stmt = db.query(sql);
-        const res = stmt.run(...(bindings as never[]));
-        return { columnNames: [], rowsRead: 0, rowsWritten: Number(res.changes ?? 0), toArray: () => [] };
-      },
-    },
-    transactionSync<T>(work: () => T): T {
-      db.exec("BEGIN");
-      try {
-        const result = work();
-        db.exec("COMMIT");
-        return result;
-      } catch (err) {
-        db.exec("ROLLBACK");
-        throw err;
-      }
-    },
-  };
-  return { db, storage };
-}
 
 interface HostEnvelope<T = unknown> {
   readonly ok: boolean;

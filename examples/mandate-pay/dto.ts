@@ -16,9 +16,7 @@ export interface ActiveMandateRow extends SqlRowBase {
   buyer_id: string;
   max_cents: number;
   currency: string;
-  spent_cents: number;
   max_uses: number;
-  uses_count: number;
   revoked_at: number | null;
   created_at: number;
 }
@@ -85,7 +83,12 @@ export function logAuditDecision(
   );
 }
 
-export function toMandateDto(row: ActiveMandateRow) {
+export interface MandateUsage {
+  readonly spentCents: number;
+  readonly usesCount: number;
+}
+
+export function toMandateDto(row: ActiveMandateRow, usage: MandateUsage) {
   let scopes: string[] = [];
   try {
     const parsed = JSON.parse(row.scopes_json);
@@ -105,9 +108,9 @@ export function toMandateDto(row: ActiveMandateRow) {
     buyerId: row.buyer_id,
     maxCents: row.max_cents,
     currency: row.currency,
-    spentCents: row.spent_cents,
+    spentCents: usage.spentCents,
     maxUses: row.max_uses,
-    usesCount: row.uses_count,
+    usesCount: usage.usesCount,
     ...(row.revoked_at !== null ? { revokedAt: row.revoked_at } : {}),
     createdAt: row.created_at,
   };

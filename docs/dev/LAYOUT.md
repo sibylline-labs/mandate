@@ -69,6 +69,7 @@ packages/payments/                  # @sibylline-labs/mandate-payments ("depende
     ├── rs256.ts                    # Pure-WebCrypto RS256 JWKS custom JWT auth provider
     ├── store.ts                    # Lazy in-memory PaymentStateStore & write-first IdempotencyStore
     ├── http-util.ts                # Shared HTTPS-enforcing Fetch transport & redacted error parsing
+    ├── gate-hops.ts                # Per-hop spend caps and max_uses of an offline chain, keyed by hop digest
     ├── gate-verify.ts              # Tier 1 offline/HTTP PoP + Tier 2 online verification & hop budgets
     ├── gate.ts                     # Unified createPaymentMandateGate, cumulative caps & cascade revoke
     ├── crossmint-types.ts          # Crossmint Agent Cards & Agent Checkouts contracts
@@ -131,6 +132,7 @@ examples/mandate-pay/               # Turnkey Mandate Pay Executor app template 
 ├── schema.ts                       # Shared apps schemas for server & React UI
 ├── config.ts                       # Runtime config, Local/Cloud WebAuthn origin policy & SQLite DTO helpers
 ├── sqlite-store.ts                 # Durable SQLite PaymentStateStore & IdempotencyStore
+├── mandate-usage.ts                # Spend & uses shown per stored Mandate, read from the enforced buckets
 ├── rail-helpers.ts                 # Crossmint RS256 JWT & AgentCard adapter builders + proof resolution
 ├── attack-lab.ts                   # 4-case cryptographic negative-proof simulation suite
 ├── tools-*.ts & index.ts           # defineApp entry & modular MCP tools (mandate, brief, crossmint, agentcard)

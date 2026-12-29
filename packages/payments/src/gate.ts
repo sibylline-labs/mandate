@@ -39,6 +39,7 @@ import type {
   PaymentRailKind,
   RailResourceCancelHandler,
   SpendHopBudget,
+  SpendHopUse,
 } from "./types.js";
 
 /** Sign an outgoing payment proxy HTTP request with the leaf Mandate's `cnf.jwk` private key. */
@@ -81,7 +82,7 @@ export function createPaymentMandateGate(options: PaymentGateOptions = {}): Paym
     input: PaymentAuthorizeInput,
     grant: PaymentMandateGrant,
     hopBudgets: ReadonlyArray<SpendHopBudget>,
-    offlineUseCheck: { readonly chainDigest: string; readonly maxUses: number } | null,
+    offlineUseChecks: ReadonlyArray<SpendHopUse>,
     scopedIdempotencyKey: string | null,
     secrets: ReadonlyArray<string>,
   ): PaymentAuthorizeResult {
@@ -114,7 +115,7 @@ export function createPaymentMandateGate(options: PaymentGateOptions = {}): Paym
       }
       reservationId = reserved.reservationId;
 
-      if (offlineUseCheck !== null && !stateStore.incrementUse(offlineUseCheck.chainDigest, offlineUseCheck.maxUses)) {
+      if (offlineUseChecks.length > 0 && !stateStore.incrementUses(offlineUseChecks)) {
         stateStore.releaseSpend(reservationId);
         return makePaymentDenial("exhausted", "Offline mandate max_uses budget exhausted", secrets, false);
       }
@@ -219,7 +220,7 @@ export function createPaymentMandateGate(options: PaymentGateOptions = {}): Paym
         input,
         verified.grant,
         verified.hopBudgets,
-        verified.offlineUseCheck,
+        verified.offlineUseChecks,
         scopedIdempotencyKey,
         secrets,
       );
