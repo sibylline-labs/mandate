@@ -72,7 +72,13 @@ export type {
   CrossmintSubmitFormInput,
   CrossmintSubmitPaymentInput,
 } from "./crossmint-types.js";
-export { createMemorySpendHoldStore, type MemorySpendHoldStore } from "./hold-store.js";
+export {
+  createLedgerSpendHoldStore,
+  createMemorySpendHoldStore,
+  type LedgerSpendHoldStore,
+  type LedgerSpendHoldStoreOptions,
+  type MemorySpendHoldStore,
+} from "./hold-store.js";
 export { createPaymentMandateGate, signPaymentRequest } from "./gate.js";
 export {
   REDACTED_VALUE,

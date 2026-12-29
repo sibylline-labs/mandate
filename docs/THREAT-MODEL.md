@@ -78,7 +78,7 @@ Mandate separates **human intent** from **agent execution** through four cryptog
   - Revocation, cumulative caps, use counts, and the hold are decided in one atomic `SpendHoldStore.reserve` call. A store failure or timeout declines (`hold_unavailable`).
   - Every hop is counted under its own digest, so an agent and its sub-agents share the cap the agent was given.
   - Merchant names are reduced to letters, digits, and plain punctuation before they enter a receipt, and `verifyCardReceipt` rejects a sentence that disagrees with the signed fields.
-- **Residual Risk**: Card networks carry no proof-of-possession, so a stolen card can spend within the mandate's merchant, category, and amount limits until its root is revoked. Atomicity is only as strong as the hold store the issuer supplies.
+- **Residual Risk**: Card networks carry no proof-of-possession, so a stolen card can spend within the mandate's merchant, category, and amount limits until its root is revoked. `createLedgerSpendHoldStore` makes the hold atomic within one store; a custom hold store is only as strong as its own `reserve`.
 
 ## 4. Tier 1 Offline vs. Tier 2 Online Revocation & Accounting Boundaries
 

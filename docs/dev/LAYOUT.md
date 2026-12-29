@@ -85,7 +85,7 @@ packages/payments/                  # @sibylline-labs/mandate-payments ("depende
     ├── card-verify.ts              # Pure mandate-chain verification for one card purchase
     ├── card-authorizer.ts          # createCardAuthorizer: verify, reserve the hold, sign the receipt
     ├── card-receipt.ts             # Signed human-readable receipts (mandate-card-receipt+jws)
-    └── hold-store.ts               # In-memory SpendHoldStore
+    └── hold-store.ts               # SpendHoldStore over the core spend ledger, in memory or in a Durable Object
 packages/lab/                       # @sibylline-labs/mandate-lab ("dependencies": {}, Mandate inlined at build)
 ├── package.json                    # `mandate-lab` bin + browser-safe engine export
 ├── tsconfig.json                   # Declarations -> dist/ (.d.ts); JS comes from scripts/build-lab.ts

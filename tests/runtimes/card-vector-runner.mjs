@@ -1,16 +1,17 @@
 /**
  * Conformance evaluator for `vectors/card-jit-v1.json`, shared by Bun, Node.js, and workerd
  * (zero node:* imports). `prior` requests are authorized first; `revoked` then revokes the root.
+ * `createHolds(caseId)` supplies each case's hold store, which may answer asynchronously.
  */
 
-export async function runCardVectors(payments, suite) {
+export async function runCardVectors(payments, suite, createHolds = () => payments.createMemorySpendHoldStore()) {
   const results = [];
   const record = (id, ok, got) => results.push({ id, ok, detail: ok ? "pass" : `got ${JSON.stringify(got)}` });
   const { now, expectedRpId, expectedOrigin } = suite.options;
   const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign", "verify"]);
 
   for (const c of suite.cases) {
-    const holds = payments.createMemorySpendHoldStore();
+    const holds = createHolds(c.id);
     let rootId = null;
     const authorizer = payments.createCardAuthorizer({
       expectedRpId,
@@ -34,7 +35,7 @@ export async function runCardVectors(payments, suite) {
         { request: c.request, proof: c.proof, enrolledPasskeys: suite.enrolledPasskeys },
         { expectedRpId, expectedOrigin, now: () => now },
       );
-      if (verified.ok) holds.revokeRoot(verified.rootId);
+      if (verified.ok) await holds.revokeRoot(verified.rootId);
     }
     rootId = null;
     const got = await authorize(c.request);
