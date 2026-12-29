@@ -4,6 +4,9 @@ Annotated directory layout of `sibylline-labs/mandate`.
 
 ```text
 package.json                        # Root Bun/npm workspace scripts & devDependencies
+eris.config.ts                      # CI gates and source paths, read as text
+pragma.ts                           # Architecture rules; each packages/*/pragma.ts declares its package
+REVIEW.md                           # Review criteria for pull requests
 packages/core/
 ├── package.json                    # @sibylline-labs/mandate ("dependencies": {})
 ├── tsconfig.json                   # Full package ESM build -> dist/ (.js + .d.ts)

@@ -1,6 +1,6 @@
 {
   "name": "@sibylline-labs/mandate-executor",
-  "version": "0.1.0",
+  "version": "0.4.0",
   "description": "Drop-in Mandate v1 approval middleware for Executor (withApprovals and Approval<Input>)",
   "license": "MIT",
   "repository": {
@@ -51,7 +51,7 @@
   },
   "dependencies": {},
   "peerDependencies": {
-    "@sibylline-labs/mandate": "^0.1.0",
+    "@sibylline-labs/mandate": "^0.4.0",
     "apps": ">=0.0.1-beta.1"
   },
   "peerDependenciesMeta": {

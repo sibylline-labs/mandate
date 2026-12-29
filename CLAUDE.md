@@ -9,6 +9,7 @@ bun install --frozen-lockfile   # install workspace devDependencies (respects .n
 bun run typecheck               # strict TS check: core/executor/mcp WebCrypto-only, full packages, example app, and root scripts/tests
 bun run build                   # compile packages/{core,mcp,executor}/src -> dist (.js + .d.ts)
 bun run lint:ast-grep           # enforce core/testing/executor/mcp plane boundaries + run rule-tests/
+bun run lint:pragma             # architecture rules declared in pragma.ts (root and per package)
 bun run lint:hygiene            # enforce dependencies:{}, 300-LOC ceiling, layout, docs/ERRORS.md parity
 bun run lint:scrub              # scan tree and git history for private references or leaked literals
 bun run test:bun                # Bun unit, integration, CLI, OpenAPI, package, and golden vector suite
@@ -26,6 +27,7 @@ bun run ci                      # run all gates end-to-end
 ## Architectural Rules
 
 - **Zero runtime dependencies**: `packages/core/package.json`, `packages/executor/package.json`, `packages/mcp/package.json`, `packages/payments/package.json`, and `packages/lab/package.json` keep `"dependencies": {}`. Never add runtime packages to published workspace packages (`@sibylline-labs/mandate` and optional `apps` are declared strictly in `peerDependencies`). `packages/lab` inlines the Mandate packages into its bundle (`scripts/build-lab.ts`), so it has no peers.
+- **Plain `fetch` in published code**: published packages do not adopt a runtime HTTP or effect library (for example `@sibylline-labs/hera`); that would break the zero-dependency rule. The CLI JWKS load and the payment-rail adapters use `fetch`.
 - **Isolated pure-WebCrypto source planes**:
   - `packages/core/src/core/`, `packages/core/src/testing/`, `packages/executor/src/`, `packages/mcp/src/`, `packages/payments/src/`, and `packages/lab/src/` outside `cli/` — pure ES2022 + WebCrypto + Fetch API (`tsconfig.core.json` sets `"types": []`; `ast-grep` bans `node:*`, bare Node built-ins, and `cli/` imports).
   - `packages/core/src/cli/` — thin Node/Bun CLI (`verify`, `inspect`, `attenuate`, `exec`). With `packages/lab/src/cli/`, the only published planes allowed to import `node:*`.

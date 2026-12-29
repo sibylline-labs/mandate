@@ -1,6 +1,6 @@
 {
   "name": "@sibylline-labs/mandate-lab",
-  "version": "0.1.0",
+  "version": "0.4.0",
   "description": "Runnable lab that replays five protocol failures in AP2 v0.2 and Verifiable Intent v0.1, then runs Mandate on the same inputs",
   "license": "MIT",
   "repository": {
@@ -50,7 +50,7 @@
   },
   "dependencies": {},
   "devDependencies": {
-    "@sibylline-labs/mandate": "^0.1.0",
-    "@sibylline-labs/mandate-payments": "^0.1.0"
+    "@sibylline-labs/mandate": "^0.4.0",
+    "@sibylline-labs/mandate-payments": "^0.4.0"
   }
 }

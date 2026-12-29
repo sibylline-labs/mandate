@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Stamps a package directory for publish: sets `version` and, when the package peers on
 # the core package, sets that peer to ^<version> so it includes the core released with it.
-# Workspace manifests keep ^0.1.0, which matches the workspace core.
+# A workspace range must match the workspace core version, or the install resolves from the registry.
 set -euo pipefail
 
 usage="usage: stamp-release.sh <package-dir> <version>"

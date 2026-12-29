@@ -45,6 +45,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run build
       - run: bun run typecheck
+      - run: bun run lint:pragma
       - run: bun run test:bun
       - run: bun run test:playground-e2e
 
