@@ -43,7 +43,7 @@ export async function multiHopDelegation({ passkey, user, agent, subAgent }: Wor
   const widenedCode = widened.ok ? "ok" : widened.code;
 
   return {
-    id: "multi-hop-delegation",
+    id: "multihop-cnf",
     title: "An agent cannot hand a sub-agent a smaller budget",
     target: "Verifiable Intent v0.1",
     finding:
@@ -115,7 +115,7 @@ export async function midCheckoutRevocation({ passkey, user, agent }: World): Pr
   const afterCode = after._tag === "refused" ? after.code : "ok";
 
   return {
-    id: "mid-checkout-revocation",
+    id: "live-revocation",
     title: "The user changes their mind and the credential does not notice",
     target: "Verifiable Intent v0.1, AP2 v0.2",
     finding:

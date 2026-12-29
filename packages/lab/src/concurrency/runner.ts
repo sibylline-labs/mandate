@@ -37,7 +37,7 @@ export function runMandateConcurrencyDst(input: ConcurrencyDstInput): Concurrenc
         seed: current,
         minimalSteps: shrink(schedule, mode, violated).steps,
         invariantViolated: violated,
-        reproCommand: `bunx @sibylline-labs/mandate-lab --scenario concurrent-double-spend --seed ${current}`,
+        reproCommand: `bunx @sibylline-labs/mandate-lab --scenario double-spend-race --seed ${current}`,
       },
     };
   }

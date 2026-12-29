@@ -79,7 +79,7 @@ describe("concurrency runner", () => {
     const withHold =
       (patch: Partial<ConcurrencyDstReport>): MandateConcurrencyDst =>
       (input) => ({ ...runMandateConcurrencyDst(input), ...(input.mode === "mandate-hold" ? patch : {}) });
-    const scenarios = ["concurrent-double-spend"] as const;
+    const scenarios = ["double-spend-race"] as const;
 
     const modes: Array<string> = [];
     const report = await runLab({

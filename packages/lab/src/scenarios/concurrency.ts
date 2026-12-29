@@ -42,7 +42,7 @@ export async function concurrentDoubleSpend(
   const settled = (draws.length - codes.length) * DRAW;
 
   return {
-    id: "concurrent-double-spend",
+    id: "double-spend-race",
     title: "Racing agents each pass the same budget check",
     target: "AP2 v0.2 and Verifiable Intent v0.1 budget evaluation",
     finding:

@@ -30,11 +30,11 @@ export interface LabOptions {
 export async function runLab(options: LabOptions = {}): Promise<LabReport> {
   const { seed = DEFAULT_SEED, seedCount: count = DEFAULT_SEED_COUNT, concurrencyDst = runMandateConcurrencyDst } = options;
   const run: Readonly<Record<ScenarioId, (world: World) => Promise<ScenarioResult>>> = {
-    "multi-hop-delegation": multiHopDelegation,
+    "multihop-cnf": multiHopDelegation,
     "unknown-constraint": unknownConstraint,
-    "mid-checkout-revocation": midCheckoutRevocation,
-    "unguarded-signing": unguardedSigning,
-    "concurrent-double-spend": (world) => concurrentDoubleSpend(world, concurrencyDst, { seed, count }),
+    "live-revocation": midCheckoutRevocation,
+    "llm-policed-spend": unguardedSigning,
+    "double-spend-race": (world) => concurrentDoubleSpend(world, concurrencyDst, { seed, count }),
   };
 
   const world = await createWorld();

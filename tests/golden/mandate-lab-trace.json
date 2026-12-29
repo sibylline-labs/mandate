@@ -3,7 +3,7 @@
   "currency": "GBP",
   "scenarios": [
     {
-      "id": "multi-hop-delegation",
+      "id": "multihop-cnf",
       "title": "An agent cannot hand a sub-agent a smaller budget",
       "target": "Verifiable Intent v0.1",
       "finding": "L3 is terminal, so an orchestrator has no in-protocol way to give a sub-agent a narrower limit. If it lends its key instead, the sub-agent holds the whole budget.",
@@ -160,7 +160,7 @@
       }
     },
     {
-      "id": "mid-checkout-revocation",
+      "id": "live-revocation",
       "title": "The user changes their mind and the credential does not notice",
       "target": "Verifiable Intent v0.1, AP2 v0.2",
       "finding": "Neither spec defines a way for the user to revoke a delegated mandate that a verifier would see. A purchase signed 30 seconds after the user withdraws consent still verifies.",
@@ -238,7 +238,7 @@
       }
     },
     {
-      "id": "unguarded-signing",
+      "id": "llm-policed-spend",
       "title": "The spend check before signing is a sentence in a prompt",
       "target": "AP2 v0.2 reference shopping agent",
       "finding": "The sample's signing tool signs whatever amount the model passes. The instruction to check constraints first lives in the prompt, so an injected model can skip it and obtain a valid agent signature over any amount.",
@@ -311,7 +311,7 @@
       }
     },
     {
-      "id": "concurrent-double-spend",
+      "id": "double-spend-race",
       "title": "Racing agents each pass the same budget check",
       "target": "AP2 v0.2 and Verifiable Intent v0.1 budget evaluation",
       "finding": "Both specs describe reading past spend, checking, then recording. Neither says those steps must be atomic, so an implementation that follows them literally can approve concurrent draws against the same stale total.",
@@ -401,7 +401,7 @@
               }
             ],
             "invariantViolated": "sum(settled) <= mandate.max",
-            "reproCommand": "bunx @sibylline-labs/mandate-lab --scenario concurrent-double-spend --seed 1"
+            "reproCommand": "bunx @sibylline-labs/mandate-lab --scenario double-spend-race --seed 1"
           }
         },
         "hold": {

@@ -19,11 +19,11 @@ export class LabError extends Error {
 }
 
 export const SCENARIO_IDS = [
-  "multi-hop-delegation",
+  "multihop-cnf",
   "unknown-constraint",
-  "mid-checkout-revocation",
-  "unguarded-signing",
-  "concurrent-double-spend",
+  "live-revocation",
+  "llm-policed-spend",
+  "double-spend-race",
 ] as const;
 export type ScenarioId = (typeof SCENARIO_IDS)[number];
 

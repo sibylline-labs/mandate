@@ -93,7 +93,7 @@ export async function unguardedSigning({ passkey, agent }: World): Promise<Scena
   const forgedCode = await verifySpend({ ...root, links: [forged] }, SIGNED);
 
   return {
-    id: "unguarded-signing",
+    id: "llm-policed-spend",
     title: "The spend check before signing is a sentence in a prompt",
     target: "AP2 v0.2 reference shopping agent",
     finding:
