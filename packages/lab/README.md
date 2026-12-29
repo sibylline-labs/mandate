@@ -1,6 +1,6 @@
 # `@sibylline-labs/mandate-lab`
 
-Replays five protocol failures in **AP2 v0.2** and **Verifiable Intent v0.1**, then runs **Mandate** on the same inputs. No account, network access or configuration needed.
+Replays five failures, each scoped to what it actually hits: the **AP2 v0.2** protocol or its reference sample, and the **Verifiable Intent v0.1** protocol or its reference SDK defaults. It then runs **Mandate** on the same inputs. No account, network access or configuration needed.
 
 ```bash
 bunx @sibylline-labs/mandate-lab
