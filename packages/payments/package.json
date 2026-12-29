@@ -1,6 +1,6 @@
 {
   "name": "@sibylline-labs/mandate-payments",
-  "version": "0.1.0",
+  "version": "0.4.0",
   "description": "Zero-dependency Mandate v1 payment-rail adapters for Crossmint Agent Cards/Checkouts and AgentCard virtual cards",
   "license": "MIT",
   "repository": {
@@ -49,6 +49,6 @@
   },
   "dependencies": {},
   "peerDependencies": {
-    "@sibylline-labs/mandate": "^0.1.0"
+    "@sibylline-labs/mandate": "^0.4.0"
   }
 }

@@ -8,7 +8,7 @@ import { runInspect } from "./commands/inspect.js";
 import { runVerify } from "./commands/verify.js";
 import { defaultCliIo, type CliIo } from "./format.js";
 
-export const CLI_VERSION = "0.1.0";
+export const CLI_VERSION = "0.4.0";
 
 export const CLI_USAGE = [
   "Usage: mandate <command> [options]",

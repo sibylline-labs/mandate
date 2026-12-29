@@ -1,6 +1,6 @@
 {
   "name": "@sibylline-labs/mandate",
-  "version": "0.1.0",
+  "version": "0.4.0",
   "description": "Passkey-signed, monotonically attenuating cryptographic authority for AI agents (Spec v1, zero-dependency WebCrypto core and CLI)",
   "license": "MIT",
   "repository": {
