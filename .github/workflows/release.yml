@@ -161,14 +161,14 @@ jobs:
             exit 1
           fi
 
-      - name: Stamp version and publish
+      - name: Stamp version and core peer range, then publish
         working-directory: packages/core
         run: |
           if [[ "$(npm view --ignore-scripts "@sibylline-labs/mandate@${TAG#v}" version 2>/dev/null || true)" == "${TAG#v}" ]]; then
             echo "@sibylline-labs/mandate@${TAG#v} is already published"
             exit 0
           fi
-          npm pkg set version="${TAG#v}" --ignore-scripts
+          "$GITHUB_WORKSPACE/scripts/stamp-release.sh" . "${TAG#v}"
           if [[ "$PRERELEASE" == true ]]; then dist=next; else dist=latest; fi
           npm publish --dry-run --ignore-scripts --tag "$dist"
           npm publish --access public --ignore-scripts --tag "$dist"
@@ -224,14 +224,14 @@ jobs:
             exit 1
           fi
 
-      - name: Stamp version and publish
+      - name: Stamp version and core peer range, then publish
         working-directory: ${{ matrix.dir }}
         run: |
           if [[ "$(npm view --ignore-scripts "${PKG_NAME}@${TAG#v}" version 2>/dev/null || true)" == "${TAG#v}" ]]; then
             echo "${PKG_NAME}@${TAG#v} is already published"
             exit 0
           fi
-          npm pkg set version="${TAG#v}" --ignore-scripts
+          "$GITHUB_WORKSPACE/scripts/stamp-release.sh" . "${TAG#v}"
           if [[ "$PRERELEASE" == true ]]; then dist=next; else dist=latest; fi
           npm publish --dry-run --ignore-scripts --tag "$dist"
           npm publish --access public --ignore-scripts --tag "$dist"

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 function walkJs(dir: string): string[] {
@@ -56,8 +56,8 @@ describe("package zero-dependency and tarball contract", () => {
     }
   });
 
-  // admits: boundary-io: packs core, executor, and mcp with npm pack and installs all three tarballs into an isolated Node consumer directory to verify ESM imports and CLI execution with zero workspace links.
-  test("npm pack tarballs for core, executor, and mcp install cleanly and run in an isolated Node consumer", () => {
+  // admits: boundary-io: stamps copies of every package with the release script, then packs and installs core, mcp, executor, and payments in an isolated Node consumer; npm refuses the install when a peer range excludes the stamped core.
+  test("release-stamped tarballs peer on the core released with them, install cleanly, and run in an isolated Node consumer", () => {
     const scratchBase = join(process.cwd(), "data/scratch");
     mkdirSync(scratchBase, { recursive: true });
     const dir = mkdtempSync(join(scratchBase, "pkg-"));
@@ -67,10 +67,28 @@ describe("package zero-dependency and tarball contract", () => {
       mkdirSync(packDir, { recursive: true });
       mkdirSync(consumerDir, { recursive: true });
 
+      const version = "9.8.7";
       const tarballs: Array<string> = [];
-      for (const pkgDir of ["packages/core", "packages/mcp", "packages/executor", "packages/payments"]) {
+      for (const [name, corePeer] of [
+        ["core", undefined],
+        ["mcp", `^${version}`],
+        ["executor", `^${version}`],
+        ["payments", `^${version}`],
+        ["lab", undefined],
+      ] as const) {
+        const pkgDir = join(dir, name);
+        cpSync(join("packages", name), pkgDir, { recursive: true });
+        const stamp = spawnSync("scripts/stamp-release.sh", [pkgDir, version], { encoding: "utf8" });
+        expect(stamp.status).toBe(0);
+        const stamped = JSON.parse(readFileSync(join(pkgDir, "package.json"), "utf8")) as {
+          version: string;
+          peerDependencies?: Record<string, string>;
+        };
+        expect(stamped.version).toBe(version);
+        expect(stamped.peerDependencies?.["@sibylline-labs/mandate"]).toBe(corePeer);
+        if (name === "lab") continue; // self-contained bundle: nothing for the consumer to resolve
         const pack = spawnSync("npm", ["pack", "--ignore-scripts", "--silent", "--pack-destination", packDir], {
-          cwd: join(process.cwd(), pkgDir),
+          cwd: pkgDir,
           encoding: "utf8",
         });
         expect(pack.status).toBe(0);
@@ -129,5 +147,5 @@ describe("package zero-dependency and tarball contract", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
-  });
+  }, 60_000); // a dozen npm subprocesses
 });
