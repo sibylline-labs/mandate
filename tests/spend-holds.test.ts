@@ -1,4 +1,3 @@
-import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
 import {
   createMemorySpendStore,
@@ -10,32 +9,14 @@ import {
   type MandateWakeRecord,
   type SpendLedgerStore,
   type SpendPlan,
-  type SqlSpendStorage,
 } from "../packages/core/src/index.js";
 import { createMemoryAuthority, createSoftAuthenticator } from "../packages/core/src/testing/index.js";
+import { sqliteStorage } from "./support/sqlite-storage.js";
 import { runCheckThenChargeSchedule, runHoldSchedule, SPEND_REGISTRY, spendScope } from "./support/spend-schedules.js";
 
 const SEEDS = 1000;
 const NOW = 1_760_000_000;
 const ctx = { registry: SPEND_REGISTRY };
-
-/** `ctx.storage` of a SQLite Durable Object, over bun:sqlite. */
-function sqliteStorage(): SqlSpendStorage {
-  const db = new Database(":memory:");
-  return {
-    sql: {
-      exec: (query, ...bindings) => {
-        if (bindings.length === 0 && query.includes("CREATE TABLE")) {
-          db.exec(query);
-          return { toArray: () => [] };
-        }
-        const rows = db.query(query).all(...bindings) as Array<Record<string, unknown>>;
-        return { toArray: () => rows };
-      },
-    },
-    transactionSync: (fn) => db.transaction(fn)(),
-  };
-}
 
 const stores: ReadonlyArray<readonly [string, () => SpendLedgerStore]> = [
   ["memory", createMemorySpendStore],
@@ -68,6 +49,26 @@ describe("seeded racing schedules", () => {
 });
 
 describe.each(stores)("spend ledger over the %s store", (_name, makeStore) => {
+  // admits: algorithmic: a caller that groups ledger calls relies on an outer failure undoing the calls that had finished.
+  test("an outer transaction undoes a finished inner reserve", () => {
+    const store = makeStore();
+    const ledger = createSpendLedger({ store, now: () => NOW });
+    const reserve = (key: string) => ledger.reserve({ plan: planOf(500, 200), idempotency_key: key });
+    expect(() =>
+      store.transaction(() => {
+        reserve("a");
+        throw new Error("later step failed");
+      }),
+    ).toThrow("later step failed");
+    expect(ledger.balance("root", spendScope(500))).toBeUndefined();
+    expect(ledger.findHold("root", "a")).toBeUndefined();
+    store.transaction(() => {
+      reserve("b");
+      expect(() => store.transaction(() => { reserve("c"); throw new Error("inner"); })).toThrow("inner");
+    });
+    expect(ledger.balance("root", spendScope(500))?.held).toBe(200);
+  });
+
   // admits: algorithmic: an expired hold's money was given to another buyer, so a clock moving back must not let both capture.
   test("an expired hold stays ended when the clock runs backwards", () => {
     let clock = NOW;

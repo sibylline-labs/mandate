@@ -92,11 +92,12 @@ export function createSqlSpendStore(storage: SqlSpendStorage): SpendLedgerStore 
   return {
     transaction: (fn) => {
       prepare();
+      const nested = inTransaction;
       inTransaction = true;
       try {
         return storage.transactionSync(fn);
       } finally {
-        inTransaction = false;
+        inTransaction = nested;
       }
     },
     getBucket: (mandateId, scope) => {

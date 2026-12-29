@@ -1,8 +1,9 @@
 /**
  * Execute 100% of `vectors/*.json` against compiled `packages/core/dist/index.js`
  * PLUS `@sibylline-labs/mandate-executor/core` and `@sibylline-labs/mandate-mcp`
- * middleware checks inside Cloudflare `workerd` with ZERO `nodejs_compat` flags, then race
- * spend holds against revocation in a SQLite Durable Object.
+ * middleware checks inside Cloudflare `workerd` with ZERO `nodejs_compat` flags. Spend holds
+ * race revocation, and the card authorizer runs its vectors and a purchase race, over a
+ * SQLite Durable Object.
  */
 
 import { spawnSync } from "node:child_process";
@@ -61,6 +62,50 @@ export class SpendObject extends DurableObject {
   }
 }
 
+const cardSuite = ${cardJit};
+
+export class CardHolds extends DurableObject {
+  holds = mandatePayments.createLedgerSpendHoldStore({
+    store: mandate.createSqlSpendStore(this.ctx.storage),
+    now: () => cardSuite.options.now,
+  });
+
+  reserve(request) {
+    return this.holds.reserve(request);
+  }
+  revokeRoot(rootId) {
+    this.holds.revokeRoot(rootId);
+  }
+}
+
+const cardHolds = (env, name) => env.CARD_HOLDS.get(env.CARD_HOLDS.idFromName(name));
+
+// The vectors' mandate allows 5000 in total, so 3 of these 8 purchases fit.
+async function raceCardPurchases(env) {
+  const { now, expectedRpId, expectedOrigin } = cardSuite.options;
+  const { proof, request } = cardSuite.cases.find((c) => c.id === "approve_root");
+  const { privateKey } = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign", "verify"]);
+  const authorizer = mandatePayments.createCardAuthorizer({
+    expectedRpId,
+    expectedOrigin,
+    now: () => now,
+    holds: { reserve: (hold) => cardHolds(env, hold.rootId).reserve(hold) },
+    receiptKey: { kid: "race", privateKey },
+  });
+  const raced = await Promise.all(
+    Array.from({ length: 8 }, (_, i) =>
+      authorizer.authorize({
+        request: { ...request, authorizationId: "race-" + i, amountCents: 1500 },
+        proof,
+        enrolledPasskeys: cardSuite.enrolledPasskeys,
+      }),
+    ),
+  );
+  const codes = raced.map((r) => r.code).sort().join();
+  const want = [...Array(3).fill("approved"), ...Array(5).fill("cap_exceeded")].join();
+  if (codes !== want) throw new Error("card purchases in a Durable Object: " + codes);
+}
+
 async function raceSpendHolds(env) {
   const stub = env.SPEND.get(env.SPEND.idFromName("race"));
   const raced = await Promise.all(Array.from({ length: 10 }, (_, i) => stub.buy("buy-" + (i % 8), 100)));
@@ -76,12 +121,13 @@ async function raceSpendHolds(env) {
 export default {
   async test(_controller, env) {
     await raceSpendHolds(env);
+    await raceCardPurchases(env);
     const summary = await runGoldenVectors(mandate, suites);
     if (summary.failures.length > 0 || summary.total !== 72) {
       throw new Error("workerd vector failures: " + JSON.stringify(summary.failures));
     }
 
-    const cards = await runCardVectors(mandatePayments, ${cardJit});
+    const cards = await runCardVectors(mandatePayments, cardSuite, (id) => cardHolds(env, "vector-" + id));
     if (cards.failures.length > 0 || cards.total !== 23) {
       throw new Error("workerd card vector failures: " + JSON.stringify(cards.failures));
     }
@@ -221,7 +267,7 @@ export default {
       throw new Error("payments workerd cascade revoke failed: " + JSON.stringify({ closedCardId, cascade, oauthCalls }));
     }
 
-    console.log("workerd: " + summary.passed + "/" + summary.total + " golden vectors + " + cards.total + " card vectors + executor/core + mcp + payments + Durable Object spend holds passed (zero nodejs_compat)");
+    console.log("workerd: " + summary.passed + "/" + summary.total + " golden vectors + " + cards.total + " card vectors over a SQLite Durable Object + executor/core + mcp + payments + Durable Object spend holds passed (zero nodejs_compat)");
   },
 };
 `;
@@ -258,9 +304,15 @@ const mandateWorker :Workerd.Worker = (
     (name = "worker.mjs", esModule = embed "worker.mjs"),
   ],
   compatibilityDate = "2026-10-01",
-  durableObjectNamespaces = [(className = "SpendObject", uniqueKey = "spend", enableSql = true)],
+  durableObjectNamespaces = [
+    (className = "SpendObject", uniqueKey = "spend", enableSql = true),
+    (className = "CardHolds", uniqueKey = "card-holds", enableSql = true),
+  ],
   durableObjectStorage = (localDisk = "disk"),
-  bindings = [(name = "SPEND", durableObjectNamespace = "SpendObject")],
+  bindings = [
+    (name = "SPEND", durableObjectNamespace = "SpendObject"),
+    (name = "CARD_HOLDS", durableObjectNamespace = "CardHolds"),
+  ],
 );
 `;
 

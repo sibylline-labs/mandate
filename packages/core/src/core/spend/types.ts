@@ -75,7 +75,8 @@ export type SpendLedgerResult = SpendHoldGranted | SpendHoldRefusal;
 
 /**
  * Synchronous storage port. `transaction` must run `fn` with no other operation on the same
- * store interleaved, and must undo its writes when `fn` throws. A store reached over an `await`
+ * store interleaved, and must undo its writes when `fn` throws. Transactions nest: an outer throw
+ * also undoes what an inner transaction finished. A store reached over an `await`
  * cannot implement this port, which is what keeps a check and its write inseparable.
  */
 export interface SpendLedgerStore {

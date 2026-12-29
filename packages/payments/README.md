@@ -119,17 +119,41 @@ What to know before going live:
 - **Several merchants need several scopes.** `merchant` holds one ref, and each scope has its own limit. When more than one scope covers a purchase, the first in code-point order is charged.
 - **Retransmissions are safe.** The same `authorizationId` and purchase returns the original hold instead of taking a second one.
 
-### Bringing your own hold store
+### Durable holds
 
-`createMemorySpendHoldStore` lives in one process and forgets on restart. For production, implement the single method on `SpendHoldStore`:
+`createMemorySpendHoldStore` lives in one process and forgets on restart. In production, keep the holds in a SQLite Durable Object, one per mandate root:
 
 ```ts
-const holds: SpendHoldStore = {
-  reserve: (request) => env.HOLDS.get(env.HOLDS.idFromName(request.rootId)).reserve(request),
-};
+import { DurableObject } from "cloudflare:workers";
+import { createSqlSpendStore } from "@sibylline-labs/mandate";
+import { createCardAuthorizer, createLedgerSpendHoldStore, type SpendHoldRequest } from "@sibylline-labs/mandate-payments";
+
+export class CardHolds extends DurableObject {
+  holds = createLedgerSpendHoldStore({ store: createSqlSpendStore(this.ctx.storage) });
+
+  reserve(request: SpendHoldRequest) {
+    return this.holds.reserve(request);
+  }
+  capture(rootId: string, authorizationId: string, amountCents?: number) {
+    return this.holds.capture(rootId, authorizationId, amountCents);
+  }
+}
+
+// In the Worker that answers the processor:
+const authorizer = createCardAuthorizer({
+  // ...the options shown above, with
+  holds: { reserve: (request) => env.CARD_HOLDS.get(env.CARD_HOLDS.idFromName(request.rootId)).reserve(request) },
+});
 ```
 
-`reserve` must check revocation, check every hop's cap and use count, and record the hold as one atomic step. A Durable Object named by `rootId` gives you that, because every purchase under a mandate reaches the same object. Capture, release, and revocation stay between you and your store.
+Both stores run on the [spend ledger](../../docs/ARCHITECTURE.md#spend-holds) in `@sibylline-labs/mandate`, so they follow the same rules:
+
+- `capture` and `release` return `true` only for the call that did the work, so a repeated webhook cannot settle twice.
+- A lapsed hold can no longer be captured, because its amount may already be held for another purchase. If you clear late, set `holdTtlSeconds` to cover it (at most 31 days; a longer value is shortened, and the decision reports the real expiry).
+- `revokeRoot` declines every later purchase and ends the root's live holds, so capture anything you still intend to settle first.
+- A use counts when a purchase is approved and stays spent if the hold is released or lapses.
+
+Any other `SpendHoldStore` works too. Its `reserve` must check revocation, check every hop's cap and use count, and record the hold as one atomic step.
 
 ### Latency
 

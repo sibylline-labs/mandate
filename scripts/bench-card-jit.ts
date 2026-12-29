@@ -101,15 +101,14 @@ async function benchPure(card: Card): Promise<boolean> {
 
 const WORKER_SOURCE = `
 import { DurableObject } from "cloudflare:workers";
-import { createCardAuthorizer, createMemorySpendHoldStore } from "../../packages/payments/dist/index.js";
+import { createSqlSpendStore } from "../../packages/core/dist/index.js";
+import { createCardAuthorizer, createLedgerSpendHoldStore } from "../../packages/payments/dist/index.js";
 
 // One object per mandate root. The output gate holds each reply until the write is on disk.
 export class Holds extends DurableObject {
-  store = createMemorySpendHoldStore();
+  holds = createLedgerSpendHoldStore({ store: createSqlSpendStore(this.ctx.storage) });
   reserve(request) {
-    const result = this.store.reserve(request);
-    if (result.ok && !result.replayed) this.ctx.storage.put("hold:" + request.holdId, request);
-    return result;
+    return this.holds.reserve(request);
   }
 }
 

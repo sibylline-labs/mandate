@@ -18,20 +18,23 @@ export function createMemorySpendStore(): SpendLedgerStore {
   const byKey = new Map<string, string>();
   const active = new Set<string>();
   const revoked = new Set<string>();
-  let undo: Array<() => void> = [];
+  const undo: Array<() => void> = [];
+  let depth = 0;
 
   const activeHolds = (): Array<SpendHold> => [...active].map((id) => holds.get(id)!);
 
   return {
     transaction: (fn) => {
-      undo = [];
+      const mark = undo.length;
+      depth += 1;
       try {
         return fn();
       } catch (err) {
-        for (const step of undo.reverse()) step();
+        while (undo.length > mark) undo.pop()!();
         throw err;
       } finally {
-        undo = [];
+        depth -= 1;
+        if (depth === 0) undo.length = 0;
       }
     },
     getBucket: (mandateId, scope) => buckets.get(keyOf(mandateId, scope)),

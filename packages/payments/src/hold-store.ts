@@ -1,77 +1,128 @@
-/** In-memory `SpendHoldStore` for tests, demos, and single-process servers. */
+/**
+ * `SpendHoldStore` over the core spend ledger, which owns every hold's state and every cap.
+ *
+ * The ledger counts money only, so each hop's `max_uses` is a second bucket in which every
+ * purchase settles one unit. Settled units never come back, so a use outlives its hold.
+ */
 
-import type { SpendHoldRequest, SpendHoldStore } from "./card-types.js";
+import {
+  createMemorySpendStore,
+  createSpendLedger,
+  SPEND_HOLD_TTL_MAX,
+  type SpendHold,
+  type SpendLedgerStore,
+} from "@sibylline-labs/mandate";
+import type { SpendHoldRequest, SpendHoldResult, SpendHoldStore } from "./card-types.js";
 
-export interface MemorySpendHoldStore extends SpendHoldStore {
-  /** Turn a hold into permanent spend, optionally for less than was held. */
+export interface LedgerSpendHoldStoreOptions {
+  /** `createSqlSpendStore(ctx.storage)` in a Durable Object named by `rootId`. */
+  readonly store: SpendLedgerStore;
+  /** Epoch seconds from the store's own host. Defaults to the system clock. */
+  readonly now?: () => number;
+}
+
+export interface LedgerSpendHoldStore extends SpendHoldStore {
+  readonly reserve: (request: SpendHoldRequest) => SpendHoldResult;
+  /** Turn a live hold into permanent spend, optionally for less than was held. True only for the call that did it. */
   readonly capture: (rootId: string, holdId: string, amountCents?: number) => boolean;
-  /** Give an uncaptured hold's amount back to every hop. Its use stays spent. */
+  /** Give a live hold's amount back to every hop. Its use stays spent. True only for the call that did it. */
   readonly release: (rootId: string, holdId: string) => boolean;
+  /** Refuse the root for good and end its live holds, which can then no longer be captured. */
   readonly revokeRoot: (rootId: string) => void;
 }
 
-interface HoldRecord {
-  readonly request: SpendHoldRequest;
-  readonly state: "held" | "captured" | "released";
-  readonly amountCents: number;
-}
+export type MemorySpendHoldStore = LedgerSpendHoldStore;
 
-const isLive = (hold: HoldRecord, now: number): boolean =>
-  hold.state === "captured" || (hold.state === "held" && now < hold.request.expiresAt);
+const USES_SCOPE = "max_uses";
+/** The authorizer has already checked every hop's expiry, so the ledger gets the last date it accepts. */
+const NO_EXPIRY = 253_402_300_799;
 
-/** Create an empty store. `reserve` runs without awaiting, so racing calls cannot interleave. */
-export function createMemorySpendHoldStore(): MemorySpendHoldStore {
-  const holdsByRoot = new Map<string, Map<string, HoldRecord>>();
-  const revoked = new Set<string>();
+const refused = (code: Extract<SpendHoldResult, { ok: false }>["code"]): SpendHoldResult => ({ ok: false, code });
+const held = (hold: SpendHold, replayed: boolean): SpendHoldResult => ({ ok: true, expiresAt: hold.expires_at, replayed });
+
+/** Back the card authorizer's holds with any core ledger store. Does no I/O until the first call. */
+export function createLedgerSpendHoldStore(options: LedgerSpendHoldStoreOptions): LedgerSpendHoldStore {
+  const { store } = options;
+  const ledger = createSpendLedger(options);
+
+  const spendUse = (hops: SpendHoldRequest["hops"], moneyHoldId: string): void => {
+    const budgets = hops.map((hop) => ({ mandate_id: hop.hopId, scope: USES_SCOPE, max: hop.maxUses }));
+    const use = ledger.reserve({
+      plan: { scope: USES_SCOPE, amount: 1, exp: NO_EXPIRY, budgets },
+      idempotency_key: `use:${moneyHoldId}`,
+    });
+    // Thrown inside the transaction, so the money hold is undone with it.
+    const spent = use._tag === "refused" ? use : ledger.capture({ hold_id: use.hold.hold_id });
+    if (spent._tag === "refused") throw new Error(`spend hold store: use not counted (${spent.code})`);
+  };
 
   return {
-    reserve: (request) => {
-      if (revoked.has(request.rootId)) return { ok: false, code: "revoked" };
-      const holds = holdsByRoot.get(request.rootId) ?? new Map<string, HoldRecord>();
+    reserve: (request) =>
+      store.transaction(() => {
+        if (store.isRevoked(request.rootId)) return refused("revoked");
+        // Root last: the ledger scopes idempotency keys to the last hop, and hold IDs are unique per root.
+        const hops = [...request.hops].reverse();
+        const scope = `${request.chainDigest} ${request.scope}`;
 
-      const existing = holds.get(request.holdId);
-      if (existing !== undefined) {
-        const same =
-          existing.request.chainDigest === request.chainDigest &&
-          existing.request.scope === request.scope &&
-          isLive(existing, request.now);
-        return same
-          ? { ok: true, expiresAt: existing.request.expiresAt, replayed: true }
-          : { ok: false, code: "hold_conflict" };
-      }
-
-      for (const hop of request.hops) {
-        let spent = 0;
-        let uses = 0;
-        for (const hold of holds.values()) {
-          const match = hold.request.hops.find((item) => item.hopId === hop.hopId);
-          if (match === undefined) continue;
-          uses += 1;
-          if (match.scopeKey === hop.scopeKey && isLive(hold, request.now)) spent += hold.amountCents;
+        const prior = ledger.findHold(request.rootId, request.holdId);
+        if (prior?.status === "captured" && prior.scope === scope) return held(prior, true);
+        if (prior === undefined && hops.some((hop) => (ledger.balance(hop.hopId, USES_SCOPE)?.settled ?? 0) >= hop.maxUses)) {
+          return refused("exhausted");
         }
-        if (spent + request.amountCents > hop.capCents) return { ok: false, code: "cap_exceeded" };
-        if (uses >= hop.maxUses) return { ok: false, code: "exhausted" };
-      }
 
-      holds.set(request.holdId, { request, state: "held", amountCents: request.amountCents });
-      holdsByRoot.set(request.rootId, holds);
-      return { ok: true, expiresAt: request.expiresAt, replayed: false };
-    },
+        const result = ledger.reserve({
+          plan: {
+            scope,
+            amount: request.amountCents,
+            exp: NO_EXPIRY,
+            budgets: hops.map((hop) => ({ mandate_id: hop.hopId, scope: hop.scopeKey, max: hop.capCents })),
+          },
+          idempotency_key: request.holdId,
+          ttl_seconds: Math.min(request.expiresAt - request.now, SPEND_HOLD_TTL_MAX),
+        });
+        if (result._tag !== "refused") {
+          if (!result.replayed) spendUse(hops, result.hold.hold_id);
+          return held(result.hold, result.replayed);
+        }
+        switch (result.code) {
+          case "revoked":
+          case "cap_exceeded":
+            return refused(result.code);
+          case "idempotency_conflict":
+          case "hold_not_active":
+          case "hold_expired":
+            return refused("hold_conflict");
+          default:
+            throw new Error(`spend hold store: malformed request (${result.code})`);
+        }
+      }),
     capture: (rootId, holdId, amountCents) => {
-      const hold = holdsByRoot.get(rootId)?.get(holdId);
-      const amount = amountCents ?? hold?.amountCents ?? 0;
-      if (hold?.state !== "held" || !Number.isSafeInteger(amount) || amount < 1 || amount > hold.amountCents) return false;
-      holdsByRoot.get(rootId)!.set(holdId, { ...hold, state: "captured", amountCents: amount });
-      return true;
+      const hold = ledger.findHold(rootId, holdId);
+      if (hold === undefined) return false;
+      const result = ledger.capture({ hold_id: hold.hold_id, ...(amountCents !== undefined ? { amount: amountCents } : {}) });
+      return result._tag === "captured" && !result.replayed;
     },
     release: (rootId, holdId) => {
-      const hold = holdsByRoot.get(rootId)?.get(holdId);
-      if (hold?.state !== "held") return false;
-      holdsByRoot.get(rootId)!.set(holdId, { ...hold, state: "released" });
-      return true;
+      const hold = ledger.findHold(rootId, holdId);
+      if (hold === undefined) return false;
+      const result = ledger.release(hold.hold_id);
+      return result._tag === "released" && !result.replayed;
     },
     revokeRoot: (rootId) => {
-      revoked.add(rootId);
+      ledger.revoke([rootId]);
+    },
+  };
+}
+
+/** Holds for tests, demos, and single-process servers. Its clock is the latest request's `now`. */
+export function createMemorySpendHoldStore(): MemorySpendHoldStore {
+  let now = 0;
+  const holds = createLedgerSpendHoldStore({ store: createMemorySpendStore(), now: () => now });
+  return {
+    ...holds,
+    reserve: (request) => {
+      now = request.now;
+      return holds.reserve(request);
     },
   };
 }

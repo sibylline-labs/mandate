@@ -316,7 +316,7 @@ The authorization ID already belongs to a different purchase, or to a hold that 
 
 ### `hold_unavailable`
 The `SpendHoldStore` threw, or did not answer within `holdTimeoutMs` (`91`). The store may still have recorded the hold.
-**Fix:** Check the store's health. Release the hold by authorization ID, or let it lapse.
+**Fix:** Check the store's health. Release the hold by authorization ID, or let it lapse. `createLedgerSpendHoldStore` also throws on a request it cannot record, such as a `holdId` outside the idempotency-key character set.
 
 ## Attack Lab Error Codes
 
