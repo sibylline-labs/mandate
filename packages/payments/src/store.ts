@@ -12,6 +12,7 @@ import type {
   IdempotencyStore,
   PaymentStateStore,
   SpendHopBudget,
+  SpendHopUse,
   SpendReservationResult,
 } from "./types.js";
 
@@ -78,6 +79,14 @@ export function createMemoryPaymentStateStore(): PaymentStateStore {
       const current = usesByHop.get(hopId) ?? 0;
       if (current >= maxUses) return false;
       usesByHop.set(hopId, current + 1);
+      return true;
+    },
+    incrementUses: (hops: ReadonlyArray<SpendHopUse>) => {
+      const unique = new Map(hops.map((hop) => [hop.hopId, hop.maxUses]));
+      for (const [hopId, maxUses] of unique) {
+        if ((usesByHop.get(hopId) ?? 0) >= maxUses) return false;
+      }
+      for (const hopId of unique.keys()) usesByHop.set(hopId, (usesByHop.get(hopId) ?? 0) + 1);
       return true;
     },
     registerRootCap: (rootId: string, scopeKey: string, capCents: number) => {

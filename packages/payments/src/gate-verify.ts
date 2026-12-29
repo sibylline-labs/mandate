@@ -15,6 +15,7 @@ import {
   type MandateUseGranted,
   type ReplayStore,
 } from "@sibylline-labs/mandate";
+import { extractOfflineHops, type OfflineHopTerms } from "./gate-hops.js";
 import { redactPaymentText } from "./redact.js";
 import { parsePaymentScopeMax } from "./scopes.js";
 import type {
@@ -26,6 +27,7 @@ import type {
   PaymentMandateGrant,
   PaymentStateStore,
   SpendHopBudget,
+  SpendHopUse,
 } from "./types.js";
 
 const NON_TAMPER_CODES = new Set<PaymentDenialCode>([
@@ -60,7 +62,8 @@ export interface VerifiedPaymentCrypto {
   readonly ok: true;
   readonly grant: PaymentMandateGrant;
   readonly hopBudgets: ReadonlyArray<SpendHopBudget>;
-  readonly offlineUseCheck: { readonly chainDigest: string; readonly maxUses: number } | null;
+  /** One entry per hop of an offline chain; empty for online grants, whose Authority counts uses. */
+  readonly offlineUseChecks: ReadonlyArray<SpendHopUse>;
 }
 
 export interface VerifyCredentialContext {
@@ -74,32 +77,6 @@ export interface VerifyCredentialContext {
   readonly getJwks: () => MandateJwks | null;
   readonly setJwks: (jwks: MandateJwks) => void;
   readonly now: number;
-}
-
-function extractOfflineHopBudgets(
-  rootDigest: string,
-  rootScopes: ReadonlyArray<string>,
-  links: ReadonlyArray<{ readonly parent_digest: string; readonly scopes: ReadonlyArray<string> }>,
-  chainDigest: string,
-  requiredScope: string,
-  narrowsCtx: MandateNarrowsCtx,
-  registry: MandateRegistry,
-): ReadonlyArray<SpendHopBudget> | null {
-  const hops: Array<SpendHopBudget> = [];
-  const pushHop = (hopId: string, scopes: ReadonlyArray<string>): boolean => {
-    const covered = coveringScope(scopes, requiredScope, narrowsCtx);
-    if (covered === null) return false;
-    const capCents = parsePaymentScopeMax(covered, registry);
-    if (capCents === null) return false;
-    hops.push({ hopId, scopeKey: covered, capCents });
-    return true;
-  };
-  if (!pushHop(rootDigest, rootScopes)) return null;
-  for (let i = 0; i < links.length; i += 1) {
-    const hopId = i === links.length - 1 ? chainDigest : links[i + 1]!.parent_digest;
-    if (!pushHop(hopId, links[i]!.scopes)) return null;
-  }
-  return hops;
 }
 
 function extractOnlineHopBudgets(
@@ -151,7 +128,7 @@ async function checkOnlineStamp(
   return res.verified ? null : makePaymentDenial(res.reason, `Mandate stamp rejected: ${res.reason}`, secrets, true);
 }
 
-function buildOfflineVerifiedResult(
+async function buildOfflineVerifiedResult(
   tier: "offline" | "http_pop",
   input: PaymentAuthorizeInput,
   requiredScope: string,
@@ -160,24 +137,22 @@ function buildOfflineVerifiedResult(
     readonly chainDigest: string;
     readonly depth: number;
     readonly coveredBy: string | null;
-    readonly root: { readonly scopes: ReadonlyArray<string> };
-    readonly links: ReadonlyArray<{ readonly parent_digest: string; readonly scopes: ReadonlyArray<string> }>;
-    readonly leaf: { readonly max_uses: number };
+    readonly root: OfflineHopTerms;
+    readonly links: ReadonlyArray<OfflineHopTerms & { readonly parent_digest: string }>;
   },
   ctx: VerifyCredentialContext,
   secrets: ReadonlyArray<string>,
   popJti?: string,
-): VerifiedPaymentCrypto | PaymentDenial {
-  const hopBudgets = extractOfflineHopBudgets(
+): Promise<VerifiedPaymentCrypto | PaymentDenial> {
+  const hops = await extractOfflineHops(
     verified.rootDigest,
-    verified.root.scopes,
+    verified.root,
     verified.links,
-    verified.chainDigest,
     requiredScope,
     ctx.narrowsCtx,
     ctx.registry,
   );
-  if (hopBudgets === null) {
+  if (hops === null) {
     return makePaymentDenial("not_covered", "Chain scopes do not cover required payment scope", secrets, false);
   }
   return {
@@ -195,8 +170,8 @@ function buildOfflineVerifiedResult(
       depth: verified.depth,
       ...(popJti !== undefined ? { popJti } : {}),
     },
-    hopBudgets,
-    offlineUseCheck: { chainDigest: verified.chainDigest, maxUses: verified.leaf.max_uses },
+    hopBudgets: hops.budgets,
+    offlineUseChecks: hops.uses,
   };
 }
 
@@ -222,7 +197,7 @@ export async function verifyPaymentCredential(
       requiredScope,
     });
     if (!verified.ok) return makePaymentDenial(verified.code, verified.detail, secrets);
-    return buildOfflineVerifiedResult("offline", input, requiredScope, verified, ctx, secrets);
+    return await buildOfflineVerifiedResult("offline", input, requiredScope, verified, ctx, secrets);
   }
 
   if (input.credential.kind === "http_pop") {
@@ -242,7 +217,7 @@ export async function verifyPaymentCredential(
       scopeMapper: () => requiredScope,
     });
     if (!verified.ok) return makePaymentDenial(verified.code, verified.detail, secrets);
-    return buildOfflineVerifiedResult("http_pop", input, requiredScope, verified, ctx, secrets, verified.pop.jti);
+    return await buildOfflineVerifiedResult("http_pop", input, requiredScope, verified, ctx, secrets, verified.pop.jti);
   }
 
   // Tier 2: Online Authority spend
@@ -289,6 +264,6 @@ export async function verifyPaymentCredential(
       stamp: mandateStampOf(spendResult),
     },
     hopBudgets,
-    offlineUseCheck: null,
+    offlineUseChecks: [],
   };
 }

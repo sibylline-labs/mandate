@@ -111,6 +111,11 @@ export interface SpendHopBudget {
   readonly capCents: number;
 }
 
+export interface SpendHopUse {
+  readonly hopId: string;
+  readonly maxUses: number;
+}
+
 export interface ActiveRailResource {
   readonly rail: PaymentRailKind;
   readonly kind: "order_intent" | "checkout_run" | "virtual_card";
@@ -132,6 +137,8 @@ export interface PaymentStateStore {
   readonly reserveSpend: (hops: ReadonlyArray<SpendHopBudget>, amountCents: number) => SpendReservationResult;
   readonly releaseSpend: (reservationId: string) => void;
   readonly incrementUse: (hopId: string, maxUses: number) => boolean;
+  /** Count one use against every hop, or against none when any hop is exhausted. */
+  readonly incrementUses: (hops: ReadonlyArray<SpendHopUse>) => boolean;
   readonly registerRootCap: (rootId: string, scopeKey: string, capCents: number) => void;
   readonly getRootCap: (rootId: string, scopeKey: string) => number | undefined;
   readonly getHopSpent: (hopId: string, scopeKey: string) => number;

@@ -136,5 +136,6 @@ export {
   type PaymentStateStore,
   type RailResourceCancelHandler,
   type SpendHopBudget,
+  type SpendHopUse,
   type SpendReservationResult,
 } from "./types.js";

@@ -11,7 +11,7 @@ Runs identically in **Node.js (`>= 20`)**, **Bun**, **Cloudflare Workers (`worke
   - Tier 1 offline WebAuthn root + delegation chains (`verifyOfflineProof`)
   - Per-request ES256 HTTP Proof-of-Possession bound to leaf `cnf.jwk` (`verifyHttpRequest` / `signPaymentRequest`)
   - Tier 2 online Authority spend + JWKS `MandateStamp` verification (`createAuthorityClient` / `createMemoryAuthority`)
-  - Per-hop cumulative spend ceilings across root and every attenuated sub-agent link
+  - Per-hop cumulative spend ceilings and offline `max_uses` across root and every attenuated link: an agent and its sub-agents share one budget
   - Write-reconcile-key-first `Idempotency-Key` tracking before upstream `fetch()` calls
   - Cascading `revokeRoot()` cancelling every active Crossmint order intent / checkout run and AgentCard virtual card
 - **Crossmint adapter (`createCrossmintPaymentAdapter`)**:
