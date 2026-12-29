@@ -5,13 +5,13 @@
     "": {
       "name": "mandate-example-cloudflare-alchemy",
       "dependencies": {
-        "@sibylline-labs/mandate": "^0.3.0",
+        "@sibylline-labs/mandate": "^0.4.0",
       },
       "devDependencies": {
         "@alchemy.run/cloudflare": "2.0.0-beta.88",
         "@effect/platform-bun": "4.2.1",
         "@effect/platform-node": "4.2.1",
-        "@sibylline-labs/mandate-mcp": "^0.3.0",
+        "@sibylline-labs/mandate-mcp": "^0.4.0",
         "@types/bun": "1.4.4",
         "alchemy": "2.0.0-beta.88",
         "effect": "4.2.1",
@@ -174,9 +174,9 @@
 
     "@rolldown/pluginutils": ["@rolldown/pluginutils@1.1.2", "", {}, "sha512-9r1cDtD0TxNBF9lVoW3Xj29xy+K+6581w4SN++wpqCDp+PG7i6hL1iU6H3pxy0ULkApALahn4s8uvN/AsKAIWA=="],
 
-    "@sibylline-labs/mandate": ["@sibylline-labs/mandate@0.3.0", "", { "bin": { "mandate": "dist/cli/bin.js" } }, "sha512-sIRhIHnjD9xGOvGlKjpOJlcqM71nm/RqXOBNMwUA44UYms0i5TBEUbEMxeK5ddZkB2WGoRWLskH/Co8uhrPdDA=="],
+    "@sibylline-labs/mandate": ["@sibylline-labs/mandate@0.4.0", "", { "peerDependencies": { "@sibylline-labs/mandate": "^0.4.0" }, "bin": { "mandate": "dist/cli/bin.js" } }, "sha512-8RtTKooVsB7jLUbLOHyQf67Wrtknmg48fKNQgcq0uLtfM0lhP5lVK7BAQaRVManhQsD5sV41wkYafpnkcchi7w=="],
 
-    "@sibylline-labs/mandate-mcp": ["@sibylline-labs/mandate-mcp@0.3.0", "", { "peerDependencies": { "@sibylline-labs/mandate": "^0.1.0" } }, "sha512-i9GuD+9Y2QtsEfJgWNuDV2CMCdAykGXYL1hREJT2rBWK37NCOdWwheIDTOmb2xTHtttlSZbecUNB9+9uOvWYjg=="],
+    "@sibylline-labs/mandate-mcp": ["@sibylline-labs/mandate-mcp@0.4.0", "", { "peerDependencies": { "@sibylline-labs/mandate": "^0.4.0" } }, "sha512-Bnck0NIGRp5hlytk+FF7bTEkHk0m5JNNqZ8upoG11/7lHHB8GP9kZyi7LYpfUpqxhnPy4KouhCcBi0cbynLj3w=="],
 
     "@types/bun": ["@types/bun@1.4.4", "", { "dependencies": { "bun-types": "1.4.4" } }, "sha512-9wkRDXUXK124pEnAutE6n/l18j+i9GC5IAHK8TmX/2nlySETmky0OU6yL5U8pW1AoKh++AN9auDCr647BfurjQ=="],
 
