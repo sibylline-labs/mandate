@@ -10,6 +10,7 @@
 
 - `createPaymentMandateGate`: a delegated agent could spend its cap twice, once itself and once through a sub-agent it delegated to. The leaf hop was keyed by the chain digest, but the same hop was keyed by its own digest once it had a child. Every hop is now keyed by its own digest, as the card authorizer already does, so an agent and its sub-agents share one cap.
 - `max_uses` is now counted on every hop of an offline chain, so a sub-agent's draws consume its parents' `max_uses`.
+- The `@sibylline-labs/mandate` peer range now matches the core version released with this package. `0.3.0` declared `^0.1.0`, so npm installed core `0.1.0` beside it.
 
 ### Changed
 

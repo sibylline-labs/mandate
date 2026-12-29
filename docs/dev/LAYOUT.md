@@ -171,6 +171,7 @@ scripts/
 ├── build-lab.ts                    # bundles packages/lab into self-contained dist/ JS
 ├── check-hygiene.ts                # dependencies:{}, 300-LOC cap, layout, docs/ERRORS.md parity
 ├── scrub-check.ts                  # public-repo tree & git-history scrub gate
+├── stamp-release.sh                # release: stamps version + core peer range (^version) before npm publish
 ├── generate-vectors.ts             # deterministic golden vector generator
 └── test-workerd.ts                 # bundles all packages into workerd (zero nodejs_compat) + a Durable Object spend-hold race
 tests/                              # Bun unit/integration/CLI/OpenAPI/package tests, seeded spend schedules (support/), Node/Bun runners, e2e/{clean-room-examples,executor-live,playground-webauthn}.test.ts
