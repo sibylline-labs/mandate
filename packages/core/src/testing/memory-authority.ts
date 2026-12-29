@@ -3,7 +3,8 @@
  *
  * Pure WebCrypto, single-tenant, enforcing real `narrows()` containment,
  * synchronous post-await holder-session binding, ancestor-charged `max_uses`,
- * subtree revocation, JWKS attestation signing, and async request/sign/claim.
+ * subtree revocation, JWKS attestation signing, async request/sign/claim, spend holds,
+ * and sign/revoke wake events.
  */
 
 import * as c from "../core/index.js";
@@ -12,10 +13,12 @@ import type {
   MandateNodeClaims,
   MandateRefusalCode,
   MandateUseAttestationPayload,
+  MandateWakeRecord,
   P256PublicJwk,
   WebAuthnAssertion,
 } from "../core/index.js";
 import { createMemoryRequestHandlers } from "./memory-requests.js";
+import { createMemorySpendDoors } from "./memory-spend.js";
 import type {
   MemoryAuthority,
   MemoryAuthorityNode,
@@ -52,6 +55,9 @@ export function createMemoryAuthority(options: MemoryAuthorityOptions = {}): Mem
   const issuer = options.issuer ?? "https://authority.mandate.test";
   if (!c.isMandateIssuer(issuer)) throw new TypeError("createMemoryAuthority: issuer must be an https:// origin");
   const signUrlBase = (options.signUrlBase ?? `${issuer}/mandates/requests`).replace(/\/+$/, "");
+  if (options.onEvent !== undefined && !c.isMandateSignUrl(signUrlBase)) {
+    throw new TypeError("createMemoryAuthority: onEvent needs an https:// signUrlBase");
+  }
 
   const now = options.now ?? (() => Math.floor(Date.now() / 1000));
   const newId = c.createUlidFactory(() => now() * 1000);
@@ -86,11 +92,28 @@ export function createMemoryAuthority(options: MemoryAuthorityOptions = {}): Mem
   const remainingOn = (line: ReadonlyArray<StoredNode>): number =>
     c.mandateRemainingUses(line.map((n) => ({ max_uses: n.claims.max_uses, uses_spent: n.usesSpent })));
 
-  const admit = (handleHash: string | null, session: string, at: number): StoredNode | MandateRefusalCode => {
+  const ledger = c.createSpendLedger({ store: options.spendStore ?? c.createMemorySpendStore(), now, newId });
+
+  /** Runs after the state change has committed, so nothing here may throw into the caller. */
+  const emit = (build: () => MandateWakeRecord): void => {
+    if (options.onEvent === undefined) return;
+    try {
+      void Promise.resolve(options.onEvent(build())).catch(() => undefined);
+    } catch {
+      // A lost wake event is recovered by polling; a lost signature or revocation is not.
+    }
+  };
+
+  const nodeOf = (handleHash: string | null, session: string): StoredNode | MandateRefusalCode => {
     const id = handleHash === null ? undefined : byHash.get(handleHash);
     const node = id === undefined ? undefined : nodes.get(id);
     if (node === undefined) return "unknown_mandate";
-    if (node.holder !== null && node.holder !== session) return "mandate_out_of_path";
+    return node.holder !== null && node.holder !== session ? "mandate_out_of_path" : node;
+  };
+
+  const admit = (handleHash: string | null, session: string, at: number): StoredNode | MandateRefusalCode => {
+    const node = nodeOf(handleHash, session);
+    if (typeof node === "string") return node;
     if (isRevoked(node.claims.id)) return "revoked";
     if (at >= node.claims.exp) return "expired";
     return node;
@@ -141,8 +164,9 @@ export function createMemoryAuthority(options: MemoryAuthorityOptions = {}): Mem
     });
 
   const requestHandlers = createMemoryRequestHandlers({
-    orgUlid, signUrlBase, now, newId, nodes, byHash, requests, isRevoked, verifyPasskey, hasInvalidScopeOrDirectRootViolation,
+    orgUlid, signUrlBase, now, newId, nodes, byHash, requests, isRevoked, verifyPasskey, hasInvalidScopeOrDirectRootViolation, emit,
   });
+  const spendDoors = createMemorySpendDoors({ ledger, narrowsCtx, now, present, nodeOf, admit, lineOf, remainingOn });
 
   return {
     orgId: `org_${orgUlid}`,
@@ -234,12 +258,26 @@ export function createMemoryAuthority(options: MemoryAuthorityOptions = {}): Mem
       for (let id = queue.shift(); id !== undefined; id = queue.shift()) {
         const n = nodes.get(id);
         if (n === undefined) continue;
-        if (!n.revoked) { n.revoked = true; ended.push(id); }
+        if (!n.revoked) ended.push(id);
         queue.push(...n.children);
+      }
+      // First, because it can throw: a failed revoke must leave the nodes open to a retry.
+      ledger.revoke(ended);
+      for (const id of ended) nodes.get(id)!.revoked = true;
+      const at = now();
+      for (const id of ended) {
+        emit(() =>
+          c.mandateNodeRevokedEvent({
+            org_id: orgUlid, mandate_id: id, root_id: nodes.get(id)!.claims.root_id,
+            actor: "authority", actor_trust: "ours", url: `${issuer}/mandates/${id}`, at,
+          }),
+        );
       }
       return { revoked: ended };
     },
     ...requestHandlers,
+    ...spendDoors,
+    spend: ledger,
     node: (mandateId) => {
       const n = nodes.get(mandateId);
       return n === undefined

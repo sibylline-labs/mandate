@@ -5,6 +5,7 @@ export {
   type MemoryAuthorityNode,
   type MemoryAuthorityOptions,
 } from "./memory-authority.js";
+export type { MemorySpendDoors, MemorySpendHoldRequest, MemorySpendReserveRequest, MemorySpendResult } from "./memory-types.js";
 export {
   createSoftAuthenticator,
   type SignAssertionOverrides,

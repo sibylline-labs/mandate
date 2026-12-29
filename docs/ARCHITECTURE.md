@@ -102,6 +102,69 @@ To prevent bearer replay of a stolen `mandate-proof@1` bundle across HTTP reques
 
 Online authorities issue bearer handles (`mnd_<orgUlid>_<43-char-secret>`) and one-time claim tokens (`mct_<43-char-secret>`), storing only SHA-256 hashes. Spending a use returns a `MandateStamp` containing a compact ES256 JWS (`typ: "mandate-use+jws"`) verifiable against `/.well-known/jwks.json` via `verifyMandateStamp()`.
 
+### Spend Holds
+
+`max_uses` counts purchases; a spend hold bounds their total. For a scope whose registry entry has an integer `max` parameter, every hop of the delegation line keeps `settled + active holds <= max`, in integer minor units.
+
+| From | Event | To | Effect on every hop |
+|---|---|---|---|
+| none | `reserve` | `active` | the amount is held, or nothing is |
+| `active` | `capture` (up to the held amount, once) | `captured` | the captured part settles, the rest is freed |
+| `active` | `release` | `released` | the amount is freed |
+| `active` | `expires_at` passes | `expired` | the amount is freed |
+| `active` | any hop is revoked | `revoked` | the amount is freed |
+
+The four end states are final. Capture before moving money: a refused capture means the money must not move.
+
+```ts
+import { createSpendLedger, createSqlSpendStore, planSpend } from "@sibylline-labs/mandate";
+
+// In a SQLite Durable Object that holds the whole delegation tree:
+const ledger = createSpendLedger({ store: createSqlSpendStore(this.ctx.storage) });
+const plan = planSpend(line, "mandate:payments:spend?currency=USD&max=1299", { registry }); // line: claims, root first
+if (plan === null) return refuse("not_covered");
+
+const held = ledger.reserve({ plan, idempotency_key: "order-81", ttl_seconds: 600 });
+if (held._tag === "refused") return refuse(held.code);
+const paid = ledger.capture({ hold_id: held.hold.hold_id });
+if (paid._tag === "captured" && !paid.replayed) await chargeRail();
+```
+
+- **Atomicity.** The store port is synchronous, so no `await` can separate a check from its write. A store reached over the network cannot implement it. All hops of a line must live in one store.
+- **Authentication.** The ledger trusts its caller. Verify the handle or proof first, and check that the hold belongs to the presented mandate.
+- **Retries.** `replayed: true` means an earlier call already did this. If a crash separates the capture from the charge, retry the rail under its own idempotency key.
+- **Clock.** Time comes from the ledger's host, never from an edge verifier. Money stays held until an operation ends the hold, and an ended hold stays ended if that clock later runs backwards.
+- **Revocation.** Call `ledger.revoke(ids)` in the same transaction that revokes the nodes. It returns the holds it ended, so their rail authorizations can be voided.
+- **Currencies.** A scope that lists several currencies has one cap, counted in raw minor units across all of them. Sign one scope per currency to cap them apart.
+- **Expiry.** `reserve` ends overdue holds as it goes. `nextExpiry()` gives the time for an alarm that calls `expire()`. One call ends at most 100 holds, so with a longer backlog `reserve` can answer `cap_exceeded` until the backlog clears; call `expire()` until it returns nothing.
+
+### Wake Events
+
+A workflow that waits for a signature or must stop on revocation can be woken by a queue message instead of polling. `mandateRequestSignedEvent` and `mandateNodeRevokedEvent` build a `bus@1` record around a `bus-envelope@1` envelope:
+
+| `type` | `action` | `subjects` | `facts` | Workflow event type |
+|---|---|---|---|---|
+| `mandate.request` | `signed` | `mandate:request:<id>`, `mandate:node:<id>` | `request_id`, `mandate_id` | `mandate-request-signed` |
+| `mandate.node` | `revoked` | `mandate:node:<id>` | `mandate_id`, `root_id` | `mandate-node-revoked` |
+
+```ts
+const { revoked } = await authority.revoke(mandateId);
+const records = revoked.map((id) => mandateNodeRevokedEvent({ org_id, mandate_id: id, root_id, actor, actor_trust: "operator", url, at }));
+for (let i = 0; i < records.length; i += 100) {
+  await env.EVENTS_QUEUE.sendBatch(records.slice(i, i + 100).map((body) => ({ body })));
+}
+
+// In the consumer:
+const event = parseMandateWakeRecord(message.body);
+if (event !== null) await instance.sendEvent({ type: MANDATE_WORKFLOW_EVENT_TYPES[event.bus.type], payload: event });
+```
+
+- A cascade sends one event per revoked mandate, so a waiter on a descendant wakes without knowing its ancestors.
+- `delivery_id` depends only on the entity, so a repeated send can be dropped by id.
+- An event is a hint and carries no authority. The waiter re-reads the authority (`claim`, or a new `reserve`) before acting.
+- Send after the change commits, and keep a slow poll as the fallback: a queue failure must not undo a signature or a revocation.
+- Cloudflare Workflows refuse `.` in event types, which is why `MANDATE_WORKFLOW_EVENT_TYPES` exists.
+
 ## 8. CLI Command Execution (`argv_sha256` Pinning)
 
 `mandate exec --scope <scope> -- <cmd> [args...]` computes `argv_sha256 = hex(SHA-256(canonicalJson([cmd, ...args])))` and binds or checks it against the verified scope before spawning `<cmd>` with `shell: false`. Any mismatch or verification failure exits non-zero without spawning the child process.

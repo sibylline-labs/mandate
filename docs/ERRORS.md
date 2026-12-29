@@ -54,6 +54,30 @@ The request was already signed by a human signer.
 The one-time claim token for this request has already been redeemed.
 **Fix:** Use the handle returned by the first claim, or create a new request if the handle was lost.
 
+## Spend Hold Refusal Codes
+
+Returned by `createSpendLedger` (`reserve`, `capture`, `release`). A ledger also returns `revoked` and `expired` from the authority codes above, and `cap_exceeded` and `idempotency_conflict`, described under the payment adapter codes.
+
+### `invalid_spend`
+An amount is not a positive safe integer of minor units, the TTL or `idempotency_key` is out of bounds, or the plan's budgets are malformed or disagree with the cap already recorded for that scope.
+**Fix:** Build the plan with `planSpend`, pass whole minor units, and use a 1-255 character key without bearer tokens.
+
+### `unknown_hold`
+No hold has this id, or it belongs to a different mandate than the one presented.
+**Fix:** Use the `hold_id` that `reserve` returned. If that response was lost, call `reserve` again with the same `idempotency_key`.
+
+### `hold_not_active`
+The hold was already captured or released, and this call asks for something different.
+**Fix:** Read the hold to see how it ended. Reserve again under a new `idempotency_key` if more money must move.
+
+### `hold_expired`
+The hold passed its `expires_at` before it was captured, so its money went back to the cap.
+**Fix:** Do not move the money. Reserve again under a new `idempotency_key`.
+
+### `capture_exceeds_hold`
+The capture asks for more than the hold reserved. The hold stays active.
+**Fix:** Capture at most the held amount, or release the hold and reserve the larger one.
+
 ## Offline Verification Error Codes
 
 ### `invalid_format`

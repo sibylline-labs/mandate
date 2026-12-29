@@ -12,6 +12,7 @@ import {
   MANDATE_REQUEST_TTL_MAX,
   MANDATE_REQUEST_TTL_MIN,
   mandateNodeDigest,
+  mandateRequestSignedEvent,
   mandateRequestStatusAt,
   mandateRootRequestOf,
   presentMandateHandle,
@@ -114,6 +115,12 @@ export function createMemoryRequestHandlers(ctx: MemoryStoreCtx) {
       ctx.nodes.set(id, { claims, digest, holder: null, usesSpent: 0, revoked: false, children: [] });
       row.status = "signed";
       row.mandateId = id;
+      ctx.emit(() =>
+        mandateRequestSignedEvent({
+          org_id: ctx.orgUlid, request_id: requestId, mandate_id: id,
+          actor: signer.member_id, actor_trust: "operator", url: `${ctx.signUrlBase}/${requestId}`, at,
+        }),
+      );
       return { _tag: "signed", request_id: requestId, mandate_id: id, digest };
     },
 
