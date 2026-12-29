@@ -1,22 +1,23 @@
 /**
  * check-hygiene.ts — structural repository hygiene gate:
- *  1. Workspace packages (`packages/{core,executor,mcp}`) declare zero runtime dependencies (`dependencies: {}`).
+ *  1. Workspace packages (`packages/{core,executor,mcp,payments,lab}`) declare zero runtime dependencies (`dependencies: {}`).
  *  2. Every source file under the LOC_ROOTS directories (or LOC_ROOTS files) is <= 300 lines.
  *  3. `packages/core/src/` contains only the `index.ts` barrel at top level (`core/`, `testing/`, `cli/`).
  *  4. Required documentation files exist (root, package READMEs/LICENSEs, docs).
- *  5. Every exported error/denial code in `packages/{core,executor,mcp}` has a `### <code>` heading in `docs/ERRORS.md`.
+ *  5. Every exported error/denial code in `packages/{core,executor,mcp,payments,lab}` has a `### <code>` heading in `docs/ERRORS.md`.
  */
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const MAX_LOC = 300;
-const ZERO_DEP_PACKAGES = ["packages/core", "packages/executor", "packages/mcp", "packages/payments"];
+const ZERO_DEP_PACKAGES = ["packages/core", "packages/executor", "packages/mcp", "packages/payments", "packages/lab"];
 const LOC_ROOTS = [
   "packages/core/src",
   "packages/executor/src",
   "packages/mcp/src",
   "packages/payments/src",
+  "packages/lab/src",
   "examples/cloudflare-alchemy/alchemy.run.ts",
   "examples/cloudflare-alchemy/src",
   "examples/cloudflare-alchemy/scripts",
@@ -47,6 +48,8 @@ const REQUIRED_DOCS = [
   "packages/mcp/LICENSE",
   "packages/payments/README.md",
   "packages/payments/LICENSE",
+  "packages/lab/README.md",
+  "packages/lab/LICENSE",
   "examples/cloudflare-alchemy/README.md",
   "examples/edge-agent-auth/README.md",
   "examples/executor-app/README.md",
@@ -68,6 +71,7 @@ const ERROR_CODE_SOURCES = [
   "packages/executor/src/types.ts",
   "packages/mcp/src/types.ts",
   "packages/payments/src/types.ts",
+  "packages/lab/src/types.ts",
 ];
 
 function walkSourceFiles(dir: string): string[] {

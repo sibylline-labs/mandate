@@ -36,6 +36,17 @@
         "apps",
       ],
     },
+    "packages/lab": {
+      "name": "@sibylline-labs/mandate-lab",
+      "version": "0.1.0",
+      "bin": {
+        "mandate-lab": "dist/cli/bin.js",
+      },
+      "devDependencies": {
+        "@sibylline-labs/mandate": "^0.1.0",
+        "@sibylline-labs/mandate-payments": "^0.1.0",
+      },
+    },
     "packages/mcp": {
       "name": "@sibylline-labs/mandate-mcp",
       "version": "0.1.0",
@@ -69,6 +80,8 @@
     "@sibylline-labs/mandate": ["@sibylline-labs/mandate@workspace:packages/core"],
 
     "@sibylline-labs/mandate-executor": ["@sibylline-labs/mandate-executor@workspace:packages/executor"],
+
+    "@sibylline-labs/mandate-lab": ["@sibylline-labs/mandate-lab@workspace:packages/lab"],
 
     "@sibylline-labs/mandate-mcp": ["@sibylline-labs/mandate-mcp@workspace:packages/mcp"],
 

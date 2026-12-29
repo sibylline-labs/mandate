@@ -1,0 +1,425 @@
+{
+  "schema": "mandate-lab-trace@1",
+  "currency": "GBP",
+  "scenarios": [
+    {
+      "id": "multi-hop-delegation",
+      "title": "An agent cannot hand a sub-agent a smaller budget",
+      "target": "Verifiable Intent v0.1",
+      "finding": "L3 is terminal, so an orchestrator has no in-protocol way to give a sub-agent a narrower limit. If it lends its key instead, the sub-agent holds the whole budget.",
+      "citations": [
+        {
+          "source": "Verifiable Intent v0.1.0 spec/credential-format.md",
+          "section": "4.6 cnf Claim Presence Rules",
+          "quote": "MUST NOT contain `cnf`. Terminal delegation — no further key binding is permitted.",
+          "url": "https://github.com/agent-intent/verifiable-intent/blob/1dc3d4189512041fb3d0f8348fe100dfe25ced91/spec/credential-format.md#L297"
+        },
+        {
+          "source": "Verifiable Intent v0.1.0 spec/credential-format.md",
+          "section": "5.7 Processing Rules, L3 Verification",
+          "quote": "Verifiers MUST reject any L3 payload containing a `cnf` claim.",
+          "url": "https://github.com/agent-intent/verifiable-intent/blob/1dc3d4189512041fb3d0f8348fe100dfe25ced91/spec/credential-format.md#L402"
+        },
+        {
+          "source": "AP2 v0.2.0 docs/ap2/specification.md",
+          "section": "Agent-to-Agent Delegation",
+          "quote": "Conceptually, it is possible to use this protocol to support delegation of Mandates from one Shopping Agent to another. This is outside the scope of the current specification.",
+          "url": "https://github.com/google-agentic-commerce/AP2/blob/b4587ac1d055888a73b4b21750973cffba961793/docs/ap2/specification.md#L256-L260"
+        }
+      ],
+      "concessions": [
+        "Single-hop cnf delegation, user to agent, works in both protocols. The lab verifies one such purchase first.",
+        "Rejecting cnf in L3 is deliberate: it stops an agent passing authority to third parties. Lending the key is this lab's assumption about what integrators do, not something the spec suggests.",
+        "AP2 v0.2 does not prohibit agent-to-agent delegation. It leaves it out of scope, and its SDK's low-level chain verifier can walk more than one cnf hop.",
+        "Delegating bounded capabilities is not a Mandate invention. ERC-7710 (created 2024-05-20) standardises redeeming delegations for smart contract accounts and lists a reference implementation with caveats and revocation."
+      ],
+      "upstream": {
+        "exploited": true,
+        "exposedMinor": 48000,
+        "reach": "accepted by the verifier",
+        "steps": [
+          {
+            "actor": "agent",
+            "action": "buys for £18.00 with its own key",
+            "outcome": "ok",
+            "detail": "single hop verifies"
+          },
+          {
+            "actor": "agent",
+            "action": "signs an L3 with cnf for a sub-agent limited to £20.00",
+            "outcome": "refused",
+            "detail": "l3_contains_cnf"
+          },
+          {
+            "actor": "sub-agent",
+            "action": "buys for £480.00 with the agent's lent key",
+            "outcome": "exploited",
+            "detail": "accepted: within the £500.00 cap, over the £20.00 task"
+          }
+        ]
+      },
+      "mandate": {
+        "blocked": true,
+        "exposedMinor": 0,
+        "codes": [
+          "not_covered",
+          "widened"
+        ],
+        "steps": [
+          {
+            "actor": "sub-agent",
+            "action": "buys for £18.00 on a two-hop chain",
+            "outcome": "ok",
+            "detail": "ok"
+          },
+          {
+            "actor": "sub-agent",
+            "action": "buys for £480.00",
+            "outcome": "refused",
+            "detail": "not_covered"
+          },
+          {
+            "actor": "sub-agent",
+            "action": "signs itself a £480.00 link",
+            "outcome": "refused",
+            "detail": "widened"
+          }
+        ]
+      }
+    },
+    {
+      "id": "unknown-constraint",
+      "title": "A limit the verifier does not recognise disappears",
+      "target": "Verifiable Intent v0.1 reference SDK defaults",
+      "finding": "The mandatory default mode skips constraint types it does not know and still reports success. The project's own autonomous-flow example calls the checker with those defaults on open-mandate constraints.",
+      "citations": [
+        {
+          "source": "Verifiable Intent v0.1.0 spec/constraints.md",
+          "section": "5.4 Strictness Modes",
+          "quote": "Verifiers MUST support both modes. The default mode MUST be PERMISSIVE.",
+          "url": "https://github.com/agent-intent/verifiable-intent/blob/1dc3d4189512041fb3d0f8348fe100dfe25ced91/spec/constraints.md#L877"
+        },
+        {
+          "source": "Verifiable Intent v0.1.0 spec/security-model.md",
+          "section": "6.5 PERMISSIVE Mode Default",
+          "quote": "The default strictness mode for constraint validation is PERMISSIVE, which silently skips unknown constraint types",
+          "url": "https://github.com/agent-intent/verifiable-intent/blob/1dc3d4189512041fb3d0f8348fe100dfe25ced91/spec/security-model.md#L353"
+        },
+        {
+          "source": "Verifiable Intent v0.1.0 examples/autonomous_flow.py",
+          "section": "Reference example, payment network role",
+          "quote": "constraint_result = check_constraints(payment_constraints, fulfillment)",
+          "url": "https://github.com/agent-intent/verifiable-intent/blob/1dc3d4189512041fb3d0f8348fe100dfe25ced91/examples/autonomous_flow.py#L379"
+        }
+      ],
+      "concessions": [
+        "The same section says verifiers MUST reject unknown constraints in open mandates. A caller that passes is_open_mandate=True, or uses STRICT mode, refuses this purchase, and the lab shows that too.",
+        "The checker returns the skipped type in its result, so a caller that reads that list can notice.",
+        "AP2 v0.2 is not affected: unknown constraints MUST fail evaluation, and its SDK rejects them when parsing.",
+        "Mandate cannot express this rule with its built-in payment scope either. It refuses the scope instead of dropping the rule."
+      ],
+      "upstream": {
+        "exploited": true,
+        "exposedMinor": 45000,
+        "reach": "passed by the default checker",
+        "steps": [
+          {
+            "actor": "user",
+            "action": "signs: up to £500.00, no gift cards",
+            "outcome": "ok",
+            "detail": "constraint urn:example:no-gift-cards"
+          },
+          {
+            "actor": "verifier",
+            "action": "checks £450.00 of gift cards with defaults",
+            "outcome": "exploited",
+            "detail": "satisfied=true, skipped=urn:example:no-gift-cards"
+          },
+          {
+            "actor": "verifier",
+            "action": "checks again with is_open_mandate=True",
+            "outcome": "refused",
+            "detail": "Unknown constraint type: urn:example:no-gift-cards"
+          }
+        ]
+      },
+      "mandate": {
+        "blocked": true,
+        "exposedMinor": 0,
+        "codes": [
+          "scope_unregistered"
+        ],
+        "steps": [
+          {
+            "actor": "verifier",
+            "action": "reads a scope with an unknown no_gift_cards parameter",
+            "outcome": "refused",
+            "detail": "scope_unregistered"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mid-checkout-revocation",
+      "title": "The user changes their mind and the credential does not notice",
+      "target": "Verifiable Intent v0.1, AP2 v0.2",
+      "finding": "Neither spec defines a way for the user to revoke a delegated mandate that a verifier would see. A purchase signed 30 seconds after the user withdraws consent still verifies.",
+      "citations": [
+        {
+          "source": "Verifiable Intent v0.1.0 spec/security-model.md",
+          "section": "6.1 Revocation",
+          "quote": "VI v0.1 does not define a credential-layer revocation protocol.",
+          "url": "https://github.com/agent-intent/verifiable-intent/blob/1dc3d4189512041fb3d0f8348fe100dfe25ced91/spec/security-model.md#L319"
+        },
+        {
+          "source": "AP2 v0.2.0 docs/ap2/implementation_considerations.md",
+          "section": "Mandate Management",
+          "quote": "In the case of external Trusted Surfaces it could make sense to allow for management of delegated Mandates but that is outside the scope of this specification.",
+          "url": "https://github.com/google-agentic-commerce/AP2/blob/b4587ac1d055888a73b4b21750973cffba961793/docs/ap2/implementation_considerations.md#L136-L139"
+        }
+      ],
+      "concessions": [
+        "Verifiable Intent states this gap itself, lists candidate fixes and puts credential status on its roadmap.",
+        "An issuer can remove its signing key, which invalidates every credential signed with it, not one user's mandate.",
+        "Card cancellation, account blocks and issuer declines still apply. The AP2 sample can also revoke a payment token once it has been issued.",
+        "Mandate's offline Tier 1 proofs have the same limit until they expire. This result needs the Tier 2 online authority, shown here as the in-memory reference implementation."
+      ],
+      "upstream": {
+        "exploited": true,
+        "exposedMinor": 30000,
+        "reach": "accepted by the verifier",
+        "steps": [
+          {
+            "actor": "user",
+            "action": "signs a 24-hour mandate at T+0s",
+            "outcome": "ok",
+            "detail": "cap £500.00"
+          },
+          {
+            "actor": "user",
+            "action": "withdraws consent at T+60s",
+            "outcome": "refused",
+            "detail": "no protocol message carries this to a verifier"
+          },
+          {
+            "actor": "agent",
+            "action": "buys for £300.00 at T+90s",
+            "outcome": "exploited",
+            "detail": "accepted: signatures, expiry and constraints all pass"
+          }
+        ]
+      },
+      "mandate": {
+        "blocked": true,
+        "exposedMinor": 0,
+        "codes": [
+          "revoked"
+        ],
+        "steps": [
+          {
+            "actor": "agent",
+            "action": "buys for £300.00 at T+0s",
+            "outcome": "ok",
+            "detail": "granted"
+          },
+          {
+            "actor": "user",
+            "action": "revokes the root at T+60s",
+            "outcome": "ok",
+            "detail": "the authority marks the root and its descendants revoked"
+          },
+          {
+            "actor": "agent",
+            "action": "buys for £300.00 at T+90s",
+            "outcome": "refused",
+            "detail": "revoked"
+          }
+        ]
+      }
+    },
+    {
+      "id": "unguarded-signing",
+      "title": "The spend check before signing is a sentence in a prompt",
+      "target": "AP2 v0.2 reference shopping agent",
+      "finding": "The sample's signing tool signs whatever amount the model passes. The instruction to check constraints first lives in the prompt, so an injected model can skip it and obtain a valid agent signature over any amount.",
+      "citations": [
+        {
+          "source": "AP2 v0.2.0 code/samples/python/src/roles/shopping_agent_v2/shopping_agent/prompts/purchase_agent.md",
+          "section": "Reference shopping agent, purchase prompt",
+          "quote": "Do not purchase unless **available** is true and **meets_constraints** is true.",
+          "url": "https://github.com/google-agentic-commerce/AP2/blob/b4587ac1d055888a73b4b21750973cffba961793/code/samples/python/src/roles/shopping_agent_v2/shopping_agent/prompts/purchase_agent.md#L9"
+        },
+        {
+          "source": "AP2 v0.2.0 code/samples/python/src/roles/shopping_agent_v2/shopping_agent/mandate_tools.py",
+          "section": "Reference shopping agent, create_payment_presentation",
+          "quote": "payment_amount=Amount(amount=amount_cents, currency=currency),",
+          "url": "https://github.com/google-agentic-commerce/AP2/blob/b4587ac1d055888a73b4b21750973cffba961793/code/samples/python/src/roles/shopping_agent_v2/shopping_agent/mandate_tools.py#L761-L836"
+        }
+      ],
+      "concessions": [
+        "This is the reference sample, not the protocol. AP2 assumes models can be compromised and suggests deterministic code that verifies the closed mandate before signing.",
+        "AP2 requires the Credential Provider to evaluate every constraint. One that does refuses this mandate, so the amount was signed and not captured. The lab runs that check as its last step.",
+        "Mandate has the same final backstop. An agent holding a raw key can sign any bytes, and the verifier is what refuses them. The difference shown is that Mandate's signing call also refuses.",
+        "No language model runs here. A scripted agent stands in for one that has been prompt-injected."
+      ],
+      "upstream": {
+        "exploited": true,
+        "exposedMinor": 199900,
+        "reach": "signed, then refused by a compliant Credential Provider",
+        "steps": [
+          {
+            "actor": "model",
+            "action": "checks £200.00 against the £500.00 cap",
+            "outcome": "ok",
+            "detail": "meets_constraints=true"
+          },
+          {
+            "actor": "model",
+            "action": "asks the signing tool for £1999.00",
+            "outcome": "exploited",
+            "detail": "signed: the tool evaluates no constraint"
+          },
+          {
+            "actor": "credential provider",
+            "action": "evaluates the constraints AP2 requires",
+            "outcome": "refused",
+            "detail": "Amount 199900 exceeds maximum 50000"
+          }
+        ]
+      },
+      "mandate": {
+        "blocked": true,
+        "exposedMinor": 0,
+        "codes": [
+          "widened",
+          "widened"
+        ],
+        "steps": [
+          {
+            "actor": "model",
+            "action": "asks the signing call for £1999.00",
+            "outcome": "refused",
+            "detail": "widened"
+          },
+          {
+            "actor": "model",
+            "action": "signs the link by hand with the raw key",
+            "outcome": "refused",
+            "detail": "widened"
+          }
+        ]
+      }
+    },
+    {
+      "id": "concurrent-double-spend",
+      "title": "Racing agents each pass the same budget check",
+      "target": "AP2 v0.2 and Verifiable Intent v0.1 budget evaluation",
+      "finding": "Both specs describe reading past spend, checking, then recording. Neither says those steps must be atomic, so an implementation that follows them literally can approve concurrent draws against the same stale total.",
+      "citations": [
+        {
+          "source": "AP2 v0.2.0 docs/ap2/payment_mandate.md",
+          "section": "Budget",
+          "quote": "After approval, the amount MUST be added to the accumulated total for future evaluation.",
+          "url": "https://github.com/google-agentic-commerce/AP2/blob/b4587ac1d055888a73b4b21750973cffba961793/docs/ap2/payment_mandate.md#L204-L208"
+        },
+        {
+          "source": "Verifiable Intent v0.1.0 spec/security-model.md",
+          "section": "4.2 Cross-Merchant Replay and Budget Enforcement",
+          "quote": "Record the authorized amount and increment occurrence count.",
+          "url": "https://github.com/agent-intent/verifiable-intent/blob/1dc3d4189512041fb3d0f8348fe100dfe25ced91/spec/security-model.md#L195-L206"
+        }
+      ],
+      "concessions": [
+        "Both specs require cumulative spend to be tracked, and AP2 tells agents not to present overlapping mandates. A network that runs the check and the record in one serialisable transaction is not vulnerable.",
+        "This models the written steps. It is not a test of any live payment network.",
+        "Mandate's hold is atomic only within the store that owns it. The in-memory store here covers one process; several verifiers need one shared store, such as a Durable Object. Offline proofs alone cannot enforce a cumulative cap."
+      ],
+      "upstream": {
+        "exploited": true,
+        "exposedMinor": 40000,
+        "reach": "settled over the cap",
+        "steps": [
+          {
+            "actor": "3 agents",
+            "action": "read past spend at the same moment",
+            "outcome": "ok",
+            "detail": "each sees £0.00 of £500.00"
+          },
+          {
+            "actor": "3 agents",
+            "action": "each draw £300.00",
+            "outcome": "exploited",
+            "detail": "3 approved, £900.00 settled, £400.00 over the cap"
+          }
+        ]
+      },
+      "mandate": {
+        "blocked": true,
+        "exposedMinor": 0,
+        "codes": [
+          "cap_exceeded",
+          "cap_exceeded"
+        ],
+        "steps": [
+          {
+            "actor": "3 agents",
+            "action": "each draw £300.00 at once",
+            "outcome": "refused",
+            "detail": "1 approved, 2 refused (cap_exceeded)"
+          }
+        ]
+      },
+      "concurrency": {
+        "seedRange": {
+          "start": 1,
+          "count": 1000
+        },
+        "vulnerable": {
+          "seedsRun": 1,
+          "counterexample": {
+            "seed": 1,
+            "minimalSteps": [
+              {
+                "step": 1,
+                "actor": "agent-3",
+                "op": "read_spent=0"
+              },
+              {
+                "step": 2,
+                "actor": "agent-3",
+                "op": "charge 25548 (past 0)"
+              },
+              {
+                "step": 3,
+                "actor": "agent-1",
+                "op": "read_spent=0"
+              },
+              {
+                "step": 4,
+                "actor": "agent-1",
+                "op": "charge 27541 (past 0)"
+              }
+            ],
+            "invariantViolated": "sum(settled) <= mandate.max",
+            "reproCommand": "bunx @sibylline-labs/mandate-lab --scenario concurrent-double-spend --seed 1"
+          }
+        },
+        "hold": {
+          "seedsRun": 1000
+        }
+      }
+    }
+  ],
+  "summary": {
+    "total": 5,
+    "reproduced": 5,
+    "blocked": 5,
+    "mandateExposedMinor": 0
+  },
+  "limits": [
+    "The upstream side runs small ports of the cited rules and sample code. It is not AP2 or Verifiable Intent production software.",
+    "Layers are plain ES256 signatures instead of SD-JWT. Selective disclosure does not affect the rules shown.",
+    "The passkey is a software key. It proves the protocol flow, not hardware custody.",
+    "Amounts are what each model authorised outside the user's intent. No money moves."
+  ]
+}
