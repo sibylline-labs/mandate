@@ -7,6 +7,7 @@ import {
   type PaymentRailKind,
   type PaymentStateStore,
   type SpendHopBudget,
+  type SpendHopUse,
 } from "@sibylline-labs/mandate-payments";
 import type { RuntimeConfig, SqlRowBase } from "./config.js";
 import { createSqliteIdempotencyStore } from "./idempotency-store.js";
@@ -141,6 +142,27 @@ export function createSqlitePaymentStateStore(sql: Sql): PaymentStateStore {
       );
       return true;
     },
+    incrementUses: (hops: ReadonlyArray<SpendHopUse>) =>
+      sql.transaction((tx) => {
+        const unique = new Map(hops.map((hop) => [hop.hopId, hop.maxUses]));
+        for (const [hopId, maxUses] of unique) {
+          const row = tx.exec<UsesRow>("SELECT uses FROM mandate_uses WHERE hop_id = ?", hopId).toArray()[0];
+          if ((row?.uses ?? 0) >= maxUses) return false;
+        }
+        for (const hopId of unique.keys()) {
+          tx.exec(
+            `INSERT INTO mandate_uses (hop_id, uses) VALUES (?, 1)
+             ON CONFLICT(hop_id) DO UPDATE SET uses = mandate_uses.uses + 1`,
+            hopId,
+          );
+          tx.exec(
+            "UPDATE active_mandates SET uses_count = uses_count + 1 WHERE chain_digest = ? OR root_digest = ?",
+            hopId,
+            hopId,
+          );
+        }
+        return true;
+      }),
     registerRootCap: (rootId: string, scopeKey: string, capCents: number) => {
       rootCaps.set(`${rootId}::${scopeKey}`, capCents);
     },

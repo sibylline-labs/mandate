@@ -1059,3 +1059,92 @@ describe("AgentCard /api/v2 OpenAPI parity", () => {
     expect(closed.ok && closed.card?.status === "closed").toBe(true);
   });
 });
+
+describe("Offline sub-agent delegation shares its parent's spend cap and max_uses", () => {
+  async function delegatedChain(agentMaxUses: number, subMaxUses: number) {
+    const now = 1_800_000_000;
+    const passkey = await createSoftAuthenticator({ rpId: RP_ID, origin: WEBAUTHN_ORIGIN });
+    const rootKp = await generateP256KeyPair();
+    const agentKp = await generateP256KeyPair();
+    const subKp = await generateP256KeyPair();
+    const rootProof = await passkey.signRootProof({
+      request_id: "01J00000000000000000000709",
+      principal: { _tag: "member" as const, member_id: "mem_01J00000000000000000000001" },
+      scopes: [buildPaymentScope({ maxCents: 50_000, currency: "USD" })],
+      iat: now - 5,
+      exp: now + 3600,
+      max_depth: 2,
+      max_uses: 10,
+      cnf: { jwk: await exportPublicJwk(rootKp.publicKey) },
+    });
+    const agent = await attenuateOfflineProof(
+      rootProof,
+      await exportPrivateJwk(rootKp.privateKey),
+      {
+        scopes: [buildPaymentScope({ maxCents: 10_000, currency: "USD" })],
+        exp: now + 600,
+        max_depth: 1,
+        max_uses: agentMaxUses,
+        cnf: { jwk: await exportPublicJwk(agentKp.publicKey) },
+      },
+      { now, expectedRpId: RP_ID, registry: PAYMENT_MANDATE_REGISTRY },
+    );
+    if (!agent.ok) throw new Error("expected agent link");
+    const sub = await attenuateOfflineProof(
+      agent.proof,
+      await exportPrivateJwk(agentKp.privateKey),
+      {
+        scopes: [buildPaymentScope({ maxCents: 10_000, currency: "USD" })],
+        exp: now + 600,
+        max_depth: 0,
+        max_uses: subMaxUses,
+        cnf: { jwk: await exportPublicJwk(subKp.publicKey) },
+      },
+      { now, expectedRpId: RP_ID, registry: PAYMENT_MANDATE_REGISTRY },
+    );
+    if (!sub.ok) throw new Error("expected sub-agent link");
+    const mock = createMockAgentCardRail();
+    const gate = createPaymentMandateGate({
+      offline: { expectedRpId: RP_ID, expectedOrigin: WEBAUTHN_ORIGIN },
+      expectedRequestOrigin: PROXY_ORIGIN,
+      requirePop: true,
+      now: () => now,
+    });
+    const adapter = createAgentCardPaymentAdapter({ gate, accessToken: "ac_sandbox_delegation", fetch: mock.fetch });
+    const draw = async (who: "agent" | "sub", amountCents: number, jti: string) => {
+      const credential =
+        who === "agent"
+          ? await makeSignedPop("/ac/cards", { amountCents }, agent.proof, agentKp.privateKey, now, jti)
+          : await makeSignedPop("/ac/cards", { amountCents }, sub.proof, subKp.privateKey, now, jti);
+      return adapter.issueCard({ credential, userId: "usr_delegation", amountCents });
+    };
+    return { draw, mock };
+  }
+
+  // admits: regression: an agent that spent its whole cap and then delegated used to get a second cap for the sub-agent because the leaf and parent hop were keyed by different digests.
+  test("a sub-agent is refused with cap_exceeded after its parent agent spent the parent's full cap", async () => {
+    const { draw, mock } = await delegatedChain(5, 5);
+    const parentDraw = await draw("agent", 10_000, "jti-deleg-1");
+    expect(parentDraw.ok && !parentDraw.pending).toBe(true);
+
+    const callsBefore = mock.calls.length;
+    const subDraw = await draw("sub", 10_000, "jti-deleg-2");
+    expect(subDraw.ok).toBe(false);
+    if (!subDraw.ok) expect(subDraw.code).toBe("cap_exceeded");
+    expect(mock.calls.length).toBe(callsBefore);
+  });
+
+  // admits: regression: parent max_uses was counted only against the leaf chain digest, so sub-agent draws never consumed it.
+  test("a parent agent's max_uses is consumed by its sub-agent's draws and a refused draw burns no use", async () => {
+    const { draw } = await delegatedChain(2, 2);
+    expect((await draw("agent", 100, "jti-uses-1")).ok).toBe(true);
+    expect((await draw("sub", 100, "jti-uses-2")).ok).toBe(true);
+
+    const exhaustedParent = await draw("agent", 100, "jti-uses-3");
+    expect(exhaustedParent.ok).toBe(false);
+    if (!exhaustedParent.ok) expect(exhaustedParent.code).toBe("exhausted");
+    const exhaustedSub = await draw("sub", 100, "jti-uses-4");
+    expect(exhaustedSub.ok).toBe(false);
+    if (!exhaustedSub.ok) expect(exhaustedSub.code).toBe("exhausted");
+  });
+});

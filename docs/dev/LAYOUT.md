@@ -66,6 +66,7 @@ packages/payments/                  # @sibylline-labs/mandate-payments ("depende
     ├── rs256.ts                    # Pure-WebCrypto RS256 JWKS custom JWT auth provider
     ├── store.ts                    # Lazy in-memory PaymentStateStore & write-first IdempotencyStore
     ├── http-util.ts                # Shared HTTPS-enforcing Fetch transport & redacted error parsing
+    ├── gate-hops.ts                # Per-hop spend caps and max_uses of an offline chain, keyed by hop digest
     ├── gate-verify.ts              # Tier 1 offline/HTTP PoP + Tier 2 online verification & hop budgets
     ├── gate.ts                     # Unified createPaymentMandateGate, cumulative caps & cascade revoke
     ├── crossmint-types.ts          # Crossmint Agent Cards & Agent Checkouts contracts
