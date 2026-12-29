@@ -22,8 +22,9 @@
     "test:cloudflare-alchemy": "cd examples/cloudflare-alchemy && bun install --frozen-lockfile && bun run typecheck && bun test",
     "test:node": "node --test tests/runtimes/node-vectors.test.mjs",
     "test:workerd": "bun scripts/test-workerd.ts",
+    "bench:card": "bun scripts/bench-card-jit.ts",
     "test": "bun run build && bun run test:bun && bun run test:node && bun run test:workerd",
-    "vectors:generate": "bun run build && bun scripts/generate-vectors.ts",
+    "vectors:generate": "bun run build && bun scripts/generate-vectors.ts && bun scripts/generate-card-vectors.ts",
     "ci": "bun run build && bun run typecheck && bun run lint:ast-grep && bun run lint:hygiene && bun run lint:scrub && bun run test:bun && bun run test:node && bun run test:workerd"
   },
   "devDependencies": {

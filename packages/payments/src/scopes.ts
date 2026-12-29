@@ -4,7 +4,7 @@
  *
  * Keeps `@sibylline-labs/mandate` core rail-agnostic while giving payment
  * adapters full `narrows()` monotonic containment across `max`, `currency`,
- * `merchant`, and optional `rail` parameters.
+ * `merchant`, `mcc`, and optional `rail` parameters.
  */
 
 import {
@@ -26,6 +26,7 @@ export const CROSSMINT_MAX_DESCRIPTION_CHARS = 10_000;
 export const IDEMPOTENCY_KEY_MAX_CHARS = 255;
 
 const IDEMPOTENCY_KEY_RE = /^[A-Za-z0-9._:/-]{1,255}$/;
+const MCC_RE = /^\d{4}$/;
 const DECIMAL_AMOUNT_RE = /^(\d+)(?:\.(\d{1,2}))?$/;
 
 /** Composed Mandate registry adding `payments:spend` on top of `CORE_MANDATE_REGISTRY`. */
@@ -36,6 +37,7 @@ export const PAYMENT_MANDATE_REGISTRY: MandateRegistry = {
       max: { type: "int", required: true, min: 1, max: Number.MAX_SAFE_INTEGER },
       currency: { type: "set", required: true, values: [...SUPPORTED_PAYMENT_CURRENCIES] },
       merchant: { type: "ref", required: false },
+      mcc: { type: "set", required: false },
       rail: { type: "set", required: false, values: ["agentcard", "crossmint"] },
     },
     role_eligible: false,
@@ -51,6 +53,8 @@ export interface BuildPaymentScopeInput {
   readonly maxCents: number;
   readonly currency: PaymentCurrency | ReadonlyArray<PaymentCurrency>;
   readonly merchant?: string;
+  /** ISO 18245 merchant category codes the draw is limited to (4 digits each). */
+  readonly mcc?: string | ReadonlyArray<string>;
   readonly rail?: PaymentRailKind | ReadonlyArray<PaymentRailKind>;
 }
 
@@ -70,6 +74,13 @@ export function buildPaymentScope(input: BuildPaymentScopeInput): string {
   ];
   if (input.merchant !== undefined && input.merchant.trim().length > 0) {
     params.push(["merchant", input.merchant.trim()]);
+  }
+  if (input.mcc !== undefined) {
+    const codes = [...new Set(typeof input.mcc === "string" ? [input.mcc] : input.mcc)].sort();
+    if (codes.length === 0 || !codes.every((code) => MCC_RE.test(code))) {
+      throw new TypeError("buildPaymentScope: mcc must be one or more 4-digit merchant category codes");
+    }
+    params.push(["mcc", codes.join(",")]);
   }
   if (input.rail !== undefined) {
     const rails = Array.isArray(input.rail) ? [...input.rail] : [input.rail];

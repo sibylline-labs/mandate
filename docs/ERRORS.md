@@ -257,3 +257,39 @@ The supplied Crossmint `orderIntentId` or `runId` failed identifier validation o
 ### `card_not_found`
 The supplied AgentCard `cardId` failed identifier validation or was returned as HTTP 404 by the upstream rail.
 **Fix:** Verify the virtual card ID exists and belongs to the configured AgentCard organization before reading details or closing the card.
+
+## JIT Card Authorization Decline Codes
+
+Returned by `createCardAuthorizer` and `verifyCardAuthorization` in `@sibylline-labs/mandate-payments`, alongside the offline verification codes and `cap_exceeded`, `exhausted`, `expired`, `revoked`, and `not_covered` above. Each decision also carries the ISO 8583 DE39 response code to send to the card network, shown in brackets.
+
+### `invalid_authorization_request`
+The authorization was malformed: a missing or badly shaped field, a fractional or zero amount, or an authorization ID outside 1 to 255 safe characters (`30`). No receipt is signed.
+**Fix:** Send either the normalized request or `{ mti, fields }` with DE3, 4, 7, 11, 18, 32, 42, and 49, and keep amounts in integer minor units.
+
+### `unsupported_transaction`
+The ISO 8583 message was not a purchase request: its MTI was not `0100`, `0101`, `0200`, or `0201`, or DE3 did not start with `00` (`57`). No receipt is signed.
+**Fix:** Handle refunds, cash withdrawals, reversals, and advices outside the authorizer.
+
+### `root_key_not_enrolled`
+The mandate's signatures are valid, but its root passkey is not one of the `enrolledPasskeys` for this card (`05`).
+**Fix:** Pass the passkeys the cardholder enrolled with you. Never take them from the proof itself.
+
+### `currency_not_allowed`
+The purchase currency is outside the mandate's `currency` set, or is not one the package supports (`57`). An unsupported currency gets no signed receipt.
+**Fix:** Request a mandate that names the currency, or decline the purchase.
+
+### `merchant_not_allowed`
+The mandate names a `merchant` and this purchase is at a different one, or its merchant ID could not be expressed as a mandate ref (`57`).
+**Fix:** Compare the mandate's `merchant` with the request's `merchant` (`card:<DE32>/<DE42>` for ISO 8583 input).
+
+### `mcc_not_allowed`
+The merchant category code is outside the mandate's `mcc` set (`57`).
+**Fix:** Request a mandate that includes the category, or decline the purchase.
+
+### `hold_conflict`
+The authorization ID already belongs to a different purchase, or to a hold that was released or has lapsed (`94`).
+**Fix:** Reuse an ID only for a network retransmission of the same authorization.
+
+### `hold_unavailable`
+The `SpendHoldStore` threw, or did not answer within `holdTimeoutMs` (`91`). The store may still have recorded the hold.
+**Fix:** Check the store's health. Release the hold by authorization ID, or let it lapse.

@@ -25,6 +25,31 @@ export type {
   AgentCardTestTransaction,
   AgentCardType,
 } from "./agentcard-types.js";
+export { createCardAuthorizer } from "./card-authorizer.js";
+export {
+  CARD_RECEIPT_JWS_TYP,
+  CARD_RECEIPT_VERSION,
+  verifyCardReceipt,
+  type VerifyCardReceiptResult,
+} from "./card-receipt.js";
+export type {
+  CardAuthorizationDecision,
+  CardAuthorizationInput,
+  CardAuthorizationRequest,
+  CardAuthorizer,
+  CardAuthorizerOptions,
+  CardDeclineCode,
+  CardReceiptPayload,
+  CardVerificationFailure,
+  CardVerifyOptions,
+  Iso8583Message,
+  SpendHoldHop,
+  SpendHoldRequest,
+  SpendHoldResult,
+  SpendHoldStore,
+  VerifiedCardAuthorization,
+} from "./card-types.js";
+export { verifyCardAuthorization } from "./card-verify.js";
 export { createCrossmintPaymentAdapter } from "./crossmint.js";
 export { hasPendingCvcRecollection, hasPendingVerification } from "./crossmint-helpers.js";
 export type {
@@ -47,6 +72,7 @@ export type {
   CrossmintSubmitFormInput,
   CrossmintSubmitPaymentInput,
 } from "./crossmint-types.js";
+export { createMemorySpendHoldStore, type MemorySpendHoldStore } from "./hold-store.js";
 export { createPaymentMandateGate, signPaymentRequest } from "./gate.js";
 export {
   REDACTED_VALUE,
@@ -81,6 +107,7 @@ export {
 } from "./scopes.js";
 export { createMemoryIdempotencyStore, createMemoryPaymentStateStore } from "./store.js";
 export {
+  CARD_DECLINE_CODES,
   PAYMENT_ERROR_CODES,
   SUPPORTED_PAYMENT_CURRENCIES,
   type ActiveRailResource,

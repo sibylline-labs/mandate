@@ -19,6 +19,7 @@ bun run playground:dev          # serve playground/ on http://localhost:4173/
 bun run test:cloudflare-alchemy # isolated install + typecheck + `alchemy dev` local workerd E2E for examples/cloudflare-alchemy
 bun run test:node               # Node >= 20 golden vector runner against packages/core/dist/
 bun run test:workerd            # Cloudflare workerd golden vector + executor/core + mcp runner (no nodejs_compat)
+bun run bench:card              # latency gate: JIT card verify p99 < 10ms, workerd + Durable Object hold p99 < 100ms (needs a build)
 bun run ci                      # run all gates end-to-end
 ```
 
