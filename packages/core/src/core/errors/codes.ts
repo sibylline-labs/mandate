@@ -33,6 +33,24 @@ export interface MandateRequestRefusal {
   readonly code: MandateRequestRefusalCode;
 }
 
+export const SPEND_HOLD_REFUSAL_CODES = [
+  "invalid_spend",
+  "revoked",
+  "expired",
+  "cap_exceeded",
+  "idempotency_conflict",
+  "unknown_hold",
+  "hold_not_active",
+  "hold_expired",
+  "capture_exceeds_hold",
+] as const;
+export type SpendHoldRefusalCode = (typeof SPEND_HOLD_REFUSAL_CODES)[number];
+
+export interface SpendHoldRefusal {
+  readonly _tag: "refused";
+  readonly code: SpendHoldRefusalCode;
+}
+
 export const OFFLINE_ERROR_CODES = [
   "invalid_format",
   "invalid_structure",

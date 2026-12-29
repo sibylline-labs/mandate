@@ -1,7 +1,8 @@
 /**
  * Execute 100% of `vectors/*.json` against compiled `packages/core/dist/index.js`
  * PLUS `@sibylline-labs/mandate-executor/core` and `@sibylline-labs/mandate-mcp`
- * middleware checks inside Cloudflare `workerd` with ZERO `nodejs_compat` flags.
+ * middleware checks inside Cloudflare `workerd` with ZERO `nodejs_compat` flags, then race
+ * spend holds against revocation in a SQLite Durable Object.
  */
 
 import { spawnSync } from "node:child_process";
@@ -10,7 +11,7 @@ import { join } from "node:path";
 
 const WORK_DIR = join(process.cwd(), "data/workerd-test");
 rmSync(WORK_DIR, { recursive: true, force: true });
-mkdirSync(WORK_DIR, { recursive: true });
+mkdirSync(join(WORK_DIR, "do"), { recursive: true });
 
 const offline = readFileSync("vectors/offline-v1.json", "utf8");
 const narrows = readFileSync("vectors/narrows-v1.json", "utf8");
@@ -19,6 +20,7 @@ const legacy = readFileSync("vectors/legacy-attestation-v1.json", "utf8");
 const httpPop = readFileSync("vectors/http-pop.json", "utf8");
 
 const entrySource = `
+import { DurableObject } from "cloudflare:workers";
 import * as mandate from "../../packages/core/dist/index.js";
 import * as mandateExec from "../../packages/executor/dist/core.js";
 import * as mandateMcp from "../../packages/mcp/dist/index.js";
@@ -33,8 +35,45 @@ const suites = {
   httpPop: ${httpPop},
 };
 
+const spendScope = (max) => "mandate:payments:spend?currency=USD&max=" + max;
+const pause = () => new Promise((resolve) => setTimeout(resolve, 1));
+
+export class SpendObject extends DurableObject {
+  ledger = mandate.createSpendLedger({ store: mandate.createSqlSpendStore(this.ctx.storage) });
+
+  async buy(key, amount) {
+    const line = [{ id: "root", exp: Math.floor(Date.now() / 1000) + 600, scopes: [spendScope(500)] }];
+    const plan = mandate.planSpend(line, spendScope(amount), { registry: mandatePayments.PAYMENT_MANDATE_REGISTRY });
+    await pause();
+    return this.ledger.reserve({ plan, idempotency_key: key });
+  }
+  async capture(hold_id) {
+    await pause();
+    return this.ledger.capture({ hold_id });
+  }
+  revoke() {
+    return this.ledger.revoke(["root"]).length;
+  }
+  balance() {
+    return this.ledger.balance("root", spendScope(500));
+  }
+}
+
+async function raceSpendHolds(env) {
+  const stub = env.SPEND.get(env.SPEND.idFromName("race"));
+  const raced = await Promise.all(Array.from({ length: 10 }, (_, i) => stub.buy("buy-" + (i % 8), 100)));
+  const ids = [...new Set(raced.flatMap((r) => (r._tag === "held" ? [r.hold.hold_id] : [])))];
+  const first = await stub.capture(ids[0]);
+  const [ended, late] = [await stub.revoke(), await stub.capture(ids[1])];
+  const { settled, held } = await stub.balance();
+  const seen = { holds: ids.length, first: first._tag, ended, late: late.code, settled, held };
+  const want = { holds: 5, first: "captured", ended: 4, late: "revoked", settled: 100, held: 0 };
+  if (JSON.stringify(seen) !== JSON.stringify(want)) throw new Error("spend holds in a Durable Object: " + JSON.stringify(seen));
+}
+
 export default {
-  async test() {
+  async test(_controller, env) {
+    await raceSpendHolds(env);
     const summary = await runGoldenVectors(mandate, suites);
     if (summary.failures.length > 0 || summary.total !== 72) {
       throw new Error("workerd vector failures: " + JSON.stringify(summary.failures));
@@ -175,7 +214,7 @@ export default {
       throw new Error("payments workerd cascade revoke failed: " + JSON.stringify({ closedCardId, cascade, oauthCalls }));
     }
 
-    console.log("workerd: " + summary.passed + "/" + summary.total + " golden vectors + executor/core + mcp + payments passed (zero nodejs_compat)");
+    console.log("workerd: " + summary.passed + "/" + summary.total + " golden vectors + executor/core + mcp + payments + Durable Object spend holds passed (zero nodejs_compat)");
   },
 };
 `;
@@ -189,6 +228,7 @@ const bundled = await Bun.build({
   naming: "worker.mjs",
   target: "browser",
   format: "esm",
+  external: ["cloudflare:workers"],
   minify: false,
 });
 
@@ -202,6 +242,7 @@ const capnp = `using Workerd = import "/workerd/workerd.capnp";
 const config :Workerd.Config = (
   services = [
     (name = "mandate-vectors", worker = .mandateWorker),
+    (name = "disk", disk = (path = "do", writable = true)),
   ],
 );
 
@@ -210,12 +251,15 @@ const mandateWorker :Workerd.Worker = (
     (name = "worker.mjs", esModule = embed "worker.mjs"),
   ],
   compatibilityDate = "2026-10-01",
+  durableObjectNamespaces = [(className = "SpendObject", uniqueKey = "spend", enableSql = true)],
+  durableObjectStorage = (localDisk = "disk"),
+  bindings = [(name = "SPEND", durableObjectNamespace = "SpendObject")],
 );
 `;
 
 const capnpPath = join(WORK_DIR, "workerd.capnp");
 writeFileSync(capnpPath, capnp, "utf8");
 
-const run = spawnSync("bunx", ["workerd", "test", capnpPath], { stdio: "inherit" });
+const run = spawnSync("bunx", ["workerd", "test", "workerd.capnp"], { stdio: "inherit", cwd: WORK_DIR });
 rmSync(WORK_DIR, { recursive: true, force: true });
 process.exit(run.status ?? 1);

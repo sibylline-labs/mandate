@@ -6,3 +6,5 @@ export * from "./claims/index.js";
 export * from "./offline/index.js";
 export * from "./http/index.js";
 export * from "./online/index.js";
+export * from "./spend/index.js";
+export * from "./events/index.js";

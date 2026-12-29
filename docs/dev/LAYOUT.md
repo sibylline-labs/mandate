@@ -20,9 +20,12 @@ packages/core/
     │   ├── claims/                 #   wire types, digest helpers, runtime validators over unknown
     │   ├── offline/                #   Tier 1 mandate-proof@1 verifier, attenuator, legacy bundle verifier
     │   ├── http/                   #   HTTP Request PoP (signHttpRequest, verifyHttpRequest, createMemoryReplayStore)
-    │   └── online/                 #   Tier 2 JWKS MandateStamp verifier + Fetch Authority HTTP client
+    │   ├── online/                 #   Tier 2 JWKS MandateStamp verifier + Fetch Authority HTTP client
+    │   ├── spend/                  #   cumulative spend holds: planner, atomic ledger, memory & Durable Object SQLite stores
+    │   └── events/                 #   sign/revoke wake records for a queue + their parser
     ├── testing/                    # Plane 2: pure WebCrypto test/reference helpers (@sibylline-labs/mandate/testing)
     │   ├── memory-authority.ts     #   in-memory single-tenant Authority with narrows() & synchronous holder locks
+    │   ├── memory-spend.ts         #   handle-bound reserve/capture/release doors over the spend ledger
     │   ├── soft-authenticator.ts   #   pure WebCrypto P-256 WebAuthn assertion generator for tests/vectors
     │   └── index.ts
     └── cli/                        # Plane 3: thin Node/Bun CLI (only plane allowed to import node:*)
@@ -143,8 +146,8 @@ scripts/
 ├── check-hygiene.ts                # dependencies:{}, 300-LOC cap, layout, docs/ERRORS.md parity
 ├── scrub-check.ts                  # public-repo tree & git-history scrub gate
 ├── generate-vectors.ts             # deterministic golden vector generator
-└── test-workerd.ts                 # bundles core + executor/core + mcp into workerd (zero nodejs_compat)
-tests/                              # Bun unit/integration/CLI/OpenAPI/package tests, Node/Bun runners, e2e/{clean-room-examples,executor-live,playground-webauthn}.test.ts
+└── test-workerd.ts                 # bundles all packages into workerd (zero nodejs_compat) + a Durable Object spend-hold race
+tests/                              # Bun unit/integration/CLI/OpenAPI/package tests, seeded spend schedules (support/), Node/Bun runners, e2e/{clean-room-examples,executor-live,playground-webauthn}.test.ts
 docs/                               # ARCHITECTURE.md, THREAT-MODEL.md, ERRORS.md, dev/LAYOUT.md, openapi/mandate-v1.yaml
 .github/workflows/                  # ci.yml (cross-runtime PR gates) & release.yml (OIDC npm publish)
 ```

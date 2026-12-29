@@ -83,6 +83,7 @@ Mandate is explicit about what pure offline cryptography can and cannot enforce 
 | Exact HTTP request & body integrity | No | **Yes** (`method`, `origin`, `path`, `query`, `body_sha256`) | Optional (combine with HTTP PoP or MCP middleware) |
 | Per-request replay protection | No | **Yes** (`jti` + `maxPopAgeSeconds`) | Yes (atomic spend + `use_id` stamp) |
 | Cross-process `max_uses` enforcement | **No** (stateless) | **No** (per-request nonce only) | **Yes** (atomic ancestor-charged `max_uses`) |
+| Cumulative spend cap under concurrency | **No** (stateless) | **No** (per-request nonce only) | **Yes** with spend holds (`settled + active holds <= max` on every hop) |
 | Instant pre-expiry subtree revocation | **No** (valid until `exp`) | **No** (valid until `exp`) | **Yes** (instant `revoke()` cascades to all descendants) |
 | Recommended TTL | Short (`1–15 min`) | Short (`5–15 min` proof, `60 s` PoP) | Hours / workflow-scoped with instant kill switch |
 

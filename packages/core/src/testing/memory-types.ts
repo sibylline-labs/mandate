@@ -11,6 +11,8 @@ import type {
   MandateMintResult,
   MandateNarrowsCtx,
   MandateNodeClaims,
+  MandateRefusal,
+  MandateRefusalCode,
   MandateRequestCreate,
   MandateRequestCreated,
   MandateRequestSignResult,
@@ -19,7 +21,11 @@ import type {
   MandateRequestView,
   MandateUseRequest,
   MandateUseResult,
+  MandateWakeRecord,
   P256PublicJwk,
+  SpendHoldResult,
+  SpendHoldStore,
+  SpendLedger,
   WebAuthnAssertion,
 } from "../core/index.js";
 
@@ -37,6 +43,34 @@ export interface MemoryAuthorityOptions extends MandateNarrowsCtx {
   readonly now?: () => number;
   /** Custom assertion verifier; when omitted, verifies against enrolled passkeys (or accepts well-formed challenge match if none enrolled). */
   readonly verifyAssertion?: (assertion: WebAuthnAssertion, challenge: string) => boolean | Promise<boolean>;
+  /** Where spend holds live (defaults to a fresh in-memory store). */
+  readonly spendStore?: SpendHoldStore;
+  /** Called after a request is signed or a node is revoked. Its failure never undoes the change. */
+  readonly onEvent?: (record: MandateWakeRecord) => void | Promise<void>;
+}
+
+export interface MemorySpendReserveRequest {
+  readonly handle: string;
+  readonly session: string;
+  /** A capped scope whose own `max` is the amount to hold. */
+  readonly scope: string;
+  readonly idempotency_key: string;
+  readonly ttl_seconds?: number;
+}
+
+export interface MemorySpendHoldRequest {
+  readonly handle: string;
+  readonly session: string;
+  readonly hold_id: string;
+}
+
+export type MemorySpendResult = SpendHoldResult | MandateRefusal;
+
+/** Spend holds bound to a presented handle and its holder session. */
+export interface MemorySpendDoors {
+  readonly reserveSpend: (input: MemorySpendReserveRequest) => Promise<MemorySpendResult>;
+  readonly captureSpend: (input: MemorySpendHoldRequest & { readonly amount?: number }) => Promise<MemorySpendResult>;
+  readonly releaseSpend: (input: MemorySpendHoldRequest) => Promise<MemorySpendResult>;
 }
 
 export interface MemoryAuthorityNode {
@@ -46,7 +80,8 @@ export interface MemoryAuthorityNode {
   readonly revoked: boolean;
 }
 
-export interface MemoryAuthority {
+export interface MemoryAuthority extends MemorySpendDoors {
+  readonly spend: Pick<SpendLedger, "balance" | "getHold" | "expire" | "nextExpiry">;
   readonly orgId: string;
   readonly issuer: string;
   readonly registerPasskey: (credentialId: string, publicKeyJwk: P256PublicJwk) => void;
@@ -92,4 +127,16 @@ export interface MemoryStoreCtx {
   readonly isRevoked: (id: string) => boolean;
   readonly verifyPasskey: (assertion: WebAuthnAssertion, challenge: string) => Promise<boolean>;
   readonly hasInvalidScopeOrDirectRootViolation: (scopes: ReadonlyArray<string>, maxDepth: number, isChild: boolean) => boolean;
+  readonly emit: (build: () => MandateWakeRecord) => void;
+}
+
+export interface MemorySpendCtx {
+  readonly ledger: SpendLedger;
+  readonly narrowsCtx: MandateNarrowsCtx;
+  readonly now: () => number;
+  readonly present: (handle: unknown) => Promise<string | null>;
+  readonly nodeOf: (handleHash: string | null, session: string) => StoredNode | MandateRefusalCode;
+  readonly admit: (handleHash: string | null, session: string, at: number) => StoredNode | MandateRefusalCode;
+  readonly lineOf: (leaf: StoredNode) => ReadonlyArray<StoredNode>;
+  readonly remainingOn: (line: ReadonlyArray<StoredNode>) => number;
 }

@@ -5,6 +5,7 @@ export {
   MANDATE_STAMP_REFUSAL_TEXT,
   MANDATE_STAMP_REFUSALS,
   OFFLINE_ERROR_CODES,
+  SPEND_HOLD_REFUSAL_CODES,
   type HttpPopErrorCode,
   type MandateRefusal,
   type MandateRefusalCode,
@@ -12,6 +13,8 @@ export {
   type MandateRequestRefusalCode,
   type MandateStampRefusal,
   type OfflineErrorCode,
+  type SpendHoldRefusal,
+  type SpendHoldRefusalCode,
   type VerifyHttpErrorCode,
 } from "./codes.js";
 export {
