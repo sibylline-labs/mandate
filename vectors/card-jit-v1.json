@@ -1,0 +1,1199 @@
+{
+  "version": "mandate-vectors/card-jit-v1",
+  "options": {
+    "now": 1800000000,
+    "expectedRpId": "cards.example",
+    "expectedOrigin": "https://cards.example"
+  },
+  "enrolledPasskeys": [
+    {
+      "kty": "EC",
+      "crv": "P-256",
+      "x": "ql_guEa_BeMJQqr9IasgLPnLzE2KX-SKmZMIY7mEVPE",
+      "y": "kcru61fQNRgIss53QfzfT72fBmee9NL8K41Gk3LH2K4"
+    }
+  ],
+  "cases": [
+    {
+      "id": "approve_root",
+      "proof": {
+        "version": "mandate-proof@1",
+        "root": {
+          "request": {
+            "request_id": "01J00000000000000000000901",
+            "iat": 1799999940,
+            "exp": 1800086400,
+            "max_depth": 1,
+            "max_uses": 10,
+            "scopes": [
+              "mandate:payments:spend?currency=USD&max=5000&mcc=5411,5499&merchant=card:12345/CORNERSHOP01"
+            ],
+            "principal": {
+              "_tag": "member",
+              "member_id": "mem_01J00000000000000000000001"
+            },
+            "cnf": {
+              "jwk": {
+                "kty": "EC",
+                "crv": "P-256",
+                "x": "FmG1ecYnuwKJJg_R05Mqf0PGf3pMXvBwTObAaCZS0Lo",
+                "y": "YgAPmiBQAPcaUl-lxn-W-ZjxHvKTlc7uOOsvJxZAkhY"
+              }
+            }
+          },
+          "public_key_jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "ql_guEa_BeMJQqr9IasgLPnLzE2KX-SKmZMIY7mEVPE",
+            "y": "kcru61fQNRgIss53QfzfT72fBmee9NL8K41Gk3LH2K4"
+          },
+          "webauthn": {
+            "rpId": "cards.example",
+            "credentialId": "cred-card-holder",
+            "authenticatorData": "_Rh78DeAOLBpE3h5nWDPUYFLCaZ6_cD-KfoTKn9EeQgFAAAAAQ",
+            "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiaERtNEswTjgxTWRwdC1RX0dfcEJEU2dBWDNvM010czJOd2Q3X19pWF9kTSIsIm9yaWdpbiI6Imh0dHBzOi8vY2FyZHMuZXhhbXBsZSJ9",
+            "signature": "MEQCIDNbgSkeOK-PeKPHWGiVqYiFWVwYi3e6jNX0cq1BTeNzAiAz7Cn_ayeFNtsnpfOskJqNT60wC7ie91iStv3YfijJ5A"
+          }
+        },
+        "links": []
+      },
+      "request": {
+        "authorizationId": "auth-1",
+        "amountCents": 1299,
+        "currency": "USD",
+        "mcc": "5411",
+        "merchant": "card:12345/CORNERSHOP01",
+        "merchantName": "Corner Shop"
+      },
+      "expect": {
+        "approved": true,
+        "code": "approved",
+        "responseCode": "00",
+        "statement": "Approved 12.99 USD at \"Corner Shop\" (category 5411) on 2027-01-15T08:00:00Z, within the mandate's 50.00 USD limit. Funds are held until 2027-01-22T08:00:00Z."
+      }
+    },
+    {
+      "id": "approve_attenuated",
+      "proof": {
+        "version": "mandate-proof@1",
+        "root": {
+          "request": {
+            "request_id": "01J00000000000000000000901",
+            "iat": 1799999940,
+            "exp": 1800086400,
+            "max_depth": 1,
+            "max_uses": 10,
+            "scopes": [
+              "mandate:payments:spend?currency=USD&max=5000&mcc=5411,5499&merchant=card:12345/CORNERSHOP01"
+            ],
+            "principal": {
+              "_tag": "member",
+              "member_id": "mem_01J00000000000000000000001"
+            },
+            "cnf": {
+              "jwk": {
+                "kty": "EC",
+                "crv": "P-256",
+                "x": "FmG1ecYnuwKJJg_R05Mqf0PGf3pMXvBwTObAaCZS0Lo",
+                "y": "YgAPmiBQAPcaUl-lxn-W-ZjxHvKTlc7uOOsvJxZAkhY"
+              }
+            }
+          },
+          "public_key_jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "ql_guEa_BeMJQqr9IasgLPnLzE2KX-SKmZMIY7mEVPE",
+            "y": "kcru61fQNRgIss53QfzfT72fBmee9NL8K41Gk3LH2K4"
+          },
+          "webauthn": {
+            "rpId": "cards.example",
+            "credentialId": "cred-card-holder",
+            "authenticatorData": "_Rh78DeAOLBpE3h5nWDPUYFLCaZ6_cD-KfoTKn9EeQgFAAAAAQ",
+            "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiaERtNEswTjgxTWRwdC1RX0dfcEJEU2dBWDNvM010czJOd2Q3X19pWF9kTSIsIm9yaWdpbiI6Imh0dHBzOi8vY2FyZHMuZXhhbXBsZSJ9",
+            "signature": "MEQCIDNbgSkeOK-PeKPHWGiVqYiFWVwYi3e6jNX0cq1BTeNzAiAz7Cn_ayeFNtsnpfOskJqNT60wC7ie91iStv3YfijJ5A"
+          }
+        },
+        "links": [
+          "eyJhbGciOiJFUzI1NiIsInR5cCI6Im1hbmRhdGUtbGluaytqd3MifQ.eyJleHAiOjE4MDAwMDM2MDAsImlhdCI6MTgwMDAwMDAwMCwibWF4X2RlcHRoIjowLCJtYXhfdXNlcyI6NSwicGFyZW50X2RpZ2VzdCI6ImhEbTRLME44MU1kcHQtUV9HX3BCRFNnQVgzbzNNdHMyTndkN19faVhfZE0iLCJzY29wZXMiOlsibWFuZGF0ZTpwYXltZW50czpzcGVuZD9jdXJyZW5jeT1VU0QmbWF4PTIwMDAmbWNjPTU0MTEmbWVyY2hhbnQ9Y2FyZDoxMjM0NS9DT1JORVJTSE9QMDEiXX0.SjkKEEGlXq7MplBavnPLKYlvqt9USSLKjW_CenQbx5Pnnz6e-nn3H-EUE281iHRblDRRM3fwN_TDghAvTi4wkw"
+        ]
+      },
+      "request": {
+        "authorizationId": "auth-1",
+        "amountCents": 1299,
+        "currency": "USD",
+        "mcc": "5411",
+        "merchant": "card:12345/CORNERSHOP01",
+        "merchantName": "Corner Shop"
+      },
+      "expect": {
+        "approved": true,
+        "code": "approved",
+        "responseCode": "00"
+      }
+    },
+    {
+      "id": "approve_iso8583",
+      "proof": {
+        "version": "mandate-proof@1",
+        "root": {
+          "request": {
+            "request_id": "01J00000000000000000000901",
+            "iat": 1799999940,
+            "exp": 1800086400,
+            "max_depth": 1,
+            "max_uses": 10,
+            "scopes": [
+              "mandate:payments:spend?currency=USD&max=5000&mcc=5411,5499&merchant=card:12345/CORNERSHOP01"
+            ],
+            "principal": {
+              "_tag": "member",
+              "member_id": "mem_01J00000000000000000000001"
+            },
+            "cnf": {
+              "jwk": {
+                "kty": "EC",
+                "crv": "P-256",
+                "x": "FmG1ecYnuwKJJg_R05Mqf0PGf3pMXvBwTObAaCZS0Lo",
+                "y": "YgAPmiBQAPcaUl-lxn-W-ZjxHvKTlc7uOOsvJxZAkhY"
+              }
+            }
+          },
+          "public_key_jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "ql_guEa_BeMJQqr9IasgLPnLzE2KX-SKmZMIY7mEVPE",
+            "y": "kcru61fQNRgIss53QfzfT72fBmee9NL8K41Gk3LH2K4"
+          },
+          "webauthn": {
+            "rpId": "cards.example",
+            "credentialId": "cred-card-holder",
+            "authenticatorData": "_Rh78DeAOLBpE3h5nWDPUYFLCaZ6_cD-KfoTKn9EeQgFAAAAAQ",
+            "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiaERtNEswTjgxTWRwdC1RX0dfcEJEU2dBWDNvM010czJOd2Q3X19pWF9kTSIsIm9yaWdpbiI6Imh0dHBzOi8vY2FyZHMuZXhhbXBsZSJ9",
+            "signature": "MEQCIDNbgSkeOK-PeKPHWGiVqYiFWVwYi3e6jNX0cq1BTeNzAiAz7Cn_ayeFNtsnpfOskJqNT60wC7ie91iStv3YfijJ5A"
+          }
+        },
+        "links": []
+      },
+      "request": {
+        "mti": "0100",
+        "fields": {
+          "3": "000000",
+          "4": "000000001299",
+          "7": "0115080000",
+          "11": "000042",
+          "18": "5411",
+          "32": "12345",
+          "42": "CORNERSHOP01   ",
+          "43": "CORNER SHOP            SPRINGFIELD  ILUS",
+          "49": "840"
+        }
+      },
+      "expect": {
+        "approved": true,
+        "code": "approved",
+        "responseCode": "00"
+      }
+    },
+    {
+      "id": "approve_exact_cap",
+      "proof": {
+        "version": "mandate-proof@1",
+        "root": {
+          "request": {
+            "request_id": "01J00000000000000000000901",
+            "iat": 1799999940,
+            "exp": 1800086400,
+            "max_depth": 1,
+            "max_uses": 10,
+            "scopes": [
+              "mandate:payments:spend?currency=USD&max=5000&mcc=5411,5499&merchant=card:12345/CORNERSHOP01"
+            ],
+            "principal": {
+              "_tag": "member",
+              "member_id": "mem_01J00000000000000000000001"
+            },
+            "cnf": {
+              "jwk": {
+                "kty": "EC",
+                "crv": "P-256",
+                "x": "FmG1ecYnuwKJJg_R05Mqf0PGf3pMXvBwTObAaCZS0Lo",
+                "y": "YgAPmiBQAPcaUl-lxn-W-ZjxHvKTlc7uOOsvJxZAkhY"
+              }
+            }
+          },
+          "public_key_jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "ql_guEa_BeMJQqr9IasgLPnLzE2KX-SKmZMIY7mEVPE",
+            "y": "kcru61fQNRgIss53QfzfT72fBmee9NL8K41Gk3LH2K4"
+          },
+          "webauthn": {
+            "rpId": "cards.example",
+            "credentialId": "cred-card-holder",
+            "authenticatorData": "_Rh78DeAOLBpE3h5nWDPUYFLCaZ6_cD-KfoTKn9EeQgFAAAAAQ",
+            "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiaERtNEswTjgxTWRwdC1RX0dfcEJEU2dBWDNvM010czJOd2Q3X19pWF9kTSIsIm9yaWdpbiI6Imh0dHBzOi8vY2FyZHMuZXhhbXBsZSJ9",
+            "signature": "MEQCIDNbgSkeOK-PeKPHWGiVqYiFWVwYi3e6jNX0cq1BTeNzAiAz7Cn_ayeFNtsnpfOskJqNT60wC7ie91iStv3YfijJ5A"
+          }
+        },
+        "links": []
+      },
+      "request": {
+        "authorizationId": "auth-1",
+        "amountCents": 5000,
+        "currency": "USD",
+        "mcc": "5411",
+        "merchant": "card:12345/CORNERSHOP01",
+        "merchantName": "Corner Shop"
+      },
+      "expect": {
+        "approved": true,
+        "code": "approved",
+        "responseCode": "00"
+      }
+    },
+    {
+      "id": "approve_retransmission",
+      "proof": {
+        "version": "mandate-proof@1",
+        "root": {
+          "request": {
+            "request_id": "01J00000000000000000000901",
+            "iat": 1799999940,
+            "exp": 1800086400,
+            "max_depth": 1,
+            "max_uses": 10,
+            "scopes": [
+              "mandate:payments:spend?currency=USD&max=5000&mcc=5411,5499&merchant=card:12345/CORNERSHOP01"
+            ],
+            "principal": {
+              "_tag": "member",
+              "member_id": "mem_01J00000000000000000000001"
+            },
+            "cnf": {
+              "jwk": {
+                "kty": "EC",
+                "crv": "P-256",
+                "x": "FmG1ecYnuwKJJg_R05Mqf0PGf3pMXvBwTObAaCZS0Lo",
+                "y": "YgAPmiBQAPcaUl-lxn-W-ZjxHvKTlc7uOOsvJxZAkhY"
+              }
+            }
+          },
+          "public_key_jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "ql_guEa_BeMJQqr9IasgLPnLzE2KX-SKmZMIY7mEVPE",
+            "y": "kcru61fQNRgIss53QfzfT72fBmee9NL8K41Gk3LH2K4"
+          },
+          "webauthn": {
+            "rpId": "cards.example",
+            "credentialId": "cred-card-holder",
+            "authenticatorData": "_Rh78DeAOLBpE3h5nWDPUYFLCaZ6_cD-KfoTKn9EeQgFAAAAAQ",
+            "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiaERtNEswTjgxTWRwdC1RX0dfcEJEU2dBWDNvM010czJOd2Q3X19pWF9kTSIsIm9yaWdpbiI6Imh0dHBzOi8vY2FyZHMuZXhhbXBsZSJ9",
+            "signature": "MEQCIDNbgSkeOK-PeKPHWGiVqYiFWVwYi3e6jNX0cq1BTeNzAiAz7Cn_ayeFNtsnpfOskJqNT60wC7ie91iStv3YfijJ5A"
+          }
+        },
+        "links": []
+      },
+      "prior": [
+        {
+          "authorizationId": "auth-1",
+          "amountCents": 1299,
+          "currency": "USD",
+          "mcc": "5411",
+          "merchant": "card:12345/CORNERSHOP01",
+          "merchantName": "Corner Shop"
+        }
+      ],
+      "request": {
+        "authorizationId": "auth-1",
+        "amountCents": 1299,
+        "currency": "USD",
+        "mcc": "5411",
+        "merchant": "card:12345/CORNERSHOP01",
+        "merchantName": "Corner Shop"
+      },
+      "expect": {
+        "approved": true,
+        "code": "approved",
+        "responseCode": "00",
+        "replayed": true
+      }
+    },
+    {
+      "id": "over_cap",
+      "proof": {
+        "version": "mandate-proof@1",
+        "root": {
+          "request": {
+            "request_id": "01J00000000000000000000901",
+            "iat": 1799999940,
+            "exp": 1800086400,
+            "max_depth": 1,
+            "max_uses": 10,
+            "scopes": [
+              "mandate:payments:spend?currency=USD&max=5000&mcc=5411,5499&merchant=card:12345/CORNERSHOP01"
+            ],
+            "principal": {
+              "_tag": "member",
+              "member_id": "mem_01J00000000000000000000001"
+            },
+            "cnf": {
+              "jwk": {
+                "kty": "EC",
+                "crv": "P-256",
+                "x": "FmG1ecYnuwKJJg_R05Mqf0PGf3pMXvBwTObAaCZS0Lo",
+                "y": "YgAPmiBQAPcaUl-lxn-W-ZjxHvKTlc7uOOsvJxZAkhY"
+              }
+            }
+          },
+          "public_key_jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "ql_guEa_BeMJQqr9IasgLPnLzE2KX-SKmZMIY7mEVPE",
+            "y": "kcru61fQNRgIss53QfzfT72fBmee9NL8K41Gk3LH2K4"
+          },
+          "webauthn": {
+            "rpId": "cards.example",
+            "credentialId": "cred-card-holder",
+            "authenticatorData": "_Rh78DeAOLBpE3h5nWDPUYFLCaZ6_cD-KfoTKn9EeQgFAAAAAQ",
+            "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiaERtNEswTjgxTWRwdC1RX0dfcEJEU2dBWDNvM010czJOd2Q3X19pWF9kTSIsIm9yaWdpbiI6Imh0dHBzOi8vY2FyZHMuZXhhbXBsZSJ9",
+            "signature": "MEQCIDNbgSkeOK-PeKPHWGiVqYiFWVwYi3e6jNX0cq1BTeNzAiAz7Cn_ayeFNtsnpfOskJqNT60wC7ie91iStv3YfijJ5A"
+          }
+        },
+        "links": []
+      },
+      "request": {
+        "authorizationId": "auth-1",
+        "amountCents": 5001,
+        "currency": "USD",
+        "mcc": "5411",
+        "merchant": "card:12345/CORNERSHOP01",
+        "merchantName": "Corner Shop"
+      },
+      "expect": {
+        "approved": false,
+        "code": "cap_exceeded",
+        "responseCode": "61",
+        "statement": "Declined 50.01 USD at \"Corner Shop\" (category 5411) on 2027-01-15T08:00:00Z: it is over the mandate's spending limit."
+      }
+    },
+    {
+      "id": "over_cap_cumulative",
+      "proof": {
+        "version": "mandate-proof@1",
+        "root": {
+          "request": {
+            "request_id": "01J00000000000000000000901",
+            "iat": 1799999940,
+            "exp": 1800086400,
+            "max_depth": 1,
+            "max_uses": 10,
+            "scopes": [
+              "mandate:payments:spend?currency=USD&max=5000&mcc=5411,5499&merchant=card:12345/CORNERSHOP01"
+            ],
+            "principal": {
+              "_tag": "member",
+              "member_id": "mem_01J00000000000000000000001"
+            },
+            "cnf": {
+              "jwk": {
+                "kty": "EC",
+                "crv": "P-256",
+                "x": "FmG1ecYnuwKJJg_R05Mqf0PGf3pMXvBwTObAaCZS0Lo",
+                "y": "YgAPmiBQAPcaUl-lxn-W-ZjxHvKTlc7uOOsvJxZAkhY"
+              }
+            }
+          },
+          "public_key_jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "ql_guEa_BeMJQqr9IasgLPnLzE2KX-SKmZMIY7mEVPE",
+            "y": "kcru61fQNRgIss53QfzfT72fBmee9NL8K41Gk3LH2K4"
+          },
+          "webauthn": {
+            "rpId": "cards.example",
+            "credentialId": "cred-card-holder",
+            "authenticatorData": "_Rh78DeAOLBpE3h5nWDPUYFLCaZ6_cD-KfoTKn9EeQgFAAAAAQ",
+            "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiaERtNEswTjgxTWRwdC1RX0dfcEJEU2dBWDNvM010czJOd2Q3X19pWF9kTSIsIm9yaWdpbiI6Imh0dHBzOi8vY2FyZHMuZXhhbXBsZSJ9",
+            "signature": "MEQCIDNbgSkeOK-PeKPHWGiVqYiFWVwYi3e6jNX0cq1BTeNzAiAz7Cn_ayeFNtsnpfOskJqNT60wC7ie91iStv3YfijJ5A"
+          }
+        },
+        "links": []
+      },
+      "prior": [
+        {
+          "authorizationId": "auth-0",
+          "amountCents": 4000,
+          "currency": "USD",
+          "mcc": "5411",
+          "merchant": "card:12345/CORNERSHOP01",
+          "merchantName": "Corner Shop"
+        }
+      ],
+      "request": {
+        "authorizationId": "auth-1",
+        "amountCents": 1299,
+        "currency": "USD",
+        "mcc": "5411",
+        "merchant": "card:12345/CORNERSHOP01",
+        "merchantName": "Corner Shop"
+      },
+      "expect": {
+        "approved": false,
+        "code": "cap_exceeded",
+        "responseCode": "61"
+      }
+    },
+    {
+      "id": "wrong_mcc",
+      "proof": {
+        "version": "mandate-proof@1",
+        "root": {
+          "request": {
+            "request_id": "01J00000000000000000000901",
+            "iat": 1799999940,
+            "exp": 1800086400,
+            "max_depth": 1,
+            "max_uses": 10,
+            "scopes": [
+              "mandate:payments:spend?currency=USD&max=5000&mcc=5411,5499&merchant=card:12345/CORNERSHOP01"
+            ],
+            "principal": {
+              "_tag": "member",
+              "member_id": "mem_01J00000000000000000000001"
+            },
+            "cnf": {
+              "jwk": {
+                "kty": "EC",
+                "crv": "P-256",
+                "x": "FmG1ecYnuwKJJg_R05Mqf0PGf3pMXvBwTObAaCZS0Lo",
+                "y": "YgAPmiBQAPcaUl-lxn-W-ZjxHvKTlc7uOOsvJxZAkhY"
+              }
+            }
+          },
+          "public_key_jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "ql_guEa_BeMJQqr9IasgLPnLzE2KX-SKmZMIY7mEVPE",
+            "y": "kcru61fQNRgIss53QfzfT72fBmee9NL8K41Gk3LH2K4"
+          },
+          "webauthn": {
+            "rpId": "cards.example",
+            "credentialId": "cred-card-holder",
+            "authenticatorData": "_Rh78DeAOLBpE3h5nWDPUYFLCaZ6_cD-KfoTKn9EeQgFAAAAAQ",
+            "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiaERtNEswTjgxTWRwdC1RX0dfcEJEU2dBWDNvM010czJOd2Q3X19pWF9kTSIsIm9yaWdpbiI6Imh0dHBzOi8vY2FyZHMuZXhhbXBsZSJ9",
+            "signature": "MEQCIDNbgSkeOK-PeKPHWGiVqYiFWVwYi3e6jNX0cq1BTeNzAiAz7Cn_ayeFNtsnpfOskJqNT60wC7ie91iStv3YfijJ5A"
+          }
+        },
+        "links": []
+      },
+      "request": {
+        "authorizationId": "auth-1",
+        "amountCents": 1299,
+        "currency": "USD",
+        "mcc": "7995",
+        "merchant": "card:12345/CORNERSHOP01",
+        "merchantName": "Corner Shop"
+      },
+      "expect": {
+        "approved": false,
+        "code": "mcc_not_allowed",
+        "responseCode": "57"
+      }
+    },
+    {
+      "id": "wrong_merchant",
+      "proof": {
+        "version": "mandate-proof@1",
+        "root": {
+          "request": {
+            "request_id": "01J00000000000000000000901",
+            "iat": 1799999940,
+            "exp": 1800086400,
+            "max_depth": 1,
+            "max_uses": 10,
+            "scopes": [
+              "mandate:payments:spend?currency=USD&max=5000&mcc=5411,5499&merchant=card:12345/CORNERSHOP01"
+            ],
+            "principal": {
+              "_tag": "member",
+              "member_id": "mem_01J00000000000000000000001"
+            },
+            "cnf": {
+              "jwk": {
+                "kty": "EC",
+                "crv": "P-256",
+                "x": "FmG1ecYnuwKJJg_R05Mqf0PGf3pMXvBwTObAaCZS0Lo",
+                "y": "YgAPmiBQAPcaUl-lxn-W-ZjxHvKTlc7uOOsvJxZAkhY"
+              }
+            }
+          },
+          "public_key_jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "ql_guEa_BeMJQqr9IasgLPnLzE2KX-SKmZMIY7mEVPE",
+            "y": "kcru61fQNRgIss53QfzfT72fBmee9NL8K41Gk3LH2K4"
+          },
+          "webauthn": {
+            "rpId": "cards.example",
+            "credentialId": "cred-card-holder",
+            "authenticatorData": "_Rh78DeAOLBpE3h5nWDPUYFLCaZ6_cD-KfoTKn9EeQgFAAAAAQ",
+            "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiaERtNEswTjgxTWRwdC1RX0dfcEJEU2dBWDNvM010czJOd2Q3X19pWF9kTSIsIm9yaWdpbiI6Imh0dHBzOi8vY2FyZHMuZXhhbXBsZSJ9",
+            "signature": "MEQCIDNbgSkeOK-PeKPHWGiVqYiFWVwYi3e6jNX0cq1BTeNzAiAz7Cn_ayeFNtsnpfOskJqNT60wC7ie91iStv3YfijJ5A"
+          }
+        },
+        "links": []
+      },
+      "request": {
+        "authorizationId": "auth-1",
+        "amountCents": 1299,
+        "currency": "USD",
+        "mcc": "5411",
+        "merchant": "card:12345/OTHERSHOP",
+        "merchantName": "Corner Shop"
+      },
+      "expect": {
+        "approved": false,
+        "code": "merchant_not_allowed",
+        "responseCode": "57"
+      }
+    },
+    {
+      "id": "missing_merchant",
+      "proof": {
+        "version": "mandate-proof@1",
+        "root": {
+          "request": {
+            "request_id": "01J00000000000000000000901",
+            "iat": 1799999940,
+            "exp": 1800086400,
+            "max_depth": 1,
+            "max_uses": 10,
+            "scopes": [
+              "mandate:payments:spend?currency=USD&max=5000&mcc=5411,5499&merchant=card:12345/CORNERSHOP01"
+            ],
+            "principal": {
+              "_tag": "member",
+              "member_id": "mem_01J00000000000000000000001"
+            },
+            "cnf": {
+              "jwk": {
+                "kty": "EC",
+                "crv": "P-256",
+                "x": "FmG1ecYnuwKJJg_R05Mqf0PGf3pMXvBwTObAaCZS0Lo",
+                "y": "YgAPmiBQAPcaUl-lxn-W-ZjxHvKTlc7uOOsvJxZAkhY"
+              }
+            }
+          },
+          "public_key_jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "ql_guEa_BeMJQqr9IasgLPnLzE2KX-SKmZMIY7mEVPE",
+            "y": "kcru61fQNRgIss53QfzfT72fBmee9NL8K41Gk3LH2K4"
+          },
+          "webauthn": {
+            "rpId": "cards.example",
+            "credentialId": "cred-card-holder",
+            "authenticatorData": "_Rh78DeAOLBpE3h5nWDPUYFLCaZ6_cD-KfoTKn9EeQgFAAAAAQ",
+            "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiaERtNEswTjgxTWRwdC1RX0dfcEJEU2dBWDNvM010czJOd2Q3X19pWF9kTSIsIm9yaWdpbiI6Imh0dHBzOi8vY2FyZHMuZXhhbXBsZSJ9",
+            "signature": "MEQCIDNbgSkeOK-PeKPHWGiVqYiFWVwYi3e6jNX0cq1BTeNzAiAz7Cn_ayeFNtsnpfOskJqNT60wC7ie91iStv3YfijJ5A"
+          }
+        },
+        "links": []
+      },
+      "request": {
+        "authorizationId": "auth-1",
+        "amountCents": 1299,
+        "currency": "USD",
+        "mcc": "5411",
+        "merchantName": "Corner Shop"
+      },
+      "expect": {
+        "approved": false,
+        "code": "merchant_not_allowed",
+        "responseCode": "57"
+      }
+    },
+    {
+      "id": "wrong_currency",
+      "proof": {
+        "version": "mandate-proof@1",
+        "root": {
+          "request": {
+            "request_id": "01J00000000000000000000901",
+            "iat": 1799999940,
+            "exp": 1800086400,
+            "max_depth": 1,
+            "max_uses": 10,
+            "scopes": [
+              "mandate:payments:spend?currency=USD&max=5000&mcc=5411,5499&merchant=card:12345/CORNERSHOP01"
+            ],
+            "principal": {
+              "_tag": "member",
+              "member_id": "mem_01J00000000000000000000001"
+            },
+            "cnf": {
+              "jwk": {
+                "kty": "EC",
+                "crv": "P-256",
+                "x": "FmG1ecYnuwKJJg_R05Mqf0PGf3pMXvBwTObAaCZS0Lo",
+                "y": "YgAPmiBQAPcaUl-lxn-W-ZjxHvKTlc7uOOsvJxZAkhY"
+              }
+            }
+          },
+          "public_key_jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "ql_guEa_BeMJQqr9IasgLPnLzE2KX-SKmZMIY7mEVPE",
+            "y": "kcru61fQNRgIss53QfzfT72fBmee9NL8K41Gk3LH2K4"
+          },
+          "webauthn": {
+            "rpId": "cards.example",
+            "credentialId": "cred-card-holder",
+            "authenticatorData": "_Rh78DeAOLBpE3h5nWDPUYFLCaZ6_cD-KfoTKn9EeQgFAAAAAQ",
+            "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiaERtNEswTjgxTWRwdC1RX0dfcEJEU2dBWDNvM010czJOd2Q3X19pWF9kTSIsIm9yaWdpbiI6Imh0dHBzOi8vY2FyZHMuZXhhbXBsZSJ9",
+            "signature": "MEQCIDNbgSkeOK-PeKPHWGiVqYiFWVwYi3e6jNX0cq1BTeNzAiAz7Cn_ayeFNtsnpfOskJqNT60wC7ie91iStv3YfijJ5A"
+          }
+        },
+        "links": []
+      },
+      "request": {
+        "authorizationId": "auth-1",
+        "amountCents": 1299,
+        "currency": "EUR",
+        "mcc": "5411",
+        "merchant": "card:12345/CORNERSHOP01",
+        "merchantName": "Corner Shop"
+      },
+      "expect": {
+        "approved": false,
+        "code": "currency_not_allowed",
+        "responseCode": "57"
+      }
+    },
+    {
+      "id": "expired",
+      "proof": {
+        "version": "mandate-proof@1",
+        "root": {
+          "request": {
+            "request_id": "01J00000000000000000000901",
+            "iat": 1799999940,
+            "exp": 1799999999,
+            "max_depth": 1,
+            "max_uses": 10,
+            "scopes": [
+              "mandate:payments:spend?currency=USD&max=5000&mcc=5411,5499&merchant=card:12345/CORNERSHOP01"
+            ],
+            "principal": {
+              "_tag": "member",
+              "member_id": "mem_01J00000000000000000000001"
+            },
+            "cnf": {
+              "jwk": {
+                "kty": "EC",
+                "crv": "P-256",
+                "x": "FmG1ecYnuwKJJg_R05Mqf0PGf3pMXvBwTObAaCZS0Lo",
+                "y": "YgAPmiBQAPcaUl-lxn-W-ZjxHvKTlc7uOOsvJxZAkhY"
+              }
+            }
+          },
+          "public_key_jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "ql_guEa_BeMJQqr9IasgLPnLzE2KX-SKmZMIY7mEVPE",
+            "y": "kcru61fQNRgIss53QfzfT72fBmee9NL8K41Gk3LH2K4"
+          },
+          "webauthn": {
+            "rpId": "cards.example",
+            "credentialId": "cred-card-holder",
+            "authenticatorData": "_Rh78DeAOLBpE3h5nWDPUYFLCaZ6_cD-KfoTKn9EeQgFAAAAAg",
+            "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiNGlxRTk4eFltb0VveUI4UUYyQWtUODlfNG5jM1dmZGVmMS1EZnpqd1hTUSIsIm9yaWdpbiI6Imh0dHBzOi8vY2FyZHMuZXhhbXBsZSJ9",
+            "signature": "MEQCIGZVlDWa_7HiRUcNJ1wS86rdEVSqJVUA9bGygbbYqM6FAiAxomewtmbD3ht-C1WIN2wDrvSXIDu9v9HEiHvmgijkCg"
+          }
+        },
+        "links": []
+      },
+      "request": {
+        "authorizationId": "auth-1",
+        "amountCents": 1299,
+        "currency": "USD",
+        "mcc": "5411",
+        "merchant": "card:12345/CORNERSHOP01",
+        "merchantName": "Corner Shop"
+      },
+      "expect": {
+        "approved": false,
+        "code": "expired",
+        "responseCode": "54"
+      }
+    },
+    {
+      "id": "revoked_root",
+      "proof": {
+        "version": "mandate-proof@1",
+        "root": {
+          "request": {
+            "request_id": "01J00000000000000000000901",
+            "iat": 1799999940,
+            "exp": 1800086400,
+            "max_depth": 1,
+            "max_uses": 10,
+            "scopes": [
+              "mandate:payments:spend?currency=USD&max=5000&mcc=5411,5499&merchant=card:12345/CORNERSHOP01"
+            ],
+            "principal": {
+              "_tag": "member",
+              "member_id": "mem_01J00000000000000000000001"
+            },
+            "cnf": {
+              "jwk": {
+                "kty": "EC",
+                "crv": "P-256",
+                "x": "FmG1ecYnuwKJJg_R05Mqf0PGf3pMXvBwTObAaCZS0Lo",
+                "y": "YgAPmiBQAPcaUl-lxn-W-ZjxHvKTlc7uOOsvJxZAkhY"
+              }
+            }
+          },
+          "public_key_jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "ql_guEa_BeMJQqr9IasgLPnLzE2KX-SKmZMIY7mEVPE",
+            "y": "kcru61fQNRgIss53QfzfT72fBmee9NL8K41Gk3LH2K4"
+          },
+          "webauthn": {
+            "rpId": "cards.example",
+            "credentialId": "cred-card-holder",
+            "authenticatorData": "_Rh78DeAOLBpE3h5nWDPUYFLCaZ6_cD-KfoTKn9EeQgFAAAAAQ",
+            "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiaERtNEswTjgxTWRwdC1RX0dfcEJEU2dBWDNvM010czJOd2Q3X19pWF9kTSIsIm9yaWdpbiI6Imh0dHBzOi8vY2FyZHMuZXhhbXBsZSJ9",
+            "signature": "MEQCIDNbgSkeOK-PeKPHWGiVqYiFWVwYi3e6jNX0cq1BTeNzAiAz7Cn_ayeFNtsnpfOskJqNT60wC7ie91iStv3YfijJ5A"
+          }
+        },
+        "links": []
+      },
+      "revoked": true,
+      "request": {
+        "authorizationId": "auth-1",
+        "amountCents": 1299,
+        "currency": "USD",
+        "mcc": "5411",
+        "merchant": "card:12345/CORNERSHOP01",
+        "merchantName": "Corner Shop"
+      },
+      "expect": {
+        "approved": false,
+        "code": "revoked",
+        "responseCode": "62"
+      }
+    },
+    {
+      "id": "revoked_root_retransmission",
+      "proof": {
+        "version": "mandate-proof@1",
+        "root": {
+          "request": {
+            "request_id": "01J00000000000000000000901",
+            "iat": 1799999940,
+            "exp": 1800086400,
+            "max_depth": 1,
+            "max_uses": 10,
+            "scopes": [
+              "mandate:payments:spend?currency=USD&max=5000&mcc=5411,5499&merchant=card:12345/CORNERSHOP01"
+            ],
+            "principal": {
+              "_tag": "member",
+              "member_id": "mem_01J00000000000000000000001"
+            },
+            "cnf": {
+              "jwk": {
+                "kty": "EC",
+                "crv": "P-256",
+                "x": "FmG1ecYnuwKJJg_R05Mqf0PGf3pMXvBwTObAaCZS0Lo",
+                "y": "YgAPmiBQAPcaUl-lxn-W-ZjxHvKTlc7uOOsvJxZAkhY"
+              }
+            }
+          },
+          "public_key_jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "ql_guEa_BeMJQqr9IasgLPnLzE2KX-SKmZMIY7mEVPE",
+            "y": "kcru61fQNRgIss53QfzfT72fBmee9NL8K41Gk3LH2K4"
+          },
+          "webauthn": {
+            "rpId": "cards.example",
+            "credentialId": "cred-card-holder",
+            "authenticatorData": "_Rh78DeAOLBpE3h5nWDPUYFLCaZ6_cD-KfoTKn9EeQgFAAAAAQ",
+            "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiaERtNEswTjgxTWRwdC1RX0dfcEJEU2dBWDNvM010czJOd2Q3X19pWF9kTSIsIm9yaWdpbiI6Imh0dHBzOi8vY2FyZHMuZXhhbXBsZSJ9",
+            "signature": "MEQCIDNbgSkeOK-PeKPHWGiVqYiFWVwYi3e6jNX0cq1BTeNzAiAz7Cn_ayeFNtsnpfOskJqNT60wC7ie91iStv3YfijJ5A"
+          }
+        },
+        "links": []
+      },
+      "prior": [
+        {
+          "authorizationId": "auth-1",
+          "amountCents": 1299,
+          "currency": "USD",
+          "mcc": "5411",
+          "merchant": "card:12345/CORNERSHOP01",
+          "merchantName": "Corner Shop"
+        }
+      ],
+      "revoked": true,
+      "request": {
+        "authorizationId": "auth-1",
+        "amountCents": 1299,
+        "currency": "USD",
+        "mcc": "5411",
+        "merchant": "card:12345/CORNERSHOP01",
+        "merchantName": "Corner Shop"
+      },
+      "expect": {
+        "approved": false,
+        "code": "revoked",
+        "responseCode": "62"
+      }
+    },
+    {
+      "id": "root_key_not_enrolled",
+      "proof": {
+        "version": "mandate-proof@1",
+        "root": {
+          "request": {
+            "request_id": "01J00000000000000000000901",
+            "iat": 1799999940,
+            "exp": 1800086400,
+            "max_depth": 1,
+            "max_uses": 10,
+            "scopes": [
+              "mandate:payments:spend?currency=USD&max=5000&mcc=5411,5499&merchant=card:12345/CORNERSHOP01"
+            ],
+            "principal": {
+              "_tag": "member",
+              "member_id": "mem_01J00000000000000000000001"
+            },
+            "cnf": {
+              "jwk": {
+                "kty": "EC",
+                "crv": "P-256",
+                "x": "FmG1ecYnuwKJJg_R05Mqf0PGf3pMXvBwTObAaCZS0Lo",
+                "y": "YgAPmiBQAPcaUl-lxn-W-ZjxHvKTlc7uOOsvJxZAkhY"
+              }
+            }
+          },
+          "public_key_jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "9sVxZaRUv-1Z0NjQl12zhX5iYMJnVUTTQnNXich6Y0E",
+            "y": "tJtclZPwQMegr5UaY8mXkCegKl53O1bjWHepEEV-0No"
+          },
+          "webauthn": {
+            "rpId": "cards.example",
+            "credentialId": "cred-card-stranger",
+            "authenticatorData": "_Rh78DeAOLBpE3h5nWDPUYFLCaZ6_cD-KfoTKn9EeQgFAAAAAQ",
+            "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiaERtNEswTjgxTWRwdC1RX0dfcEJEU2dBWDNvM010czJOd2Q3X19pWF9kTSIsIm9yaWdpbiI6Imh0dHBzOi8vY2FyZHMuZXhhbXBsZSJ9",
+            "signature": "MEUCIQDbpirwnfPB0wi2-3uRyhE1G3sGnM78tMD77ohwcKZFggIgAWmCvBlX2MC_6mjrJNhbq2TVEIuNmiaU8oRvvAkWCRs"
+          }
+        },
+        "links": []
+      },
+      "request": {
+        "authorizationId": "auth-1",
+        "amountCents": 1299,
+        "currency": "USD",
+        "mcc": "5411",
+        "merchant": "card:12345/CORNERSHOP01",
+        "merchantName": "Corner Shop"
+      },
+      "expect": {
+        "approved": false,
+        "code": "root_key_not_enrolled",
+        "responseCode": "05"
+      }
+    },
+    {
+      "id": "tampered_root_terms",
+      "proof": {
+        "version": "mandate-proof@1",
+        "root": {
+          "request": {
+            "request_id": "01J00000000000000000000901",
+            "iat": 1799999940,
+            "exp": 1800086400,
+            "max_depth": 1,
+            "max_uses": 99,
+            "scopes": [
+              "mandate:payments:spend?currency=USD&max=5000&mcc=5411,5499&merchant=card:12345/CORNERSHOP01"
+            ],
+            "principal": {
+              "_tag": "member",
+              "member_id": "mem_01J00000000000000000000001"
+            },
+            "cnf": {
+              "jwk": {
+                "kty": "EC",
+                "crv": "P-256",
+                "x": "FmG1ecYnuwKJJg_R05Mqf0PGf3pMXvBwTObAaCZS0Lo",
+                "y": "YgAPmiBQAPcaUl-lxn-W-ZjxHvKTlc7uOOsvJxZAkhY"
+              }
+            }
+          },
+          "public_key_jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "ql_guEa_BeMJQqr9IasgLPnLzE2KX-SKmZMIY7mEVPE",
+            "y": "kcru61fQNRgIss53QfzfT72fBmee9NL8K41Gk3LH2K4"
+          },
+          "webauthn": {
+            "rpId": "cards.example",
+            "credentialId": "cred-card-holder",
+            "authenticatorData": "_Rh78DeAOLBpE3h5nWDPUYFLCaZ6_cD-KfoTKn9EeQgFAAAAAQ",
+            "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiaERtNEswTjgxTWRwdC1RX0dfcEJEU2dBWDNvM010czJOd2Q3X19pWF9kTSIsIm9yaWdpbiI6Imh0dHBzOi8vY2FyZHMuZXhhbXBsZSJ9",
+            "signature": "MEQCIDNbgSkeOK-PeKPHWGiVqYiFWVwYi3e6jNX0cq1BTeNzAiAz7Cn_ayeFNtsnpfOskJqNT60wC7ie91iStv3YfijJ5A"
+          }
+        },
+        "links": []
+      },
+      "request": {
+        "authorizationId": "auth-1",
+        "amountCents": 1299,
+        "currency": "USD",
+        "mcc": "5411",
+        "merchant": "card:12345/CORNERSHOP01",
+        "merchantName": "Corner Shop"
+      },
+      "expect": {
+        "approved": false,
+        "code": "challenge_mismatch",
+        "responseCode": "05"
+      }
+    },
+    {
+      "id": "reused_authorization_id",
+      "proof": {
+        "version": "mandate-proof@1",
+        "root": {
+          "request": {
+            "request_id": "01J00000000000000000000901",
+            "iat": 1799999940,
+            "exp": 1800086400,
+            "max_depth": 1,
+            "max_uses": 10,
+            "scopes": [
+              "mandate:payments:spend?currency=USD&max=5000&mcc=5411,5499&merchant=card:12345/CORNERSHOP01"
+            ],
+            "principal": {
+              "_tag": "member",
+              "member_id": "mem_01J00000000000000000000001"
+            },
+            "cnf": {
+              "jwk": {
+                "kty": "EC",
+                "crv": "P-256",
+                "x": "FmG1ecYnuwKJJg_R05Mqf0PGf3pMXvBwTObAaCZS0Lo",
+                "y": "YgAPmiBQAPcaUl-lxn-W-ZjxHvKTlc7uOOsvJxZAkhY"
+              }
+            }
+          },
+          "public_key_jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "ql_guEa_BeMJQqr9IasgLPnLzE2KX-SKmZMIY7mEVPE",
+            "y": "kcru61fQNRgIss53QfzfT72fBmee9NL8K41Gk3LH2K4"
+          },
+          "webauthn": {
+            "rpId": "cards.example",
+            "credentialId": "cred-card-holder",
+            "authenticatorData": "_Rh78DeAOLBpE3h5nWDPUYFLCaZ6_cD-KfoTKn9EeQgFAAAAAQ",
+            "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiaERtNEswTjgxTWRwdC1RX0dfcEJEU2dBWDNvM010czJOd2Q3X19pWF9kTSIsIm9yaWdpbiI6Imh0dHBzOi8vY2FyZHMuZXhhbXBsZSJ9",
+            "signature": "MEQCIDNbgSkeOK-PeKPHWGiVqYiFWVwYi3e6jNX0cq1BTeNzAiAz7Cn_ayeFNtsnpfOskJqNT60wC7ie91iStv3YfijJ5A"
+          }
+        },
+        "links": []
+      },
+      "prior": [
+        {
+          "authorizationId": "auth-1",
+          "amountCents": 1299,
+          "currency": "USD",
+          "mcc": "5411",
+          "merchant": "card:12345/CORNERSHOP01",
+          "merchantName": "Corner Shop"
+        }
+      ],
+      "request": {
+        "authorizationId": "auth-1",
+        "amountCents": 1300,
+        "currency": "USD",
+        "mcc": "5411",
+        "merchant": "card:12345/CORNERSHOP01",
+        "merchantName": "Corner Shop"
+      },
+      "expect": {
+        "approved": false,
+        "code": "hold_conflict",
+        "responseCode": "94"
+      }
+    },
+    {
+      "id": "iso8583_refund",
+      "proof": {
+        "version": "mandate-proof@1",
+        "root": {
+          "request": {
+            "request_id": "01J00000000000000000000901",
+            "iat": 1799999940,
+            "exp": 1800086400,
+            "max_depth": 1,
+            "max_uses": 10,
+            "scopes": [
+              "mandate:payments:spend?currency=USD&max=5000&mcc=5411,5499&merchant=card:12345/CORNERSHOP01"
+            ],
+            "principal": {
+              "_tag": "member",
+              "member_id": "mem_01J00000000000000000000001"
+            },
+            "cnf": {
+              "jwk": {
+                "kty": "EC",
+                "crv": "P-256",
+                "x": "FmG1ecYnuwKJJg_R05Mqf0PGf3pMXvBwTObAaCZS0Lo",
+                "y": "YgAPmiBQAPcaUl-lxn-W-ZjxHvKTlc7uOOsvJxZAkhY"
+              }
+            }
+          },
+          "public_key_jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "ql_guEa_BeMJQqr9IasgLPnLzE2KX-SKmZMIY7mEVPE",
+            "y": "kcru61fQNRgIss53QfzfT72fBmee9NL8K41Gk3LH2K4"
+          },
+          "webauthn": {
+            "rpId": "cards.example",
+            "credentialId": "cred-card-holder",
+            "authenticatorData": "_Rh78DeAOLBpE3h5nWDPUYFLCaZ6_cD-KfoTKn9EeQgFAAAAAQ",
+            "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiaERtNEswTjgxTWRwdC1RX0dfcEJEU2dBWDNvM010czJOd2Q3X19pWF9kTSIsIm9yaWdpbiI6Imh0dHBzOi8vY2FyZHMuZXhhbXBsZSJ9",
+            "signature": "MEQCIDNbgSkeOK-PeKPHWGiVqYiFWVwYi3e6jNX0cq1BTeNzAiAz7Cn_ayeFNtsnpfOskJqNT60wC7ie91iStv3YfijJ5A"
+          }
+        },
+        "links": []
+      },
+      "request": {
+        "mti": "0100",
+        "fields": {
+          "3": "200000",
+          "4": "000000001299",
+          "7": "0115080000",
+          "11": "000042",
+          "18": "5411",
+          "32": "12345",
+          "42": "CORNERSHOP01   ",
+          "43": "CORNER SHOP            SPRINGFIELD  ILUS",
+          "49": "840"
+        }
+      },
+      "expect": {
+        "approved": false,
+        "code": "unsupported_transaction",
+        "responseCode": "57"
+      }
+    },
+    {
+      "id": "malformed_amount",
+      "proof": {
+        "version": "mandate-proof@1",
+        "root": {
+          "request": {
+            "request_id": "01J00000000000000000000901",
+            "iat": 1799999940,
+            "exp": 1800086400,
+            "max_depth": 1,
+            "max_uses": 10,
+            "scopes": [
+              "mandate:payments:spend?currency=USD&max=5000&mcc=5411,5499&merchant=card:12345/CORNERSHOP01"
+            ],
+            "principal": {
+              "_tag": "member",
+              "member_id": "mem_01J00000000000000000000001"
+            },
+            "cnf": {
+              "jwk": {
+                "kty": "EC",
+                "crv": "P-256",
+                "x": "FmG1ecYnuwKJJg_R05Mqf0PGf3pMXvBwTObAaCZS0Lo",
+                "y": "YgAPmiBQAPcaUl-lxn-W-ZjxHvKTlc7uOOsvJxZAkhY"
+              }
+            }
+          },
+          "public_key_jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "ql_guEa_BeMJQqr9IasgLPnLzE2KX-SKmZMIY7mEVPE",
+            "y": "kcru61fQNRgIss53QfzfT72fBmee9NL8K41Gk3LH2K4"
+          },
+          "webauthn": {
+            "rpId": "cards.example",
+            "credentialId": "cred-card-holder",
+            "authenticatorData": "_Rh78DeAOLBpE3h5nWDPUYFLCaZ6_cD-KfoTKn9EeQgFAAAAAQ",
+            "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiaERtNEswTjgxTWRwdC1RX0dfcEJEU2dBWDNvM010czJOd2Q3X19pWF9kTSIsIm9yaWdpbiI6Imh0dHBzOi8vY2FyZHMuZXhhbXBsZSJ9",
+            "signature": "MEQCIDNbgSkeOK-PeKPHWGiVqYiFWVwYi3e6jNX0cq1BTeNzAiAz7Cn_ayeFNtsnpfOskJqNT60wC7ie91iStv3YfijJ5A"
+          }
+        },
+        "links": []
+      },
+      "request": {
+        "authorizationId": "auth-1",
+        "amountCents": 12.99,
+        "currency": "USD",
+        "mcc": "5411",
+        "merchant": "card:12345/CORNERSHOP01",
+        "merchantName": "Corner Shop"
+      },
+      "expect": {
+        "approved": false,
+        "code": "invalid_authorization_request",
+        "responseCode": "30"
+      }
+    }
+  ],
+  "receiptPublicKey": {
+    "kty": "EC",
+    "crv": "P-256",
+    "x": "_BUDpG1eH_AXAO7bvPZUysC6FIKIcGtGxkvTrMccGUY",
+    "y": "BRh4JjUqSACoj9B5VqBFDqSIRkqQrnpZBNdabBKXfAg"
+  },
+  "receipts": [
+    {
+      "id": "receipt_valid",
+      "jws": "eyJhbGciOiJFUzI1NiIsImtpZCI6InJlY2VpcHQtMSIsInR5cCI6Im1hbmRhdGUtY2FyZC1yZWNlaXB0K2p3cyJ9.eyJhbW91bnRfY2VudHMiOjEyOTksImF1dGhvcml6YXRpb25faWQiOiJhdXRoLTEiLCJjaGFpbl9kaWdlc3QiOiJhN1pLMUQxQWVabmRMSlAwSFFBMlViX09rZUQ1VkpFWDlxR3NfcVdwVElRIiwiY29kZSI6ImFwcHJvdmVkIiwiY292ZXJlZF9ieSI6Im1hbmRhdGU6cGF5bWVudHM6c3BlbmQ_Y3VycmVuY3k9VVNEJm1heD01MDAwJm1jYz01NDExLDU0OTkmbWVyY2hhbnQ9Y2FyZDoxMjM0NS9DT1JORVJTSE9QMDEiLCJjdXJyZW5jeSI6IlVTRCIsImhvbGRfZXhwaXJlc19hdCI6MTgwMDYwNDgwMCwiaWF0IjoxODAwMDAwMDAwLCJtY2MiOiI1NDExIiwibWVyY2hhbnQiOiJjYXJkOjEyMzQ1L0NPUk5FUlNIT1AwMSIsIm1lcmNoYW50X25hbWUiOiJDb3JuZXIgU2hvcCIsInJlc3BvbnNlX2NvZGUiOiIwMCIsInJvb3RfaWQiOiJoRG00SzBOODFNZHB0LVFfR19wQkRTZ0FYM28zTXRzMk53ZDdfX2lYX2RNIiwic3RhdGVtZW50IjoiQXBwcm92ZWQgMTIuOTkgVVNEIGF0IFwiQ29ybmVyIFNob3BcIiAoY2F0ZWdvcnkgNTQxMSkgb24gMjAyNy0wMS0xNVQwODowMDowMFosIHdpdGhpbiB0aGUgbWFuZGF0ZSdzIDUwLjAwIFVTRCBsaW1pdC4gRnVuZHMgYXJlIGhlbGQgdW50aWwgMjAyNy0wMS0yMlQwODowMDowMFouIiwidmVyc2lvbiI6Im1hbmRhdGUtY2FyZC1yZWNlaXB0QDEifQ.suX2D8ka1a3AvV2VbM1hKtQU6D58qKLcdw7BZ4DtSTn5KCeQbA0sxaBtT5llss3YLzW0tZR19s5QuWjjB8VlAQ",
+      "expect": {
+        "ok": true,
+        "statement": "Approved 12.99 USD at \"Corner Shop\" (category 5411) on 2027-01-15T08:00:00Z, within the mandate's 50.00 USD limit. Funds are held until 2027-01-22T08:00:00Z."
+      }
+    },
+    {
+      "id": "receipt_swapped_payload",
+      "jws": "eyJhbGciOiJFUzI1NiIsImtpZCI6InJlY2VpcHQtMSIsInR5cCI6Im1hbmRhdGUtY2FyZC1yZWNlaXB0K2p3cyJ9.eyJhbW91bnRfY2VudHMiOjEsImF1dGhvcml6YXRpb25faWQiOiJhdXRoLTEiLCJjaGFpbl9kaWdlc3QiOiJhN1pLMUQxQWVabmRMSlAwSFFBMlViX09rZUQ1VkpFWDlxR3NfcVdwVElRIiwiY29kZSI6ImFwcHJvdmVkIiwiY292ZXJlZF9ieSI6Im1hbmRhdGU6cGF5bWVudHM6c3BlbmQ_Y3VycmVuY3k9VVNEJm1heD01MDAwJm1jYz01NDExLDU0OTkmbWVyY2hhbnQ9Y2FyZDoxMjM0NS9DT1JORVJTSE9QMDEiLCJjdXJyZW5jeSI6IlVTRCIsImhvbGRfZXhwaXJlc19hdCI6MTgwMDYwNDgwMCwiaWF0IjoxODAwMDAwMDAwLCJtY2MiOiI1NDExIiwibWVyY2hhbnQiOiJjYXJkOjEyMzQ1L0NPUk5FUlNIT1AwMSIsIm1lcmNoYW50X25hbWUiOiJDb3JuZXIgU2hvcCIsInJlc3BvbnNlX2NvZGUiOiIwMCIsInJvb3RfaWQiOiJoRG00SzBOODFNZHB0LVFfR19wQkRTZ0FYM28zTXRzMk53ZDdfX2lYX2RNIiwic3RhdGVtZW50IjoiQXBwcm92ZWQgMTIuOTkgVVNEIGF0IFwiQ29ybmVyIFNob3BcIiAoY2F0ZWdvcnkgNTQxMSkgb24gMjAyNy0wMS0xNVQwODowMDowMFosIHdpdGhpbiB0aGUgbWFuZGF0ZSdzIDUwLjAwIFVTRCBsaW1pdC4gRnVuZHMgYXJlIGhlbGQgdW50aWwgMjAyNy0wMS0yMlQwODowMDowMFouIiwidmVyc2lvbiI6Im1hbmRhdGUtY2FyZC1yZWNlaXB0QDEifQ.suX2D8ka1a3AvV2VbM1hKtQU6D58qKLcdw7BZ4DtSTn5KCeQbA0sxaBtT5llss3YLzW0tZR19s5QuWjjB8VlAQ",
+      "expect": {
+        "ok": false,
+        "code": "invalid_signature"
+      }
+    },
+    {
+      "id": "receipt_statement_mismatch",
+      "jws": "eyJhbGciOiJFUzI1NiIsInR5cCI6Im1hbmRhdGUtY2FyZC1yZWNlaXB0K2p3cyJ9.eyJhbW91bnRfY2VudHMiOjEyOTksImF1dGhvcml6YXRpb25faWQiOiJhdXRoLTEiLCJjaGFpbl9kaWdlc3QiOiJhN1pLMUQxQWVabmRMSlAwSFFBMlViX09rZUQ1VkpFWDlxR3NfcVdwVElRIiwiY29kZSI6ImFwcHJvdmVkIiwiY292ZXJlZF9ieSI6Im1hbmRhdGU6cGF5bWVudHM6c3BlbmQ_Y3VycmVuY3k9VVNEJm1heD01MDAwJm1jYz01NDExLDU0OTkmbWVyY2hhbnQ9Y2FyZDoxMjM0NS9DT1JORVJTSE9QMDEiLCJjdXJyZW5jeSI6IlVTRCIsImhvbGRfZXhwaXJlc19hdCI6MTgwMDYwNDgwMCwiaWF0IjoxODAwMDAwMDAwLCJtY2MiOiI1NDExIiwibWVyY2hhbnQiOiJjYXJkOjEyMzQ1L0NPUk5FUlNIT1AwMSIsIm1lcmNoYW50X25hbWUiOiJDb3JuZXIgU2hvcCIsInJlc3BvbnNlX2NvZGUiOiIwMCIsInJvb3RfaWQiOiJoRG00SzBOODFNZHB0LVFfR19wQkRTZ0FYM28zTXRzMk53ZDdfX2lYX2RNIiwic3RhdGVtZW50IjoiQXBwcm92ZWQgMS45OSBVU0QgYXQgXCJDb3JuZXIgU2hvcFwiIChjYXRlZ29yeSA1NDExKSBvbiAyMDI3LTAxLTE1VDA4OjAwOjAwWiwgd2l0aGluIHRoZSBtYW5kYXRlJ3MgNTAuMDAgVVNEIGxpbWl0LiBGdW5kcyBhcmUgaGVsZCB1bnRpbCAyMDI3LTAxLTIyVDA4OjAwOjAwWi4iLCJ2ZXJzaW9uIjoibWFuZGF0ZS1jYXJkLXJlY2VpcHRAMSJ9.94rMZGPowgruCzVnnBiOgCjO11PHib2-WQHT-LLi6g7IcRdMy1PjzYWTNexOpQ251wrmh_ixXFTmLj8BM0eWGg",
+      "expect": {
+        "ok": false,
+        "code": "malformed"
+      }
+    },
+    {
+      "id": "receipt_wrong_type",
+      "jws": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJhbW91bnRfY2VudHMiOjEyOTksImF1dGhvcml6YXRpb25faWQiOiJhdXRoLTEiLCJjaGFpbl9kaWdlc3QiOiJhN1pLMUQxQWVabmRMSlAwSFFBMlViX09rZUQ1VkpFWDlxR3NfcVdwVElRIiwiY29kZSI6ImFwcHJvdmVkIiwiY292ZXJlZF9ieSI6Im1hbmRhdGU6cGF5bWVudHM6c3BlbmQ_Y3VycmVuY3k9VVNEJm1heD01MDAwJm1jYz01NDExLDU0OTkmbWVyY2hhbnQ9Y2FyZDoxMjM0NS9DT1JORVJTSE9QMDEiLCJjdXJyZW5jeSI6IlVTRCIsImhvbGRfZXhwaXJlc19hdCI6MTgwMDYwNDgwMCwiaWF0IjoxODAwMDAwMDAwLCJtY2MiOiI1NDExIiwibWVyY2hhbnQiOiJjYXJkOjEyMzQ1L0NPUk5FUlNIT1AwMSIsIm1lcmNoYW50X25hbWUiOiJDb3JuZXIgU2hvcCIsInJlc3BvbnNlX2NvZGUiOiIwMCIsInJvb3RfaWQiOiJoRG00SzBOODFNZHB0LVFfR19wQkRTZ0FYM28zTXRzMk53ZDdfX2lYX2RNIiwic3RhdGVtZW50IjoiQXBwcm92ZWQgMTIuOTkgVVNEIGF0IFwiQ29ybmVyIFNob3BcIiAoY2F0ZWdvcnkgNTQxMSkgb24gMjAyNy0wMS0xNVQwODowMDowMFosIHdpdGhpbiB0aGUgbWFuZGF0ZSdzIDUwLjAwIFVTRCBsaW1pdC4gRnVuZHMgYXJlIGhlbGQgdW50aWwgMjAyNy0wMS0yMlQwODowMDowMFouIiwidmVyc2lvbiI6Im1hbmRhdGUtY2FyZC1yZWNlaXB0QDEifQ.wZTGxOppdDnfnU9oAx8C2CTmmzEkPe_X3ZPAPjPK3v4twgSjnpscPhXEJk6kl4HaE0b1kM659Q-wHLEAc6dFcQ",
+      "expect": {
+        "ok": false,
+        "code": "unsupported_alg"
+      }
+    }
+  ]
+}

@@ -78,7 +78,13 @@ packages/payments/                  # @sibylline-labs/mandate-payments ("depende
     ├── agentcard-oauth.ts          # AgentCard OAuth2 client-credentials provider (1h JWT cache + single-flight)
     ├── agentcard-parse.ts          # AgentCard /api/v2 wire parsers and snake_case serializers
     ├── agentcard-ops.ts            # AgentCard /api/v2 read, company-wallet, and sandbox helpers
-    └── agentcard.ts                # AgentCard issueCard, collectPendingCard, closeCard & cascade cancel adapter
+    ├── agentcard.ts                # AgentCard issueCard, collectPendingCard, closeCard & cascade cancel adapter
+    ├── card-types.ts               # JIT card authorizer contracts, including the SpendHoldStore seam
+    ├── card-request.ts             # Processor and ISO 8583 request parsing, DE39 response codes
+    ├── card-verify.ts              # Pure mandate-chain verification for one card purchase
+    ├── card-authorizer.ts          # createCardAuthorizer: verify, reserve the hold, sign the receipt
+    ├── card-receipt.ts             # Signed human-readable receipts (mandate-card-receipt+jws)
+    └── hold-store.ts               # In-memory SpendHoldStore
 examples/edge-agent-auth/           # Standalone zero-dep Fetch / Cloudflare Worker HTTP PoP & Agent Browser quickstart
 examples/executor-app/              # Deployable Mandate Executor app (SQLite + React 19 UI + demos)
 ├── package.json                    # Pins apps@0.0.1-beta.143 + react@19.3.1 + react-dom@19.3.1
@@ -138,10 +144,13 @@ vectors/                            # Language-agnostic JSON golden test vectors
 ├── narrows-v1.json                 # 6-type narrows() lattice & scope grammar vectors
 ├── stamp-v1.json                   # Tier 2 JWKS MandateStamp positive & negative vectors
 ├── legacy-attestation-v1.json      # Back-compat mandate-offline-proof@1 vectors
-└── http-pop.json                   # HTTP Request PoP (mandate-pop+jws) positive & negative vectors
+├── http-pop.json                   # HTTP Request PoP (mandate-pop+jws) positive & negative vectors
+└── card-jit-v1.json                # JIT card authorization decisions & signed-receipt vectors
 rules/                              # ast-grep plane-boundary lint rules (severity: error)
 rule-tests/                         # ast-grep rule verification fixtures
 scripts/
+├── bench-card-jit.ts               # JIT card latency gate: pure verify + workerd with a Durable Object hold
+├── generate-card-vectors.ts        # writes vectors/card-jit-v1.json
 ├── build-playground.ts             # bundles playground/src/main.ts -> playground/dist/playground.js
 ├── check-hygiene.ts                # dependencies:{}, 300-LOC cap, layout, docs/ERRORS.md parity
 ├── scrub-check.ts                  # public-repo tree & git-history scrub gate

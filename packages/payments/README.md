@@ -6,7 +6,7 @@ Runs identically in **Node.js (`>= 20`)**, **Bun**, **Cloudflare Workers (`worke
 
 ## Features
 
-- **`PAYMENT_MANDATE_REGISTRY` (`payments:spend`)**: Monotonic `narrows()` containment across `max` (`int <=`), `currency` (`set ⊆`), `merchant` (`ref`), and optional `rail` (`agentcard`, `crossmint`) while keeping `@sibylline-labs/mandate` core rail-agnostic.
+- **`PAYMENT_MANDATE_REGISTRY` (`payments:spend`)**: Monotonic `narrows()` containment across `max` (`int <=`), `currency` (`set ⊆`), `merchant` (`ref`), `mcc` (`set ⊆`), and optional `rail` (`agentcard`, `crossmint`) while keeping `@sibylline-labs/mandate` core rail-agnostic.
 - **Unified `createPaymentMandateGate`**:
   - Tier 1 offline WebAuthn root + delegation chains (`verifyOfflineProof`)
   - Per-request ES256 HTTP Proof-of-Possession bound to leaf `cnf.jwk` (`verifyHttpRequest` / `signPaymentRequest`)
@@ -21,6 +21,7 @@ Runs identically in **Node.js (`>= 20`)**, **Bun**, **Cloudflare Workers (`worke
 - **AgentCard `/api/v2` adapter (`createAgentCardPaymentAdapter`)**:
   - Built-in OAuth2 client credentials (`createAgentCardOAuthProvider`, `POST /api/v2/oauth/token`) with 1h JWT caching, refresh skew, and single-flight deduplication (or `getAccessToken` / static `accessToken`)
   - `getApiInfo` (`GET /api/v2`), `issueCard` (`POST /api/v2/cards` supporting synchronous `Card` and `202 Accepted` async `card_funding` + `collectPendingCard`), `getCard`, `listCards`, `getCardCredentials` (`GET /api/v2/cards/:card_id/credentials`, plus `getCardDetails` alias), `closeCard` (`POST /api/v2/cards/:card_id/close` + cascade `revokeRoot()`), `getCompanyWallet`, `testFundCompanyWallet`, and `testChargeCard`
+- **JIT card authorizer (`createCardAuthorizer`)**: approves or declines one ISO 8583 card authorization against the cardholder's passkey mandate, holds the funds atomically, and signs a receipt a person can read
 - **PCI & Secret Redaction (`redactPaymentValue`, `redactPaymentHeaders`)**: Masks card numbers, CVCs (`last4: null` when `< 12` chars), cryptograms, JWTs, API keys, `client_secret`, and Mandate `mnd_`/`mct_` bearers.
 
 ## Install
@@ -72,6 +73,67 @@ const agentCard = createAgentCardPaymentAdapter({
 // Root scope: GBP 15.00 ceiling across sub-agents
 const rootScope = buildPaymentScope({ maxCents: 1500, currency: "GBP" });
 ```
+
+## JIT card authorization
+
+Use this when you issue cards and your processor asks you to approve each purchase in real time. The cardholder signs a mandate once with a passkey; every purchase is then checked against it.
+
+```ts
+import { buildPaymentScope, createCardAuthorizer, createMemorySpendHoldStore } from "@sibylline-labs/mandate-payments";
+
+// What the cardholder signs: up to USD 50.00 in total, at grocery merchants only.
+const scope = buildPaymentScope({ maxCents: 5000, currency: "USD", mcc: ["5411", "5499"] });
+
+const authorizer = createCardAuthorizer({
+  expectedRpId: "cards.example",
+  expectedOrigin: "https://cards.example",
+  holds: createMemorySpendHoldStore(),
+  receiptKey: { kid: "receipts-1", privateKey: receiptSigningKey },
+  holdTimeoutMs: 80,
+});
+
+const decision = await authorizer.authorize({
+  proof: storedMandateForThisCard,
+  enrolledPasskeys: passkeysEnrolledByThisCardholder,
+  request: {
+    authorizationId: "auth_01",
+    amountCents: 1299,
+    currency: "USD",
+    mcc: "5411",
+    merchantName: "Corner Shop",
+  },
+});
+
+decision.responseCode; // "00", ready for ISO 8583 DE39
+decision.statement; // Approved 12.99 USD at "Corner Shop" (category 5411) on ..., within the mandate's 50.00 USD limit. ...
+decision.receipt; // the same decision as a signed JWS; check it with verifyCardReceipt()
+```
+
+`request` also accepts a decoded ISO 8583:1987 message, `{ mti: "0100", fields: { "4": "000000001299", ... } }`. Decoding the bitmap is left to your processor library.
+
+What to know before going live:
+
+- **You supply the cardholder's passkeys.** A proof carries its own public key, so a valid signature does not show who signed it. Load `enrolledPasskeys` from your enrollment records, never from the proof.
+- **A card purchase has no proof-of-possession.** Whoever can use the card can spend within the mandate. Store each mandate with the card it was signed for.
+- **`max` is cumulative.** It caps the total of all live holds and captured spend for that scope, at every hop of a delegation chain. A scope that allows several currencies adds their minor units together.
+- **Several merchants need several scopes.** `merchant` holds one ref, and each scope has its own limit. When more than one scope covers a purchase, the first in code-point order is charged.
+- **Retransmissions are safe.** The same `authorizationId` and purchase returns the original hold instead of taking a second one.
+
+### Bringing your own hold store
+
+`createMemorySpendHoldStore` lives in one process and forgets on restart. For production, implement the single method on `SpendHoldStore`:
+
+```ts
+const holds: SpendHoldStore = {
+  reserve: (request) => env.HOLDS.get(env.HOLDS.idFromName(request.rootId)).reserve(request),
+};
+```
+
+`reserve` must check revocation, check every hop's cap and use count, and record the hold as one atomic step. A Durable Object named by `rootId` gives you that, because every purchase under a mandate reaches the same object. Capture, release, and revocation stay between you and your store.
+
+### Latency
+
+`bun run bench:card` fails unless pure verification stays under 10 ms at p99, and a full authorization in workerd with a persisted Durable Object hold stays under 100 ms at p99. CI runs it on every pull request. The run is on loopback, so add your own network distance between the processor, the Worker, and the Durable Object.
 
 See [`examples/payment-rails/README.md`](../../examples/payment-rails/README.md) for the complete runnable dry-run and live-credentials quickstart.
 

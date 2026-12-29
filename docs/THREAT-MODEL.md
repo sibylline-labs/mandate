@@ -70,6 +70,16 @@ Mandate separates **human intent** from **agent execution** through four cryptog
   - Strict unpadded base64url decoder rejects non-zero trailing bits and padding; strict ASN.1 DER parser rejects trailing bytes, overlong lengths, and non-minimal encodings; P-256 JWK validator rejects any public key containing private scalar `d`.
   - Scope parser rejects wildcards (`*`), duplicate parameters, unsorted keys, lengths > 512 bytes, > 16 parameters, and > 16 scopes per bundle.
 
+### 3.6 JIT Card Authorization
+
+- **Threat**: Someone with a stolen card number spends under the cardholder's mandate, presents a mandate signed by their own passkey, races several purchases past the limit, or plants misleading text in a merchant name.
+- **Mitigation** (`createCardAuthorizer`):
+  - The root key must be one the issuer enrolled for the card (`root_key_not_enrolled`), because a proof carries its own public key.
+  - Revocation, cumulative caps, use counts, and the hold are decided in one atomic `SpendHoldStore.reserve` call. A store failure or timeout declines (`hold_unavailable`).
+  - Every hop is counted under its own digest, so an agent and its sub-agents share the cap the agent was given.
+  - Merchant names are reduced to letters, digits, and plain punctuation before they enter a receipt, and `verifyCardReceipt` rejects a sentence that disagrees with the signed fields.
+- **Residual Risk**: Card networks carry no proof-of-possession, so a stolen card can spend within the mandate's merchant, category, and amount limits until its root is revoked. Atomicity is only as strong as the hold store the issuer supplies.
+
 ## 4. Tier 1 Offline vs. Tier 2 Online Revocation & Accounting Boundaries
 
 Mandate is explicit about what pure offline cryptography can and cannot enforce without shared state:

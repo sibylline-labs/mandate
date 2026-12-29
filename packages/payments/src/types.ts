@@ -31,6 +31,18 @@ export const PAYMENT_ERROR_CODES = [
 
 export type PaymentErrorCode = (typeof PAYMENT_ERROR_CODES)[number];
 
+/** Decline codes only the JIT card authorizer returns. */
+export const CARD_DECLINE_CODES = [
+  "invalid_authorization_request",
+  "unsupported_transaction",
+  "root_key_not_enrolled",
+  "currency_not_allowed",
+  "merchant_not_allowed",
+  "mcc_not_allowed",
+  "hold_conflict",
+  "hold_unavailable",
+] as const;
+
 export type PaymentDenialCode =
   | PaymentErrorCode
   | VerifyHttpErrorCode
