@@ -71,14 +71,14 @@ export interface SpendHoldGranted {
   readonly replayed: boolean;
 }
 
-export type SpendHoldResult = SpendHoldGranted | SpendHoldRefusal;
+export type SpendLedgerResult = SpendHoldGranted | SpendHoldRefusal;
 
 /**
  * Synchronous storage port. `transaction` must run `fn` with no other operation on the same
  * store interleaved, and must undo its writes when `fn` throws. A store reached over an `await`
  * cannot implement this port, which is what keeps a check and its write inseparable.
  */
-export interface SpendHoldStore {
+export interface SpendLedgerStore {
   readonly transaction: <T>(fn: () => T) => T;
   readonly getBucket: (mandateId: string, scope: string) => SpendBucket | undefined;
   readonly putBucket: (bucket: SpendBucket) => void;
@@ -96,16 +96,16 @@ export interface SpendHoldStore {
 }
 
 export interface SpendLedgerOptions {
-  readonly store: SpendHoldStore;
+  readonly store: SpendLedgerStore;
   /** Epoch seconds from the store's own host, never from the caller. */
   readonly now?: () => number;
   readonly newId?: () => string;
 }
 
 export interface SpendLedger {
-  readonly reserve: (input: SpendReserveInput) => SpendHoldResult;
-  readonly capture: (input: SpendCaptureInput) => SpendHoldResult;
-  readonly release: (holdId: string) => SpendHoldResult;
+  readonly reserve: (input: SpendReserveInput) => SpendLedgerResult;
+  readonly capture: (input: SpendCaptureInput) => SpendLedgerResult;
+  readonly release: (holdId: string) => SpendLedgerResult;
   /** End overdue holds and free their money. Returns the holds this call ended. */
   readonly expire: (limit?: number) => ReadonlyArray<SpendHold>;
   /** Block the mandates for good and end every active hold below them. Returns the holds ended. */

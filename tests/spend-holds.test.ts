@@ -8,7 +8,7 @@ import {
   planSpend,
   rootRequestDigest,
   type MandateWakeRecord,
-  type SpendHoldStore,
+  type SpendLedgerStore,
   type SpendPlan,
   type SqlSpendStorage,
 } from "../packages/core/src/index.js";
@@ -37,7 +37,7 @@ function sqliteStorage(): SqlSpendStorage {
   };
 }
 
-const stores: ReadonlyArray<readonly [string, () => SpendHoldStore]> = [
+const stores: ReadonlyArray<readonly [string, () => SpendLedgerStore]> = [
   ["memory", createMemorySpendStore],
   ["sqlite", () => createSqlSpendStore(sqliteStorage())],
 ];
@@ -108,6 +108,27 @@ describe.each(stores)("spend ledger over the %s store", (_name, makeStore) => {
   });
 });
 
+// admits: boundary-io: the first use inside a caller's rolled-back transaction must not leave a store without tables.
+test("the sqlite store survives a rollback of the transaction that created it", () => {
+  const storage = sqliteStorage();
+  const ledger = createSpendLedger({ store: createSqlSpendStore(storage), now: () => NOW });
+  const abort = () => storage.transactionSync(() => { ledger.revoke(["root"]); throw new Error("abort"); });
+  expect(abort).toThrow("abort");
+  expect(ledger.nextExpiry()).toBeNull();
+  expect(ledger.reserve({ plan: planOf(500, 500), idempotency_key: "k" })._tag).toBe("held");
+});
+
+// admits: algorithmic: the memory store hands out the rows it keeps, and an edited row would change what a capture settles.
+test("rows returned by the memory store cannot be edited", () => {
+  const ledger = createSpendLedger({ store: createMemorySpendStore(), now: () => NOW });
+  const res = ledger.reserve({ plan: planOf(500, 10), idempotency_key: "k" });
+  if (res._tag !== "held") throw new Error("expected a hold");
+  Object.assign(res.hold, { amount: 9000 });
+  expect(() => Object.assign(ledger.getHold(res.hold.hold_id)!, { amount: 9000 })).toThrow(TypeError);
+  ledger.capture({ hold_id: res.hold.hold_id });
+  expect(ledger.balance("root", spendScope(500))).toMatchObject({ settled: 10, held: 0 });
+});
+
 // admits: algorithmic: which signed scope is charged must not depend on scope order, and an uncapped hop must not read as unlimited.
 test("planSpend charges the widest covering cap in any order and refuses an uncovered hop", () => {
   const scopes = [spendScope(200), spendScope(900), spendScope(5000, "EUR")];
@@ -123,9 +144,16 @@ describe("reference authority", () => {
   // admits: integration: holds, use charging, revocation and wake events across the real crypto awaits of the authority.
   test("racing buyers stay under the root cap, revocation stops capture, and each revoked node wakes its waiter", async () => {
     const events: Array<MandateWakeRecord> = [];
+    const store = createMemorySpendStore();
+    let diskFails = false;
+    const markRevoked: typeof store.markRevoked = (id, at) => {
+      if (diskFails) throw new Error("disk");
+      store.markRevoked(id, at);
+    };
     const authority = createMemoryAuthority({
       now: () => NOW,
       registry: SPEND_REGISTRY,
+      spendStore: { ...store, markRevoked },
       onEvent: (event) => {
         events.push(event);
         throw new Error("the queue is down");
@@ -166,6 +194,10 @@ describe("reference authority", () => {
     expect(await authority.captureSpend({ ...buy(one.i + 1), hold_id: one.hold_id })).toEqual({ _tag: "refused", code: "unknown_hold" });
 
     expect((await authority.captureSpend({ ...buy(one.i), hold_id: one.hold_id }))._tag).toBe("captured");
+    // A revoke that fails in storage must stay open to a retry.
+    diskFails = true;
+    await expect(authority.revoke(claimed.mandate_id)).rejects.toThrow("disk");
+    diskFails = false;
     const late = authority.captureSpend({ ...buy(two.i), hold_id: two.hold_id }); // in flight when the root is revoked
     const { revoked } = await authority.revoke(claimed.mandate_id);
     expect(await late).toEqual({ _tag: "refused", code: "revoked" });

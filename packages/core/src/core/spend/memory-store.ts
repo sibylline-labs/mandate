@@ -1,14 +1,18 @@
 /**
- * In-memory `SpendHoldStore` for tests and single-process servers. State dies with the process,
+ * In-memory `SpendLedgerStore` for tests and single-process servers. State dies with the process,
  * so a deployed authority uses a durable store such as `createSqlSpendStore`.
  */
 
-import type { SpendBucket, SpendHold, SpendHoldStore } from "./types.js";
+import type { SpendBucket, SpendHold, SpendLedgerStore } from "./types.js";
 
 const keyOf = (a: string, b: string): string => JSON.stringify([a, b]);
 
+/** Stored rows are frozen copies, so a caller that edits a returned hold cannot move money. */
+const frozenHold = (hold: SpendHold): SpendHold =>
+  Object.freeze({ ...hold, budgets: Object.freeze(hold.budgets.map((b) => Object.freeze({ ...b }))) });
+
 /** Create an empty store. Synchronous JavaScript cannot interleave, so `transaction` only undoes on throw. */
-export function createMemorySpendStore(): SpendHoldStore {
+export function createMemorySpendStore(): SpendLedgerStore {
   const buckets = new Map<string, SpendBucket>();
   const holds = new Map<string, SpendHold>();
   const byKey = new Map<string, string>();
@@ -35,7 +39,7 @@ export function createMemorySpendStore(): SpendHoldStore {
       const key = keyOf(bucket.mandate_id, bucket.scope);
       const prior = buckets.get(key);
       undo.push(() => (prior === undefined ? buckets.delete(key) : buckets.set(key, prior)));
-      buckets.set(key, bucket);
+      buckets.set(key, Object.freeze({ ...bucket }));
     },
     getHold: (holdId) => holds.get(holdId),
     findHold: (mandateId, idempotencyKey) => {
@@ -55,7 +59,7 @@ export function createMemorySpendStore(): SpendHoldStore {
           if (prior.status === "active") active.add(hold.hold_id);
         }
       });
-      holds.set(hold.hold_id, hold);
+      holds.set(hold.hold_id, frozenHold(hold));
       byKey.set(key, hold.hold_id);
       if (hold.status === "active") active.add(hold.hold_id);
       else active.delete(hold.hold_id);

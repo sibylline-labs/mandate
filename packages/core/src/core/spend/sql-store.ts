@@ -1,12 +1,12 @@
 /**
- * SQLite `SpendHoldStore` for a Cloudflare Durable Object: `createSqlSpendStore(ctx.storage)`.
+ * SQLite `SpendLedgerStore` for a Cloudflare Durable Object: `createSqlSpendStore(ctx.storage)`.
  *
  * The cap is a CHECK on the row, so a write that would break it fails and rolls back even if the
  * ledger above it were wrong. Use one object per mandate root (or per tenant): a line whose hops
  * live in different objects cannot be charged atomically.
  */
 
-import type { SpendBucket, SpendBudget, SpendHold, SpendHoldStatus, SpendHoldStore } from "./types.js";
+import type { SpendBucket, SpendBudget, SpendHold, SpendHoldStatus, SpendLedgerStore } from "./types.js";
 
 type SqlRow = Record<string, unknown>;
 
@@ -77,12 +77,11 @@ const holdOf = (row: SqlRow): SpendHold => ({
 });
 
 /** Create a durable store. The tables are created on first use, never on construction. */
-export function createSqlSpendStore(storage: SqlSpendStorage): SpendHoldStore {
-  let ready = false;
+export function createSqlSpendStore(storage: SqlSpendStorage): SpendLedgerStore {
+  // Not remembered across operations: a caller's own transaction may roll the tables back.
+  let inTransaction = false;
   const prepare = (): void => {
-    if (ready) return;
-    storage.sql.exec(SCHEMA);
-    ready = true;
+    if (!inTransaction) storage.sql.exec(SCHEMA);
   };
   const rows = (query: string, ...bindings: Array<string | number | null>): Array<SqlRow> => {
     prepare();
@@ -92,9 +91,13 @@ export function createSqlSpendStore(storage: SqlSpendStorage): SpendHoldStore {
 
   return {
     transaction: (fn) => {
-      // Outside the transaction: a rollback must not take the tables with it.
       prepare();
-      return storage.transactionSync(fn);
+      inTransaction = true;
+      try {
+        return storage.transactionSync(fn);
+      } finally {
+        inTransaction = false;
+      }
     },
     getBucket: (mandateId, scope) => {
       const row = rows("SELECT * FROM spend_buckets WHERE mandate_id = ? AND scope = ?", mandateId, scope)[0];

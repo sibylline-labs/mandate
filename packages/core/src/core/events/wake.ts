@@ -11,6 +11,7 @@
 
 import { isMandateId, isMandateSignUrl, isNumericDate } from "../claims/index.js";
 import { canonicalJson } from "../encoding/index.js";
+import { holdsMandateBearer } from "../errors/index.js";
 
 export const MANDATE_WAKE_RECORD = "bus@1";
 export const MANDATE_WAKE_ENVELOPE = "bus-envelope@1";
@@ -94,7 +95,7 @@ function base(input: WakeContext, ids: ReadonlyArray<string>) {
     orgId,
     fields: {
       envelope: MANDATE_WAKE_ENVELOPE,
-      actor: ACTOR_RE.test(input.actor) ? input.actor : "unknown",
+      actor: ACTOR_RE.test(input.actor) && !holdsMandateBearer(input.actor) ? input.actor : "unknown",
       actor_trust: input.actor_trust,
       url: input.url,
       occurred_at: new Date(Math.round(input.at * 1000)).toISOString(),
@@ -146,17 +147,19 @@ export function mandateNodeRevokedEvent(input: MandateNodeRevokedInput): Mandate
  * `facts`; fields this version does not know are dropped, so a later optional fact still parses.
  */
 export function parseMandateWakeRecord(raw: unknown): MandateWakeRecord | null {
-  if (!isRecord(raw) || !isRecord(raw.bus) || !isRecord(raw.bus.facts)) return null;
-  const { bus } = raw;
-  const facts = bus.facts as Record<string, unknown>;
-  if (typeof bus.occurred_at !== "string") return null;
-  const input = { ...facts, org_id: raw.org_id, actor: bus.actor, actor_trust: bus.actor_trust, url: bus.url, at: Date.parse(bus.occurred_at) / 1000 };
   try {
+    if (!isRecord(raw) || !isRecord(raw.bus) || !isRecord(raw.bus.facts)) return null;
+    const { bus } = raw;
+    if (typeof bus.occurred_at !== "string") return null;
+    const input: unknown = {
+      ...raw.bus.facts,
+      org_id: raw.org_id, actor: bus.actor, actor_trust: bus.actor_trust, url: bus.url, at: Date.parse(bus.occurred_at) / 1000,
+    };
     const built =
       bus.type === "mandate.request"
-        ? mandateRequestSignedEvent(input as unknown as MandateRequestSignedInput)
+        ? mandateRequestSignedEvent(input as MandateRequestSignedInput)
         : bus.type === "mandate.node"
-          ? mandateNodeRevokedEvent(input as unknown as MandateNodeRevokedInput)
+          ? mandateNodeRevokedEvent(input as MandateNodeRevokedInput)
           : null;
     if (built === null || raw.record !== built.record || raw.org_id !== built.org_id) return null;
     const agrees = Object.entries(built.bus).every(([key, value]) => key === "facts" || canonicalJson(bus[key]) === canonicalJson(value));

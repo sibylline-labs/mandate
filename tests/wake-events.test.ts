@@ -33,6 +33,7 @@ test("a revoked node has a stable wire form", () => {
     },
   });
   expect(mandateNodeRevokedEvent({ ...input, actor: "_odd name" }).bus.actor).toBe("unknown");
+  expect(mandateNodeRevokedEvent({ ...input, actor: `mct_${"a".repeat(43)}` }).bus.actor).toBe("unknown");
   expect(() => mandateNodeRevokedEvent({ ...input, url: `https://a.example.com/mnd_${ORG}_x` })).toThrow(TypeError);
 });
 
@@ -53,6 +54,7 @@ test("the parser refuses disagreeing records and drops unknown fields", () => {
     edit({ subjects: [`mandate:node:${ROOT}`] }),
     edit({ delivery_id: `mandate:node:${ROOT}:revoked` }),
     edit({ actor: 7 }),
+    edit({ actor: `mnd_${ORG}_${"a".repeat(43)}` }),
     edit({ actor_trust: "root" }),
     edit({ occurred_at: "yesterday" }),
     edit({ url: "javascript:alert(1)" }),

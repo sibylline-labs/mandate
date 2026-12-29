@@ -133,10 +133,10 @@ if (paid._tag === "captured" && !paid.replayed) await chargeRail();
 - **Atomicity.** The store port is synchronous, so no `await` can separate a check from its write. A store reached over the network cannot implement it. All hops of a line must live in one store.
 - **Authentication.** The ledger trusts its caller. Verify the handle or proof first, and check that the hold belongs to the presented mandate.
 - **Retries.** `replayed: true` means an earlier call already did this. If a crash separates the capture from the charge, retry the rail under its own idempotency key.
-- **Clock.** Time comes from the ledger's host, never from an edge verifier. A hold that expired stays expired if that clock later runs backwards.
+- **Clock.** Time comes from the ledger's host, never from an edge verifier. Money stays held until an operation ends the hold, and an ended hold stays ended if that clock later runs backwards.
 - **Revocation.** Call `ledger.revoke(ids)` in the same transaction that revokes the nodes. It returns the holds it ended, so their rail authorizations can be voided.
 - **Currencies.** A scope that lists several currencies has one cap, counted in raw minor units across all of them. Sign one scope per currency to cap them apart.
-- **Expiry.** `reserve` ends overdue holds as it goes. `nextExpiry()` gives the time for an alarm that calls `expire()`.
+- **Expiry.** `reserve` ends overdue holds as it goes. `nextExpiry()` gives the time for an alarm that calls `expire()`. One call ends at most 100 holds, so with a longer backlog `reserve` can answer `cap_exceeded` until the backlog clears; call `expire()` until it returns nothing.
 
 ### Wake Events
 
@@ -148,7 +148,7 @@ A workflow that waits for a signature or must stop on revocation can be woken by
 | `mandate.node` | `revoked` | `mandate:node:<id>` | `mandate_id`, `root_id` | `mandate-node-revoked` |
 
 ```ts
-const { revoked } = authority.revoke(mandateId);
+const { revoked } = await authority.revoke(mandateId);
 const records = revoked.map((id) => mandateNodeRevokedEvent({ org_id, mandate_id: id, root_id, actor, actor_trust: "operator", url, at }));
 for (let i = 0; i < records.length; i += 100) {
   await env.EVENTS_QUEUE.sendBatch(records.slice(i, i + 100).map((body) => ({ body })));

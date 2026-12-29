@@ -2,10 +2,11 @@
  * Seeded racing spend schedules: several clients on one delegation tree, with duplicate retries,
  * dropped responses, a host clock that jumps both ways, and revocation arriving mid-checkout.
  *
- * The oracle counts money from what the clients were told, never from the ledger's own balances.
+ * The oracle counts cleared money from what the clients were told and compares it with the
+ * ledger's settled balance. Only the amounts still on hold are read from the ledger.
  */
 
-import type { MandateRegistry, SpendHoldStore, SpendPlan } from "../../packages/core/src/index.js";
+import type { MandateRegistry, SpendLedgerStore, SpendPlan } from "../../packages/core/src/index.js";
 import { createSpendLedger, planSpend } from "../../packages/core/src/index.js";
 
 export const SPEND_REGISTRY: MandateRegistry = {
@@ -111,7 +112,7 @@ function interleave(world: World, clients: ReadonlyArray<Generator<void>>, onTic
   }
 }
 
-export function runHoldSchedule(seed: number, store: SpendHoldStore): ScheduleReport {
+export function runHoldSchedule(seed: number, store: SpendLedgerStore): ScheduleReport {
   const world = worldOf(seed);
   const { rand, clock } = world;
   const oracle = oracleOf(world);
@@ -123,12 +124,14 @@ export function runHoldSchedule(seed: number, store: SpendHoldStore): ScheduleRe
   function* client(purchase: Purchase): Generator<void> {
     const { key, plan } = purchase;
     let holdId: string | null = null;
+    let expiresAt = 0;
     for (let attempt = 0; attempt < 3 && holdId === null; attempt += 1) {
       const res = ledger.reserve({ plan, idempotency_key: key, ttl_seconds: 60 });
       count(res._tag === "refused" ? res.code : res.replayed ? "reserve_replayed" : "reserved");
       if (res._tag === "held" && plan.budgets.some((b) => oracle.revoked.has(b.mandate_id))) oracle.violations.push(`${key} held after revocation`);
       yield;
       if (res._tag === "refused") return;
+      expiresAt = res.hold.expires_at;
       if (rand() < 0.7) holdId = res.hold.hold_id; // otherwise the response was dropped
     }
     if (holdId === null) return; // the client died; only expiry can free this hold
@@ -140,7 +143,10 @@ export function runHoldSchedule(seed: number, store: SpendHoldStore): ScheduleRe
     for (let sends = rand() < 0.4 ? 2 : 1; sends > 0; sends -= 1) {
       const res = ledger.capture({ hold_id: holdId, amount });
       count(res._tag === "refused" ? `capture_${res.code}` : res.replayed ? "capture_replayed" : "captured");
-      if (res._tag === "captured" && !res.replayed) oracle.clear(purchase, amount);
+      if (res._tag === "captured" && !res.replayed) {
+        if (clock.now >= expiresAt) oracle.violations.push(`${key} cleared after its hold expired`);
+        oracle.clear(purchase, amount);
+      }
       yield;
     }
   }

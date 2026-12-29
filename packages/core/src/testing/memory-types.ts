@@ -23,8 +23,8 @@ import type {
   MandateUseResult,
   MandateWakeRecord,
   P256PublicJwk,
-  SpendHoldResult,
-  SpendHoldStore,
+  SpendLedgerResult,
+  SpendLedgerStore,
   SpendLedger,
   WebAuthnAssertion,
 } from "../core/index.js";
@@ -44,7 +44,7 @@ export interface MemoryAuthorityOptions extends MandateNarrowsCtx {
   /** Custom assertion verifier; when omitted, verifies against enrolled passkeys (or accepts well-formed challenge match if none enrolled). */
   readonly verifyAssertion?: (assertion: WebAuthnAssertion, challenge: string) => boolean | Promise<boolean>;
   /** Where spend holds live (defaults to a fresh in-memory store). */
-  readonly spendStore?: SpendHoldStore;
+  readonly spendStore?: SpendLedgerStore;
   /** Called after a request is signed or a node is revoked. Its failure never undoes the change. */
   readonly onEvent?: (record: MandateWakeRecord) => void | Promise<void>;
 }
@@ -64,7 +64,7 @@ export interface MemorySpendHoldRequest {
   readonly hold_id: string;
 }
 
-export type MemorySpendResult = SpendHoldResult | MandateRefusal;
+export type MemorySpendResult = SpendLedgerResult | MandateRefusal;
 
 /** Spend holds bound to a presented handle and its holder session. */
 export interface MemorySpendDoors {

@@ -55,6 +55,9 @@ export function createMemoryAuthority(options: MemoryAuthorityOptions = {}): Mem
   const issuer = options.issuer ?? "https://authority.mandate.test";
   if (!c.isMandateIssuer(issuer)) throw new TypeError("createMemoryAuthority: issuer must be an https:// origin");
   const signUrlBase = (options.signUrlBase ?? `${issuer}/mandates/requests`).replace(/\/+$/, "");
+  if (options.onEvent !== undefined && !c.isMandateSignUrl(signUrlBase)) {
+    throw new TypeError("createMemoryAuthority: onEvent needs an https:// signUrlBase");
+  }
 
   const now = options.now ?? (() => Math.floor(Date.now() / 1000));
   const newId = c.createUlidFactory(() => now() * 1000);
@@ -255,10 +258,12 @@ export function createMemoryAuthority(options: MemoryAuthorityOptions = {}): Mem
       for (let id = queue.shift(); id !== undefined; id = queue.shift()) {
         const n = nodes.get(id);
         if (n === undefined) continue;
-        if (!n.revoked) { n.revoked = true; ended.push(id); }
+        if (!n.revoked) ended.push(id);
         queue.push(...n.children);
       }
+      // First, because it can throw: a failed revoke must leave the nodes open to a retry.
       ledger.revoke(ended);
+      for (const id of ended) nodes.get(id)!.revoked = true;
       const at = now();
       for (const id of ended) {
         emit(() =>

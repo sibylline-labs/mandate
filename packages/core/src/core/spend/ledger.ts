@@ -3,7 +3,7 @@
  *
  * Each operation is one synchronous store transaction that re-reads everything it relies on.
  * Ended is final: expiry is written in the transaction that frees the money, so a clock that
- * later runs backwards cannot revive the hold.
+ * later runs backwards cannot revive the hold. Until then the money stays held.
  */
 
 import { isNumericDate } from "../claims/index.js";
