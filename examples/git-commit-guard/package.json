@@ -7,6 +7,6 @@
     "guard": "node guard.mjs"
   },
   "dependencies": {
-    "@sibylline-labs/mandate": "^0.1.0"
+    "@sibylline-labs/mandate": "^0.4.0"
   }
 }

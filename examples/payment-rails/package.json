@@ -7,7 +7,7 @@
     "start:live": "node index.mjs --mode live"
   },
   "dependencies": {
-    "@sibylline-labs/mandate": "^0.1.0",
-    "@sibylline-labs/mandate-payments": "^0.1.0"
+    "@sibylline-labs/mandate": "^0.4.0",
+    "@sibylline-labs/mandate-payments": "^0.4.0"
   }
 }

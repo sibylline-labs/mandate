@@ -7,9 +7,9 @@
   "description": "Passkey-authorized compound spending & data-read guardrails for Crossmint Agent Checkouts and AgentCard v2 on Executor",
   "dependencies": {
     "apps": "0.0.1-beta.151",
-    "@sibylline-labs/mandate": "^0.3.0",
-    "@sibylline-labs/mandate-executor": "^0.3.0",
-    "@sibylline-labs/mandate-payments": "^0.3.0",
+    "@sibylline-labs/mandate": "^0.4.0",
+    "@sibylline-labs/mandate-executor": "^0.4.0",
+    "@sibylline-labs/mandate-payments": "^0.4.0",
     "@basis-theory/web-agentic": "1.4.1",
     "lucide-react": "^1.89.0",
     "react": "19.3.1",
