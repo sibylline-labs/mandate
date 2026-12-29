@@ -69,7 +69,7 @@ export const CITATIONS = {
   ),
   ap2ManagementOutOfScope: ap2(
     "docs/ap2/implementation_considerations.md",
-    "L136-L139",
+    "L137-L139",
     "Mandate Management",
     "In the case of external Trusted Surfaces it could make sense to allow for management of delegated Mandates but that is outside the scope of this specification.",
   ),

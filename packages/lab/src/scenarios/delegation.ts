@@ -51,6 +51,7 @@ export async function multiHopDelegation({ passkey, user, agent, subAgent }: Wor
     citations: [CITATIONS.viNoCnfInL3, CITATIONS.viRejectCnfInL3, CITATIONS.ap2DelegationOutOfScope],
     concessions: [
       "Single-hop cnf delegation, user to agent, works in both protocols. The lab verifies one such purchase first.",
+      "L3 is not a replayable bearer: each L3 is signed per transaction and bound to a nonce and an audience. The gap is delegation depth, not replay.",
       "Rejecting cnf in L3 is deliberate: it stops an agent passing authority to third parties. Lending the key is this lab's assumption about what integrators do, not something the spec suggests.",
       "AP2 v0.2 does not prohibit agent-to-agent delegation. It leaves it out of scope, and its SDK's low-level chain verifier can walk more than one cnf hop.",
       "Delegating bounded capabilities is not a Mandate invention. ERC-7710 (created 2024-05-20) standardises redeeming delegations for smart contract accounts and lists a reference implementation with caveats and revocation.",
