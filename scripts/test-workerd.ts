@@ -17,12 +17,14 @@ const narrows = readFileSync("vectors/narrows-v1.json", "utf8");
 const stamp = readFileSync("vectors/stamp-v1.json", "utf8");
 const legacy = readFileSync("vectors/legacy-attestation-v1.json", "utf8");
 const httpPop = readFileSync("vectors/http-pop.json", "utf8");
+const cardJit = readFileSync("vectors/card-jit-v1.json", "utf8");
 
 const entrySource = `
 import * as mandate from "../../packages/core/dist/index.js";
 import * as mandateExec from "../../packages/executor/dist/core.js";
 import * as mandateMcp from "../../packages/mcp/dist/index.js";
 import * as mandatePayments from "../../packages/payments/dist/index.js";
+import { runCardVectors } from "../../tests/runtimes/card-vector-runner.mjs";
 import { runGoldenVectors } from "../../tests/runtimes/vector-runner.mjs";
 
 const suites = {
@@ -38,6 +40,11 @@ export default {
     const summary = await runGoldenVectors(mandate, suites);
     if (summary.failures.length > 0 || summary.total !== 72) {
       throw new Error("workerd vector failures: " + JSON.stringify(summary.failures));
+    }
+
+    const cards = await runCardVectors(mandatePayments, ${cardJit});
+    if (cards.failures.length > 0 || cards.total !== 23) {
+      throw new Error("workerd card vector failures: " + JSON.stringify(cards.failures));
     }
 
     const validCase = suites.offline.cases.find((c) => c.expect?.ok === true && c.options?.requiredScope);
@@ -175,7 +182,7 @@ export default {
       throw new Error("payments workerd cascade revoke failed: " + JSON.stringify({ closedCardId, cascade, oauthCalls }));
     }
 
-    console.log("workerd: " + summary.passed + "/" + summary.total + " golden vectors + executor/core + mcp + payments passed (zero nodejs_compat)");
+    console.log("workerd: " + summary.passed + "/" + summary.total + " golden vectors + " + cards.total + " card vectors + executor/core + mcp + payments passed (zero nodejs_compat)");
   },
 };
 `;
