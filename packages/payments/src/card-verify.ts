@@ -2,11 +2,11 @@
 
 import {
   canonicalJson,
-  coveringScope,
   decodeRegisteredScope,
   normalizeP256PublicJwk,
   refContains,
   sha256Base64Url,
+  spendCapsOf,
   verifyOfflineProof,
   type MandateNarrowsCtx,
   type P256PublicJwk,
@@ -21,7 +21,7 @@ import type {
   SpendHoldHop,
   VerifiedCardAuthorization,
 } from "./card-types.js";
-import { buildPaymentScope, PAYMENT_MANDATE_REGISTRY, PAYMENT_SCOPE_VERB, parsePaymentScopeMax } from "./scopes.js";
+import { buildPaymentScope, PAYMENT_MANDATE_REGISTRY, PAYMENT_SCOPE_VERB } from "./scopes.js";
 
 const DECLINE_DETAIL = {
   currency_not_allowed: "Mandate does not allow this currency",
@@ -106,8 +106,8 @@ export async function verifyCardAuthorization(
     ...(request.merchant !== undefined ? { merchant: request.merchant } : {}),
     ...(options.rail !== undefined ? { rail: options.rail } : {}),
   });
-  const coveredBy = coveringScope(verified.leaf.scopes, scope, ctx);
-  if (coveredBy === null) {
+  const leafCaps = spendCapsOf(verified.leaf.scopes, scope, ctx);
+  if (leafCaps === null) {
     const code = explainUncovered(verified.leaf.scopes, request, options);
     return fail(code, DECLINE_DETAIL[code]);
   }
@@ -116,15 +116,17 @@ export async function verifyCardAuthorization(
   // directly and spend its sub-agents make therefore count against the same cap.
   const hops: Array<SpendHoldHop> = [];
   for (const [index, terms] of [verified.root, ...verified.links].entries()) {
-    const covering = coveringScope(terms.scopes, scope, ctx);
-    const capCents = covering === null ? null : parsePaymentScopeMax(covering);
-    if (covering === null || capCents === null) return fail("not_covered", DECLINE_DETAIL.not_covered);
+    const caps = spendCapsOf(terms.scopes, scope, ctx);
+    if (caps === null) return fail("not_covered", DECLINE_DETAIL.not_covered);
+    // One scope covers the purchase, but another that also describes it is too small for it.
+    if (caps.some((cap) => request.amountCents > cap.max)) return fail("cap_exceeded", DECLINE_DETAIL.cap_exceeded);
     const hopId =
       index === 0
         ? verified.rootDigest
         : (verified.links[index]?.parent_digest ?? (await sha256Base64Url(canonicalJson(terms))));
-    hops.push({ hopId, scopeKey: covering, capCents, maxUses: terms.max_uses });
+    for (const cap of caps) hops.push({ hopId, scopeKey: cap.scope, capCents: cap.max, maxUses: terms.max_uses });
   }
+  const tightest = leafCaps.reduce((a, b) => (b.max < a.max ? b : a));
 
   return {
     ok: true,
@@ -132,7 +134,7 @@ export async function verifyCardAuthorization(
     rootId: verified.rootDigest,
     chainDigest: verified.chainDigest,
     scope,
-    coveredBy,
+    coveredBy: tightest.scope,
     hops,
   };
 }

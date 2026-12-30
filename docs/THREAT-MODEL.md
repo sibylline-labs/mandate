@@ -76,9 +76,19 @@ Mandate separates **human intent** from **agent execution** through four cryptog
 - **Mitigation** (`createCardAuthorizer`):
   - The root key must be one the issuer enrolled for the card (`root_key_not_enrolled`), because a proof carries its own public key.
   - Revocation, cumulative caps, use counts, and the hold are decided in one atomic `SpendHoldStore.reserve` call. A store failure or timeout declines (`hold_unavailable`).
+  - A hold that lands after `holdTimeoutMs` is withdrawn, because the network does not reverse a decline. The hold store counts how many attempts reached the hold, so a retransmission that was approved keeps it.
   - Every hop is counted under its own digest, so an agent and its sub-agents share the cap the agent was given.
   - Merchant names are reduced to letters, digits, and plain punctuation before they enter a receipt, and `verifyCardReceipt` rejects a sentence that disagrees with the signed fields.
-- **Residual Risk**: Card networks carry no proof-of-possession, so a stolen card can spend within the mandate's merchant, category, and amount limits until its root is revoked. `createLedgerSpendHoldStore` makes the hold atomic within one store; a custom hold store is only as strong as its own `reserve`.
+- **Residual Risk**: Card networks carry no proof-of-possession, so a stolen card can spend within the mandate's merchant, category, and amount limits until its root is revoked. `createLedgerSpendHoldStore` makes the hold atomic within one store; a custom hold store is only as strong as its own `reserve` and `abort`. If the withdrawal itself fails, or the store throws after it has written, the money stays held until the hold lapses and the use stays spent.
+
+### 3.7 Overlapping Caps & Uncounted Hops
+
+- **Threat**: A holder of several overlapping `payments:spend` scopes picks amounts or categories so that each purchase lands in a different bucket and the caps add up. Or an agent deep in an online delegation spends past a cap that belongs to a mandate between it and the root.
+- **Mitigation**:
+  - **Invariant**: on every hop, everything a signed scope describes stays within that scope's `max`. A purchase is charged to every matching cap in one step, never to a chosen one. `planSpend`, `PaymentGate`, and `createCardAuthorizer` share one rule (`spendCapsOf`), so neither scope order nor the amount can pick the bucket.
+  - Online, `PaymentGate` charges every hop or refuses. The caller supplies the claims of the line, and the grant's `chain_digest` must match their digests, so a caller cannot widen, drop, or swap a hop. A line it cannot check is refused (`line_unverified`).
+  - Duplicate keys, revoked roots, and full caps are refused before `authority.use`, so a request the gate can refuse costs the holder no use.
+- **Residual Risk**: The checks before `authority.use` are repeated after it, and the second pass decides. Two different payments racing for the last of a cap, or two processes racing on one key, can therefore spend a use on the one that loses. No money moves for it. A `registerRootCap` value, and a mandate read through `readLeaf`, are trusted as given.
 
 ## 4. Tier 1 Offline vs. Tier 2 Online Revocation & Accounting Boundaries
 

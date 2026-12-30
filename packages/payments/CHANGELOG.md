@@ -5,9 +5,15 @@
 ### Added
 
 - `createLedgerSpendHoldStore({ store, now? })` backs `createCardAuthorizer` with the spend ledger in `@sibylline-labs/mandate`. Give it `createSqlSpendStore(ctx.storage)` to keep card holds in a SQLite Durable Object.
+- `SpendHoldStore.abort(rootId, holdId)` (optional) and the `waitUntil` option of `createCardAuthorizer`, which undo a hold that lands after `holdTimeoutMs`. Both built-in stores implement `abort`.
+- `line` on an online credential, `readLeaf` on `PaymentAuthorityLike`, and the refusal code `line_unverified`.
 
 ### Fixed
 
+- `createCardAuthorizer`: a hold that was recorded after `holdTimeoutMs` kept the money for up to the hold's whole life and spent a use, although the purchase had been declined. It is now withdrawn.
+- Overlapping `payments:spend` scopes on one hop no longer add up. A purchase counts against every scope that describes it, not only the first in code-point order, which could also refuse a purchase while a wider scope had room.
+- `createPaymentMandateGate`, online: a duplicate `Idempotency-Key`, a revoked root and a full cap are refused before `authority.use`, so they no longer spend a use.
+- `createPaymentMandateGate`, online: the caps of mandates between the root and the presented one are now enforced.
 - `createPaymentMandateGate`: a delegated agent could spend its cap twice, once itself and once through a sub-agent it delegated to. The leaf hop was keyed by the chain digest, but the same hop was keyed by its own digest once it had a child. Every hop is now keyed by its own digest, as the card authorizer already does, so an agent and its sub-agents share one cap.
 - `max_uses` is now counted on every hop of an offline chain, so a sub-agent's draws consume its parents' `max_uses`.
 - The `@sibylline-labs/mandate` peer range now matches the core version released with this package. `0.3.0` declared `^0.1.0`, so npm installed core `0.1.0` beside it.
@@ -22,4 +28,8 @@
 
 ### Upgrade notes
 
+- Online payments by a sub-agent may now be refused with `line_unverified`. Pass `line`, or for a direct child of the root use an Authority that serves `readLeaf` and call `registerRootCap`. A root needs one of `line`, `readLeaf` or `registerRootCap`.
+- If you wrap the hold store in a Durable Object, forward `abort` as well, and set `waitUntil`.
+- A custom `SpendHoldStore` can now receive several `hops` entries with one `hopId`, one per cap. Count the use once.
+- A mandate whose scopes overlap may allow less than before, because each purchase now counts against all of them. Caps that were not charged before the upgrade start from zero.
 - Spend and use counters in a persisted `PaymentStateStore` are keyed by hop digest, and the leaf hop's key changed. Existing leaf counters are not found under the new key, so they reset to zero on upgrade. Draws made before the upgrade stop counting against their agent's cap and `max_uses`. Spend under a parent hop and its root still counts, because those keys did not change. If a cap must carry over, revoke and re-issue the affected mandates.

@@ -141,8 +141,8 @@ A JWS header specifies an algorithm other than `"ES256"` or an unexpected `typ`.
 **Fix:** Sign links and attestations with ES256 (ECDSA P-256 with SHA-256) and the required `typ` header.
 
 ### `chain_link_broken`
-A child link's `parent_digest` does not equal the canonical SHA-256 digest of its parent hop.
-**Fix:** Re-chain the child link against the exact parent payload.
+A child link's `parent_digest` does not equal the canonical SHA-256 digest of its parent hop. For an online payment, `line` is not the unbroken line of the presented mandate.
+**Fix:** Re-chain the child link against the exact parent payload. For an online payment, pass the `claims` exactly as the Authority returned them, root first.
 
 ### `depth_exceeded`
 The chain contains more delegation links than allowed by `root.request.max_depth` or a parent's remaining `max_depth`.
@@ -255,7 +255,7 @@ The middleware could not reach or validate a response from the configured Tier 2
 Returned by `@sibylline-labs/mandate-payments` (`createPaymentMandateGate`, `createCrossmintPaymentAdapter`, and `createAgentCardPaymentAdapter`) in addition to the core authority, offline, HTTP PoP, and stamp codes above.
 
 ### `cap_exceeded`
-A requested payment draw would exceed the cumulative `max` spend ceiling of the root Mandate or one of its attenuated child hops (or the upstream payment rail reported `ORDER_INTENT_AMOUNT_EXCEEDED`).
+A requested payment draw would exceed the cumulative `max` spend ceiling of the root Mandate or one of its attenuated child hops. Every scope on a hop that describes the payment is a cap on it, so one small scope can refuse a payment that a larger one covers (or the upstream payment rail reported `ORDER_INTENT_AMOUNT_EXCEEDED`).
 **Fix:** Stay within the remaining cumulative Mandate spend ceiling, or request a fresh human-signed Mandate with a higher `max` bound.
 
 ### `idempotency_conflict`
@@ -281,6 +281,10 @@ The supplied Crossmint `orderIntentId` or `runId` failed identifier validation o
 ### `card_not_found`
 The supplied AgentCard `cardId` failed identifier validation or was returned as HTTP 404 by the upstream rail.
 **Fix:** Verify the virtual card ID exists and belongs to the configured AgentCard organization before reading details or closing the card.
+
+### `line_unverified`
+An online mandate has a hop above it whose caps the gate does not know, so it cannot tell whether the payment fits. The grant names only the root and the presented mandate.
+**Fix:** Pass `line` with the online credential: the `claims` of every node from the root to the presented mandate, root first, as the Authority returned them at mint. Without `line`, a root passes if it was given to `registerRootCap` or the Authority serves `readLeaf`, and a direct child of a registered root passes if the Authority serves `readLeaf`.
 
 ## JIT Card Authorization Decline Codes
 
@@ -315,8 +319,8 @@ The authorization ID already belongs to a different purchase, or to a hold that 
 **Fix:** Reuse an ID only for a network retransmission of the same authorization.
 
 ### `hold_unavailable`
-The `SpendHoldStore` threw, or did not answer within `holdTimeoutMs` (`91`). The store may still have recorded the hold.
-**Fix:** Check the store's health. Release the hold by authorization ID, or let it lapse. `createLedgerSpendHoldStore` also throws on a request it cannot record, such as a `holdId` outside the idempotency-key character set.
+The `SpendHoldStore` threw, or did not answer within `holdTimeoutMs` (`91`). A hold that lands after the timeout is withdrawn through `SpendHoldStore.abort`, which gives back its money and its use. A store that threw may still have recorded the hold.
+**Fix:** Check the store's health. After a throw, or with a store that has no `abort`, release the hold by authorization ID or let it lapse. On Cloudflare Workers set `waitUntil`, or the withdrawal may be cut off when the response is sent. `createLedgerSpendHoldStore` also throws on a request it cannot record, such as a `holdId` outside the idempotency-key character set.
 
 ## Attack Lab Error Codes
 

@@ -10,7 +10,7 @@ Runs identically in **Node.js (`>= 20`)**, **Bun**, **Cloudflare Workers (`worke
 - **Unified `createPaymentMandateGate`**:
   - Tier 1 offline WebAuthn root + delegation chains (`verifyOfflineProof`)
   - Per-request ES256 HTTP Proof-of-Possession bound to leaf `cnf.jwk` (`verifyHttpRequest` / `signPaymentRequest`)
-  - Tier 2 online Authority spend + JWKS `MandateStamp` verification (`createAuthorityClient` / `createMemoryAuthority`)
+  - Tier 2 online Authority spend + JWKS `MandateStamp` verification (`createAuthorityClient` / `createMemoryAuthority`), with every hop of the line charged and no use spent on a request the gate can refuse
   - Per-hop cumulative spend ceilings and offline `max_uses` across root and every attenuated link: an agent and its sub-agents share one budget
   - Write-reconcile-key-first `Idempotency-Key` tracking before upstream `fetch()` calls
   - Cascading `revokeRoot()` cancelling every active Crossmint order intent / checkout run and AgentCard virtual card
@@ -74,6 +74,19 @@ const agentCard = createAgentCardPaymentAdapter({
 const rootScope = buildPaymentScope({ maxCents: 1500, currency: "GBP" });
 ```
 
+### Online sub-agents
+
+A grant from an online Authority names the root and the presented mandate, not the mandates between them. Pass their claims, root first, so the gate can charge every cap. Each `claims` object is what the Authority returned when that mandate was minted; the gate checks them against the grant.
+
+```ts
+const credential = { kind: "online", handle: agent.handle, session, line: [root.claims, team.claims, agent.claims] } as const;
+```
+
+Without `line`, the gate can check only two kinds of mandate, and refuses the rest with [`line_unverified`](../../docs/ERRORS.md#line_unverified):
+
+- a root, if you gave it to `gate.registerRootCap` or the Authority serves `readLeaf` (`createAuthorityClient` does);
+- a direct child of a registered root, if the Authority serves `readLeaf`.
+
 ## JIT card authorization
 
 Use this when you issue cards and your processor asks you to approve each purchase in real time. The cardholder signs a mandate once with a passkey; every purchase is then checked against it.
@@ -116,7 +129,8 @@ What to know before going live:
 - **You supply the cardholder's passkeys.** A proof carries its own public key, so a valid signature does not show who signed it. Load `enrolledPasskeys` from your enrollment records, never from the proof.
 - **A card purchase has no proof-of-possession.** Whoever can use the card can spend within the mandate. Store each mandate with the card it was signed for.
 - **`max` is cumulative.** It caps the total of all live holds and captured spend for that scope, at every hop of a delegation chain. A scope that allows several currencies adds their minor units together.
-- **Several merchants need several scopes.** `merchant` holds one ref, and each scope has its own limit. When more than one scope covers a purchase, the first in code-point order is charged.
+- **Several merchants need several scopes.** `merchant` holds one ref, and each scope has its own limit. A purchase counts against every scope that describes it, so `max=2000` for anything plus `max=1000` for groceries allows 2000 in total and 1000 at grocers. Scopes that differ only in `max` are one limit, the largest.
+- **A late hold is undone.** When the store answers after `holdTimeoutMs`, the purchase has already been declined, so the authorizer withdraws the hold and its use through the store's `abort`. On Cloudflare Workers pass `waitUntil: (work) => ctx.waitUntil(work)`, or that work may stop when you respond.
 - **Retransmissions are safe.** The same `authorizationId` and purchase returns the original hold instead of taking a second one.
 
 ### Durable holds
@@ -134,15 +148,23 @@ export class CardHolds extends DurableObject {
   reserve(request: SpendHoldRequest) {
     return this.holds.reserve(request);
   }
+  abort(rootId: string, authorizationId: string) {
+    return this.holds.abort(rootId, authorizationId);
+  }
   capture(rootId: string, authorizationId: string, amountCents?: number) {
     return this.holds.capture(rootId, authorizationId, amountCents);
   }
 }
 
 // In the Worker that answers the processor:
+const holdsOf = (rootId: string) => env.CARD_HOLDS.get(env.CARD_HOLDS.idFromName(rootId));
 const authorizer = createCardAuthorizer({
   // ...the options shown above, with
-  holds: { reserve: (request) => env.CARD_HOLDS.get(env.CARD_HOLDS.idFromName(request.rootId)).reserve(request) },
+  holds: {
+    reserve: (request) => holdsOf(request.rootId).reserve(request),
+    abort: (rootId, authorizationId) => holdsOf(rootId).abort(rootId, authorizationId),
+  },
+  waitUntil: (work) => ctx.waitUntil(work),
 });
 ```
 
@@ -151,9 +173,9 @@ Both stores run on the [spend ledger](../../docs/ARCHITECTURE.md#spend-holds) in
 - `capture` and `release` return `true` only for the call that did the work, so a repeated webhook cannot settle twice.
 - A lapsed hold can no longer be captured, because its amount may already be held for another purchase. If you clear late, set `holdTtlSeconds` to cover it (at most 31 days; a longer value is shortened, and the decision reports the real expiry).
 - `revokeRoot` declines every later purchase and ends the root's live holds, so capture anything you still intend to settle first.
-- A use counts when a purchase is approved and stays spent if the hold is released or lapses.
+- A use counts when a purchase is approved and stays spent if the hold is released or lapses. Only `abort` gives one back.
 
-Any other `SpendHoldStore` works too. Its `reserve` must check revocation, check every hop's cap and use count, and record the hold as one atomic step.
+Any other `SpendHoldStore` works too. Its `reserve` must check revocation, check every cap and every hop's use count, and record the hold as one atomic step. A hop with several matching caps appears once per cap in `hops`; count its use once. Add `abort` too, or a hold that lands late keeps its money until it lapses.
 
 ### Latency
 

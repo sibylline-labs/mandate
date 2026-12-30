@@ -3,8 +3,8 @@
  */
 
 import type { MandateNodeClaims } from "../claims/index.js";
-import { coveringScope, decodeRegisteredScope, type MandateNarrowsCtx } from "../scope/index.js";
-import type { SpendBudget, SpendPlan } from "./types.js";
+import { coveringScope, decodeRegisteredScope, parseScope, printScope, type MandateNarrowsCtx } from "../scope/index.js";
+import type { SpendBudget, SpendCap, SpendPlan } from "./types.js";
 
 /** The integer `max` of a registered scope, or `null` when it carries none. */
 function maxOf(scope: string, ctx: MandateNarrowsCtx): number | null {
@@ -14,13 +14,54 @@ function maxOf(scope: string, ctx: MandateNarrowsCtx): number | null {
   return Number.isSafeInteger(max) && max >= 1 ? max : null;
 }
 
+/** `scope` with its `max` set to the least value the registry allows, so only its other limits matter. */
+function withLeastMax(scope: string, ctx: MandateNarrowsCtx): string | null {
+  const spec = decodeRegisteredScope(scope, ctx.registry)?.entry.params.max;
+  const parts = parseScope(scope);
+  if (spec?.type !== "int" || parts === null) return null;
+  return printScope({ ...parts, params: parts.params.map(([k, v]) => [k, k === "max" ? String(spec.min) : v] as const) });
+}
+
+/** Two scopes with the same key state one cap: they differ at most in `max` and in URI scheme. */
+function limitsKey(scope: string): string {
+  const { domain, action, params } = parseScope(scope)!;
+  return JSON.stringify([domain, action, params.filter(([k]) => k !== "max")]);
+}
+
+/**
+ * The caps one hop puts on `spend`, a scope whose own `max` is the amount. Returns `null` when no
+ * single scope covers the spend, or only uncapped ones do.
+ *
+ * Every scope whose limits other than `max` admit the spend is a cap on it, and all of them are
+ * charged. So each signed `max` bounds everything its scope describes, overlapping scopes never add
+ * up, and neither scope order nor the amount picks the cap. Scopes that differ only in `max` are
+ * one cap, the largest.
+ */
+export function spendCapsOf(
+  scopes: ReadonlyArray<string>,
+  spend: string,
+  ctx: MandateNarrowsCtx = {},
+): ReadonlyArray<SpendCap> | null {
+  const probe = maxOf(spend, ctx) === null ? null : withLeastMax(spend, ctx);
+  if (probe === null) return null;
+
+  const caps = new Map<string, SpendCap>();
+  let covered = false;
+  for (const scope of scopes) {
+    const max = maxOf(scope, ctx);
+    if (max === null || coveringScope([scope], probe, ctx) === null) continue;
+    covered ||= coveringScope([scope], spend, ctx) !== null;
+    const key = limitsKey(scope);
+    const best = caps.get(key);
+    if (best === undefined || max > best.max || (max === best.max && scope < best.scope)) caps.set(key, { scope, max });
+  }
+  return covered ? [...caps.values()].sort((a, b) => (a.scope < b.scope ? -1 : 1)) : null;
+}
+
 /**
  * Plan a spend of `scope` (whose own `max` is the amount) by the last mandate in `line`, which
- * lists the claims of every hop, root first. Returns `null` when any hop has no covering scope
- * with a `max`: an uncapped hop is refused, not treated as unlimited.
- *
- * When several scopes on one hop cover the spend, the one with the largest `max` is charged (the
- * least literal on a tie), so the choice never depends on the order they were signed in.
+ * lists the claims of every hop, root first. Each hop contributes every cap `spendCapsOf` finds.
+ * Returns `null` when any hop has none: an uncapped hop is refused, not treated as unlimited.
  */
 export function planSpend(
   line: ReadonlyArray<Pick<MandateNodeClaims, "id" | "exp" | "scopes">>,
@@ -32,17 +73,9 @@ export function planSpend(
 
   const budgets: Array<SpendBudget> = [];
   for (const hop of line) {
-    let best: SpendBudget | null = null;
-    for (const candidate of hop.scopes) {
-      if (coveringScope([candidate], scope, ctx) === null) continue;
-      const max = maxOf(candidate, ctx);
-      if (max === null) continue;
-      if (best === null || max > best.max || (max === best.max && candidate < best.scope)) {
-        best = { mandate_id: hop.id, scope: candidate, max };
-      }
-    }
-    if (best === null) return null;
-    budgets.push(best);
+    const caps = spendCapsOf(hop.scopes, scope, ctx);
+    if (caps === null) return null;
+    for (const cap of caps) budgets.push({ mandate_id: hop.id, ...cap });
   }
   return { scope, amount, exp: Math.min(...line.map((hop) => hop.exp)), budgets };
 }

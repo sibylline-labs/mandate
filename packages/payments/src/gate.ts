@@ -19,7 +19,8 @@ import {
   type SignedHttpRequest,
   type SignHttpRequestOptions,
 } from "@sibylline-labs/mandate";
-import { makePaymentDenial, verifyPaymentCredential } from "./gate-verify.js";
+import { createKeyedQueue, verifyOnlineCredential } from "./gate-online.js";
+import { makePaymentDenial, verifyPaymentCredential, type VerifiedPaymentCrypto, type VerifyCredentialContext } from "./gate-verify.js";
 import {
   buildPaymentScope,
   isValidIdempotencyKey,
@@ -33,13 +34,11 @@ import type {
   PaymentAuthorityLike,
   PaymentAuthorizeInput,
   PaymentAuthorizeResult,
+  PaymentDenial,
   PaymentGate,
   PaymentGateOptions,
-  PaymentMandateGrant,
   PaymentRailKind,
   RailResourceCancelHandler,
-  SpendHopBudget,
-  SpendHopUse,
 } from "./types.js";
 
 /** Sign an outgoing payment proxy HTTP request with the leaf Mandate's `cnf.jwk` private key. */
@@ -63,6 +62,7 @@ export function createPaymentMandateGate(options: PaymentGateOptions = {}): Paym
   const replayStore: ReplayStore = options.replayStore ?? createMemoryReplayStore();
   const cancelHandlers = new Map<string, RailResourceCancelHandler>();
   const onlineRootScopes = new Map<string, Set<string>>();
+  const inTurn = createKeyedQueue();
   let nextCancelHandlerSeq = 0;
 
   let cachedAuthority: PaymentAuthorityLike | null = null;
@@ -80,9 +80,7 @@ export function createPaymentMandateGate(options: PaymentGateOptions = {}): Paym
 
   function commitSynchronousGuards(
     input: PaymentAuthorizeInput,
-    grant: PaymentMandateGrant,
-    hopBudgets: ReadonlyArray<SpendHopBudget>,
-    offlineUseChecks: ReadonlyArray<SpendHopUse>,
+    { grant, hopBudgets, offlineUseChecks }: VerifiedPaymentCrypto,
     scopedIdempotencyKey: string | null,
     secrets: ReadonlyArray<string>,
   ): PaymentAuthorizeResult {
@@ -200,12 +198,14 @@ export function createPaymentMandateGate(options: PaymentGateOptions = {}): Paym
         scopedIdempotencyKey = `${ns}:${input.idempotencyKey}`;
       }
 
-      const verified = await verifyPaymentCredential(input, requiredScope, secrets, {
+      const ctx: VerifyCredentialContext = {
         options,
         registry,
         narrowsCtx,
         replayStore,
         stateStore,
+        idempotencyStore,
+        scopedIdempotencyKey,
         onlineRootScopes,
         getAuthority,
         getJwks: () => cachedJwks,
@@ -213,16 +213,15 @@ export function createPaymentMandateGate(options: PaymentGateOptions = {}): Paym
           cachedJwks = jwks;
         },
         now: nowFn(),
-      });
-      if (!verified.ok) return verified;
-
-      return commitSynchronousGuards(
-        input,
-        verified.grant,
-        verified.hopBudgets,
-        verified.offlineUseChecks,
-        scopedIdempotencyKey,
-        secrets,
+      };
+      const { credential } = input;
+      const commit = (verified: VerifiedPaymentCrypto | PaymentDenial): PaymentAuthorizeResult =>
+        verified.ok ? commitSynchronousGuards(input, verified, scopedIdempotencyKey, secrets) : verified;
+      if (credential.kind !== "online") {
+        return commit(await verifyPaymentCredential(input, credential, requiredScope, secrets, ctx));
+      }
+      return inTurn(scopedIdempotencyKey, async () =>
+        commit(await verifyOnlineCredential(input, credential, requiredScope, secrets, ctx)),
       );
     },
     revokeRoot: async (rootId, revokeOpts): Promise<CascadeRevokeResult> => {

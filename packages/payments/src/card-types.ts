@@ -40,7 +40,10 @@ export interface SpendHoldRequest {
   readonly scope: string;
   readonly amountCents: number;
   readonly currency: PaymentCurrency;
-  /** Root first, leaf last. Every hop must have room. */
+  /**
+   * Root first, leaf last, and every entry must have room. A hop whose scopes put several caps on
+   * the purchase has one entry per cap, all with the same `hopId`: count its use once.
+   */
   readonly hops: ReadonlyArray<SpendHoldHop>;
   /** UNIX epoch seconds. */
   readonly now: number;
@@ -57,10 +60,19 @@ export type SpendHoldResult =
  *  1. refuses a revoked root;
  *  2. returns the live hold when `holdId` repeats with the same `chainDigest` and `scope`,
  *     and `hold_conflict` when it repeats with anything else;
- *  3. checks every hop's cumulative cap and use count, then records the hold, or records nothing.
+ *  3. checks every cumulative cap and every hop's use count, then records the hold, or records nothing.
  */
 export interface SpendHoldStore {
   readonly reserve: (request: SpendHoldRequest) => SpendHoldResult | Promise<SpendHoldResult>;
+  /**
+   * Withdraw one `reserve` that answered `ok` after its purchase had been declined. When every
+   * `reserve` that returned this hold has been withdrawn, end it and give back its money and its
+   * use. Leave it alone while another one stands (the network retransmitted, and that attempt was
+   * approved) or once it is captured. True only for the call that ended the hold.
+   *
+   * Without this method a late hold keeps its money until it lapses, and its use for good.
+   */
+  readonly abort?: (rootId: string, holdId: string) => boolean | Promise<boolean>;
 }
 
 export interface CardVerifyOptions {
@@ -107,6 +119,11 @@ export interface CardAuthorizerOptions extends CardVerifyOptions {
   readonly holdTtlSeconds?: number;
   /** Decline with `hold_unavailable` when the store has not answered in this many milliseconds. */
   readonly holdTimeoutMs?: number;
+  /**
+   * Keeps the host alive for the work that follows a timed-out decline: waiting for the late hold
+   * and withdrawing it. On Cloudflare Workers pass `(work) => ctx.waitUntil(work)`.
+   */
+  readonly waitUntil?: (work: Promise<void>) => void;
 }
 
 export interface CardReceiptPayload {
@@ -122,7 +139,7 @@ export interface CardReceiptPayload {
   readonly merchant_name: string | null;
   readonly root_id: string | null;
   readonly chain_digest: string | null;
-  /** Signed mandate scope that covered the purchase. */
+  /** Signed mandate scope with the smallest limit that applied to the purchase. */
   readonly covered_by: string | null;
   readonly hold_expires_at: number | null;
   readonly iat: number;
