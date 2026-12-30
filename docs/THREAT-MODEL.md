@@ -9,7 +9,7 @@ Mandate separates **human intent** from **agent execution** through four cryptog
 1. **Hardware-Backed Human Root (WebAuthn ES256)**: Every authority chain begins with a human passkey assertion (`navigator.credentials.get`) over `root_digest = base64url(SHA-256(UTF-8(canonicalJson(root.request))))`. Verifiers fail closed unless User Presence (`UP = 1`, bit 0) and User Verification (`UV = 1`, bit 2) are both set, `clientData.type === "webauthn.get"`, `authenticatorData[0..32] === SHA-256(rpId)`, and `clientData.origin` matches the pinned origin.
 2. **Monotonic Delegation Lattice (`narrows()`)**: Any hop holding the parent's `cnf.jwk` private key may mint a compact ES256 JWS (`typ: "mandate-link+jws"`) linked by `parent_digest`. Every hop must strictly decrease `max_depth`, never increase `exp` or `max_uses`, and narrow every scope across a closed 6-type partial-order lattice (`int`, `timestamp`, `set`, `level`, `enum`, `ref`).
 3. **Per-Request HTTP Proof-of-Possession (`mandate-pop+jws`)**: To eliminate bearer replay of `X-Mandate-Proof`, the leaf agent signs a short-lived ES256 JWS (`typ: "mandate-pop+jws"`) binding `{ v: 1, method, origin, path, query, body_sha256?, iat, jti, chain_digest }` with its leaf `cnf.jwk` private key.
-4. **Fail-Closed Verification & Secret Hygiene**: Untrusted inputs are parsed as `unknown`; unknown verbs, wildcards (`*`), non-canonical scopes, `alg: "none"`, extra claims, or private scalars (`d`) on public JWKs are unconditionally refused. Tier 2 bearer handles (`mnd_`) and claim tokens (`mct_`) are never logged, echoed in errors, or permitted inside signed scopes.
+4. **Fail-Closed Verification & Secret Hygiene**: Untrusted inputs are parsed as `unknown`; unknown verbs, wildcards (`*`), non-canonical scopes, `alg: "none"`, extra claims, or private scalars (`d`) on public JWKs are unconditionally refused. Proofs, links, PoPs and stamps accept only the keys their schema declares; members that a standard requires verifiers to ignore (WebAuthn `clientDataJSON`, issuer JWKS entries) are tolerated and never read as authority. Tier 2 bearer handles (`mnd_`) and claim tokens (`mct_`) are never logged, echoed in errors, or permitted inside signed scopes.
 
 ## 2. Adversary Model
 
@@ -42,7 +42,7 @@ Mandate separates **human intent** from **agent execution** through four cryptog
   - Freshness bounds reject stale or far-future tokens (`now - iat > 60s` or `iat - now > 30s` by default -> `pop_expired`).
   - A pluggable `ReplayStore` consumes `jti` strictly **after** all cryptographic, freshness, and scope checks pass (`pop_replayed`), preventing unauthenticated attackers from polluting or exhausting replay storage.
 - **Residual Risk**:
-  - Within a single edge isolate, `createMemoryReplayStore` blocks replays only in that isolate's memory (bounded at `maxEntries`, default `10,000`). Across global edge POPs, an adversary racing two POPs within 60 s could replay once per POP unless the verifier plugs a strongly consistent `ReplayStore` (e.g., Cloudflare Durable Object sharded by `chain_digest` or Redis `SET NX EX`).
+  - Within a single edge isolate, `createMemoryReplayStore` blocks replays only in that isolate's memory (bounded at `maxEntries`, default `10,000`). When full it refuses new requests with `pop_replayed` instead of forgetting an unexpired `jti`, so a holder of any valid mandate who floods one isolate can deny service there but cannot reopen a replay. With default windows, `10,000` entries sustain about 109 authorized requests per second; raise `maxEntries` above your peak. Across global edge POPs, an adversary racing two POPs within 60 s could replay once per POP unless the verifier plugs a strongly consistent `ReplayStore` (e.g., Cloudflare Durable Object sharded by `chain_digest` or Redis `SET NX EX`).
   - For mutating or financial endpoints, combine HTTP PoP with application-level idempotency keys or Tier 2 single-use `max_uses` accounting.
 
 ### 3.3 Phishing, Origin Confusion & Silent Clickjacking
@@ -67,7 +67,7 @@ Mandate separates **human intent** from **agent execution** through four cryptog
 - **Threat**: JWS `alg: "none"`, swapping `mandate-link+jws` into `X-Mandate-Pop`, non-canonical base64url trailing bits, malformed ASN.1 DER signatures, wildcards (`*`), or unsorted duplicate query keys.
 - **Mitigation**:
   - Algorithm is hardcoded to `ES256` (P-256 + SHA-256) and `typ` is strictly checked per token class (`mandate-link+jws`, `mandate-pop+jws`, `mandate-use+jws`).
-  - Strict unpadded base64url decoder rejects non-zero trailing bits and padding; strict ASN.1 DER parser rejects trailing bytes, overlong lengths, and non-minimal encodings; P-256 JWK validator rejects any public key containing private scalar `d`.
+  - Strict unpadded base64url decoder rejects non-zero trailing bits and padding; strict ASN.1 DER parser rejects trailing bytes, overlong lengths, and non-minimal encodings, and runs before the opt-in raw P1363 fallback; P-256 JWK validator rejects any public key containing private scalar `d`.
   - Scope parser rejects wildcards (`*`), duplicate parameters, unsorted keys, lengths > 512 bytes, > 16 parameters, and > 16 scopes per bundle.
 
 ### 3.6 JIT Card Authorization

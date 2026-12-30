@@ -34,7 +34,7 @@ function flipJwsSignatureByte(jws: string): string {
 }
 
 describe("HTTP Request Proof-of-Possession (core/http)", () => {
-  // admits: algorithmic: verifies HTTP PoP ES256 binding, body hashing, freshness windows, replay store eviction, and fail-closed refusal branches in pure WebCrypto.
+  // admits: algorithmic: verifies HTTP PoP ES256 binding, body hashing, freshness windows, replay refusal, and fail-closed refusal branches in pure WebCrypto.
   test("signHttpRequest and verifyHttpRequest verify root and attenuated Fetch Requests and refuse every tamper/replay/scope/freshness attack", async () => {
     const auth = await createSoftAuthenticator({ rpId: RP_ID, origin: WEBAUTHN_ORIGIN });
     const rootHolder = await generateP256KeyPair();
@@ -333,8 +333,8 @@ describe("HTTP Request Proof-of-Possession (core/http)", () => {
     if (!algNoneRes.ok) expect(algNoneRes.code).toBe("invalid_pop");
   });
 
-  // admits: algorithmic: verifies bounded capacity eviction and TTL expiry semantics of createMemoryReplayStore.
-  test("createMemoryReplayStore enforces TTL expiry and bounded maxEntries eviction", () => {
+  // admits: algorithmic: evicting an unexpired nonce at capacity would let it replay; depends on clock and capacity, which no type sees.
+  test("createMemoryReplayStore refuses new nonces at capacity and frees them on expiry", () => {
     let clock = 1000;
     const store = createMemoryReplayStore({ maxEntries: 2, now: () => clock });
     expect(store.size).toBe(0);
@@ -343,15 +343,46 @@ describe("HTTP Request Proof-of-Possession (core/http)", () => {
     expect(store.consume("b", 1060)).toBe(true);
     expect(store.size).toBe(2);
 
-    // At capacity (2), inserting "c" evicts oldest ("a") so memory stays bounded
-    expect(store.consume("c", 1060)).toBe(true);
+    // Full of unexpired nonces: "c" is refused and neither "a" nor "b" becomes replayable.
+    expect(store.consume("c", 1060)).toBe(false);
     expect(store.size).toBe(2);
+    expect(store.consume("a", 1060)).toBe(false);
     expect(store.consume("b", 1060)).toBe(false);
 
-    // Advance past expiry -> "b" can be accepted again
+    // Expiry frees capacity for new and repeated nonces
     clock = 1061;
+    expect(store.consume("c", 1120)).toBe(true);
     expect(store.consume("b", 1120)).toBe(true);
+    expect(store.consume("d", 1120)).toBe(false);
     store.clear();
     expect(store.size).toBe(0);
+  });
+
+  // admits: integration: the verifier's nonce expiry and the store's pruning must agree on the last second a PoP is fresh.
+  test("a PoP cannot be replayed at the last second of its freshness window with zero clock skew", async () => {
+    const auth = await createSoftAuthenticator({ rpId: RP_ID, origin: WEBAUTHN_ORIGIN });
+    const kp = await generateP256KeyPair();
+    const proof = await auth.signRootProof({
+      request_id: "01J00000000000000000000009",
+      iat: NOW - 10,
+      exp: NOW + 3600,
+      max_depth: 0,
+      max_uses: 1,
+      scopes: ["mandate:http:request?methods=GET&target=url:api.example.com/v1"],
+      principal: { _tag: "member", member_id: "mem_01J00000000000000000000000" },
+      cnf: { jwk: await exportPublicJwk(kp.publicKey) },
+    });
+    const url = "https://api.example.com/v1";
+    const signed = await signHttpRequest({ method: "GET", url }, proof, kp.privateKey, { iat: NOW });
+    const replayStore = createMemoryReplayStore({ maxEntries: 1 });
+    const verifyAt = (now: number) =>
+      verifyHttpRequest(
+        { method: "GET", url, headers: signed.headers },
+        { now, maxPopAgeSeconds: 60, maxClockSkewSeconds: 0, replayStore, registry: CORE_MANDATE_REGISTRY },
+      );
+    expect((await verifyAt(NOW)).ok).toBe(true);
+    const replay = await verifyAt(NOW + 60);
+    expect(replay.ok).toBe(false);
+    if (!replay.ok) expect(replay.code).toBe("pop_replayed");
   });
 });

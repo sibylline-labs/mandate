@@ -777,6 +777,7 @@ components:
           $ref: "#/components/schemas/MandateCnf"
     MandateRootRequest:
       type: object
+      additionalProperties: false
       required: [request_id, iat, exp, max_depth, max_uses, scopes, principal]
       properties:
         request_id:
@@ -803,6 +804,7 @@ components:
           $ref: "#/components/schemas/MandateCnf"
     WebAuthnAssertion:
       type: object
+      additionalProperties: false
       required: [credential_id, client_data_json, authenticator_data, signature]
       properties:
         credential_id:
@@ -827,6 +829,7 @@ components:
             - type: "null"
     MandateChildTerms:
       type: object
+      additionalProperties: false
       required: [exp, max_depth, max_uses, scopes, principal]
       properties:
         exp:
@@ -909,6 +912,7 @@ components:
           $ref: "#/components/schemas/MandateSessionId"
     MandateRequestTerms:
       type: object
+      additionalProperties: false
       required: [exp, max_depth, max_uses, scopes]
       properties:
         exp:

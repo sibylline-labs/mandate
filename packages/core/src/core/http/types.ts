@@ -135,7 +135,7 @@ export interface VerifyHttpRequestOptions extends MandateNarrowsCtx {
   readonly proof?: unknown;
   /** Optional PoP JWS override instead of reading `X-Mandate-Pop`. */
   readonly pop?: string;
-  /** Allow 64-byte raw P1363 in addition to ASN.1 DER for WebAuthn signatures (default: true). */
+  /** Accept a 64-byte raw P1363 WebAuthn signature when it is not valid ASN.1 DER (default: false). */
   readonly allowRawP1363?: boolean;
 }
 

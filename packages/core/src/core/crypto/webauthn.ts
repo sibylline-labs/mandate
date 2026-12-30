@@ -27,6 +27,7 @@ export interface VerifyWebAuthnOptions {
   readonly expectedChallenge: string;
   readonly expectedRpId?: string;
   readonly expectedOrigin?: string;
+  /** Accept a 64-byte raw P1363 signature when it is not valid ASN.1 DER (default false). */
   readonly allowRawP1363?: boolean;
 }
 
@@ -128,9 +129,9 @@ export async function verifyWebAuthnAssertion(
   if (rawSig === null) {
     return { ok: false, code: "invalid_signature", detail: "WebAuthn signature is not valid base64url" };
   }
-  const sigP1363 = derToP1363(rawSig, { allowRawP1363: options.allowRawP1363 ?? true });
+  const sigP1363 = derToP1363(rawSig, { allowRawP1363: options.allowRawP1363 ?? false });
   if (sigP1363 === null) {
-    return { ok: false, code: "invalid_signature", detail: "Invalid ASN.1 DER / P1363 ECDSA signature" };
+    return { ok: false, code: "invalid_signature", detail: "Signature is not a valid ASN.1 DER ECDSA P-256 signature" };
   }
 
   const clientDataHash = await sha256(clientDataBytes);

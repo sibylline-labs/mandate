@@ -13,6 +13,7 @@ All cryptographic keys in these fixtures are freshly generated throwaway P-256 t
 | `stamp-v1.json` | Tier 2 `MandateStamp` JWKS ES256 verification and refusals (`jwks_unavailable`, `unknown_key`, `malformed`, `bad_signature`, `stamp_mismatch` on scope/`org_id`/`iss`). |
 | `legacy-attestation-v1.json` | Compatibility `mandate-offline-proof@1` human + child agent attestation bundles and tamper rejections. |
 | `http-pop.json` | HTTP Request Proof-of-Possession (`mandate-pop+jws`) positive root/attenuated GET/POST/body/custom-mapper requests and negative rejections (`missing_proof`, `missing_pop`, `pop_invalid_signature`, `invalid_pop`, `pop_chain_mismatch`, `pop_request_mismatch`, `pop_body_mismatch`, `pop_expired`, `pop_replayed`, `missing_cnf_jwk`, `user_verification_required`, `not_covered`). |
+| `strict-wire-v1.json` | 64-byte ASN.1 DER WebAuthn signatures (valid, malformed, raw P1363 refused and opted in), undeclared keys refused on proofs, links, PoPs, legacy bundles and stamps, `crit` headers, and replay-store capacity steps. |
 | `card-jit-v1.json` | JIT card authorization decisions (approve, attenuated chain, ISO 8583 input, retransmission, over-cap, cumulative over-cap, wrong MCC/merchant/currency, expired, revoked root, unenrolled root key, tampered terms, reused ID) with DE39 codes and exact receipt sentences, plus signed-receipt verification. |
 
 ## Running the Conformance Matrix
@@ -27,4 +28,5 @@ To regenerate all vectors cleanly:
 
 ```bash
 bun run vectors:generate
+bun tests/support/generate-strict-wire-vectors.ts   # strict-wire-v1.json, built on the two suites above
 ```

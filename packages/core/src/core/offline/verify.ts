@@ -22,7 +22,9 @@ import {
   mandateChainDigest,
   rootRequestDigest,
 } from "../claims/index.js";
+import { hasOnlyKeys, PROOF_JWS_HEADER_KEYS, PUBLIC_JWK_KEYS } from "../claims/closed.js";
 import {
+  isP256PublicJwk,
   sha256Base64Url,
   verifyCompactEs256Jws,
   verifyWebAuthnAssertion,
@@ -36,6 +38,7 @@ import {
   narrowsAll,
   type MandateNarrowsCtx,
 } from "../scope/index.js";
+import { LINK_KEYS, OFFLINE_WEBAUTHN_KEYS, PROOF_KEYS, ROOT_KEYS } from "./keys.js";
 import {
   MANDATE_LINK_JWS_TYP,
   MANDATE_OFFLINE_PROOF_VERSION,
@@ -51,6 +54,7 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
 
 function parseLinkPayload(raw: Record<string, unknown>): MandateOfflineLinkPayload | null {
   if (
+    !hasOnlyKeys(raw, LINK_KEYS) ||
     !isMandateDigest(raw.parent_digest) ||
     !isNumericDate(raw.iat) ||
     !isNumericDate(raw.exp) ||
@@ -106,8 +110,11 @@ export async function verifyOfflineProof(
   if (!isRecord(root) || !Array.isArray(linksRaw)) {
     return fail("structure", "invalid_structure", "Missing root object or links array");
   }
+  if (!hasOnlyKeys(proof, PROOF_KEYS) || !hasOnlyKeys(root, ROOT_KEYS)) {
+    return fail("structure", "invalid_structure", "Undeclared key on the proof or root object");
+  }
   if (!isMandateRootRequest(root.request)) {
-    return fail("root.request", "invalid_structure", "Malformed root.request claims");
+    return fail("root.request", "invalid_structure", "Malformed or undeclared root.request claims");
   }
   if (root.request.iat > root.request.exp) {
     return fail("root.timestamps", "invalid_structure", "root.request.iat exceeds exp");
@@ -117,13 +124,18 @@ export async function verifyOfflineProof(
   }
   const wa = root.webauthn;
   if (
+    !hasOnlyKeys(wa, OFFLINE_WEBAUTHN_KEYS) ||
     typeof wa.credentialId !== "string" ||
     typeof wa.authenticatorData !== "string" ||
     typeof wa.clientDataJSON !== "string" ||
     typeof wa.signature !== "string" ||
     (wa.rpId !== undefined && typeof wa.rpId !== "string")
   ) {
-    return fail("root.webauthn", "invalid_structure", "Malformed root.webauthn fields");
+    return fail("root.webauthn", "invalid_structure", "Malformed or undeclared root.webauthn fields");
+  }
+  const rootJwk = root.public_key_jwk;
+  if (isRecord(rootJwk) && isP256PublicJwk(rootJwk) && !hasOnlyKeys(rootJwk, PUBLIC_JWK_KEYS)) {
+    return fail("root.public_key_jwk", "invalid_structure", "Undeclared member on root.public_key_jwk");
   }
 
   const narrowsCtx: MandateNarrowsCtx = {
@@ -195,9 +207,9 @@ export async function verifyOfflineProof(
       return fail(hop, jwsResult.code, jwsResult.detail);
     }
 
-    const link = parseLinkPayload(jwsResult.payload);
+    const link = hasOnlyKeys(jwsResult.header, PROOF_JWS_HEADER_KEYS) ? parseLinkPayload(jwsResult.payload) : null;
     if (link === null || link.iat > link.exp) {
-      return fail(hop, "invalid_structure", "Malformed delegation link payload");
+      return fail(hop, "invalid_structure", "Malformed or undeclared delegation link claims");
     }
     if (link.parent_digest !== parentDigest) {
       return fail(hop, "chain_link_broken", "Link parent_digest does not match parent canonical digest");

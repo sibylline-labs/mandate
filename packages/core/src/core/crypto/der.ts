@@ -36,21 +36,7 @@ function readDerInteger(der: Uint8Array, offset: number): ParsedInteger | null {
   return { value: trimmed, nextOffset: end };
 }
 
-/**
- * Convert an ASN.1 DER ECDSA P-256 signature (or raw 64-byte IEEE P1363)
- * into a 64-byte IEEE P1363 `Uint8Array<ArrayBuffer>`, or `null` when malformed.
- */
-export function derToP1363(sig: Uint8Array, options?: { readonly allowRawP1363?: boolean }): Uint8Array<ArrayBuffer> | null {
-  const allowRaw = options?.allowRawP1363 ?? true;
-  if (allowRaw && sig.length === 64) {
-    const r = sig.subarray(0, 32);
-    const s = sig.subarray(32, 64);
-    if (isAllZero(r) || isAllZero(s)) return null;
-    const copy = new Uint8Array(new ArrayBuffer(64));
-    copy.set(sig);
-    return copy;
-  }
-
+function parseDerSignature(sig: Uint8Array): Uint8Array<ArrayBuffer> | null {
   if (sig.length < 8 || sig[0] !== 0x30) return null;
   const seqLen = sig[1]!;
   if ((seqLen & 0x80) !== 0 || 2 + seqLen !== sig.length) return null;
@@ -64,6 +50,22 @@ export function derToP1363(sig: Uint8Array, options?: { readonly allowRawP1363?:
   out.set(r.value, 32 - r.value.length);
   out.set(s.value, 64 - s.value.length);
   return out;
+}
+
+/**
+ * Convert an ASN.1 DER ECDSA P-256 signature into a 64-byte IEEE P1363
+ * `Uint8Array<ArrayBuffer>`, or `null` when malformed.
+ *
+ * DER is always tried first, because a DER signature with short limbs is also 64 bytes long.
+ * With `allowRawP1363: true`, a 64-byte input that is not valid DER is taken as raw `r || s`.
+ */
+export function derToP1363(sig: Uint8Array, options?: { readonly allowRawP1363?: boolean }): Uint8Array<ArrayBuffer> | null {
+  const parsed = parseDerSignature(sig);
+  if (parsed !== null || options?.allowRawP1363 !== true || sig.length !== 64) return parsed;
+  if (isAllZero(sig.subarray(0, 32)) || isAllZero(sig.subarray(32, 64))) return null;
+  const copy = new Uint8Array(new ArrayBuffer(64));
+  copy.set(sig);
+  return copy;
 }
 
 function encodeDerInteger(limb: Uint8Array): Uint8Array {

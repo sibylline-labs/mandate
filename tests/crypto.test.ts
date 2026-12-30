@@ -12,6 +12,7 @@ import {
   verifyWebAuthnAssertion,
 } from "../packages/core/src/core/crypto/index.js";
 import { base64UrlEncode, utf8Encode } from "../packages/core/src/core/encoding/index.js";
+import { shortDerSignature } from "./support/short-der-signature.js";
 
 describe("crypto", () => {
   // admits: algorithmic: ASN.1 DER parsing handles variable-length limbs, leading 0x00 high-bit padding, and rejects malformed or trailing bytes.
@@ -44,8 +45,23 @@ describe("crypto", () => {
     // Reject all-zero r in raw P1363
     const zeroR = new Uint8Array(64);
     zeroR[63] = 1;
-    expect(derToP1363(zeroR)).toBeNull();
+    expect(derToP1363(zeroR, { allowRawP1363: true })).toBeNull();
     expect(p1363ToDer(zeroR)).toBeNull();
+  });
+
+  // admits: algorithmic: a DER signature with two 29-byte limbs is 64 bytes, so length alone cannot tell it from raw r || s.
+  test("derToP1363 parses 64-byte DER before the opt-in raw fallback", async () => {
+    const { der, raw } = await shortDerSignature(utf8Encode("message"));
+    expect(der.length).toBe(64);
+    expect(derToP1363(der)).toEqual(raw as Uint8Array<ArrayBuffer>);
+    expect(derToP1363(der, { allowRawP1363: true })).toEqual(raw as Uint8Array<ArrayBuffer>);
+
+    const malformed = Uint8Array.from(der);
+    malformed[3] = malformed[3]! + 1;
+    expect(derToP1363(malformed)).toBeNull();
+
+    expect(derToP1363(raw)).toBeNull();
+    expect(derToP1363(raw, { allowRawP1363: true })).toEqual(raw as Uint8Array<ArrayBuffer>);
   });
 
   // admits: boundary-io: exercises real WebCrypto P-256 key export, public-key sanitization rejecting private scalar d, and ES256 JWS sign/verify.

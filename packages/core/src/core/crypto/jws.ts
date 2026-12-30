@@ -52,6 +52,8 @@ export function parseCompactJws(raw: unknown, maxLength = DEFAULT_MAX_JWS_LENGTH
     return null;
   }
   if (!isRecord(header) || !isRecord(payload) || typeof header.alg !== "string") return null;
+  // RFC 7515 4.1.11: refuse critical extensions the verifier does not implement, and it implements none.
+  if (header.crit !== undefined) return null;
   if (header.typ !== undefined && typeof header.typ !== "string") return null;
   if (header.kid !== undefined && typeof header.kid !== "string") return null;
 

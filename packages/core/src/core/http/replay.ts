@@ -3,6 +3,7 @@
  *
  * Pure ES2022, zero dependencies, lazy initialization (no work in constructor),
  * and strictly capped at `maxEntries` to prevent memory exhaustion on edge workers.
+ * A store full of unexpired nonces refuses new ones: evicting one would let it be replayed.
  */
 
 import type { MemoryReplayStore, MemoryReplayStoreOptions } from "./types.js";
@@ -13,6 +14,9 @@ const DEFAULT_MAX_ENTRIES = 10_000;
  * Create a bounded in-memory `ReplayStore` suitable for single-instance servers,
  * local testing, and short-lived edge demonstrations. For multi-POP production
  * deployments, plug a shared store (such as a Durable Object or Redis `SET NX EX`).
+ *
+ * `consume` returns `false` for a repeated `jti` and, once `maxEntries` unexpired nonces are held,
+ * for every new `jti` until one expires. Size `maxEntries` above peak requests per freshness window.
  */
 export function createMemoryReplayStore(options: MemoryReplayStoreOptions = {}): MemoryReplayStore {
   const maxEntries =
@@ -53,8 +57,7 @@ export function createMemoryReplayStore(options: MemoryReplayStoreOptions = {}):
         pruneExpired(now);
       }
       if (entries.size >= maxEntries) {
-        const oldest = entries.keys().next();
-        if (!oldest.done) entries.delete(oldest.value);
+        return false;
       }
 
       entries.set(jti, expiresAt);

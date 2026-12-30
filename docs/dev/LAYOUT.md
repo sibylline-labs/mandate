@@ -164,6 +164,7 @@ vectors/                            # Language-agnostic JSON golden test vectors
 ├── stamp-v1.json                   # Tier 2 JWKS MandateStamp positive & negative vectors
 ├── legacy-attestation-v1.json      # Back-compat mandate-offline-proof@1 vectors
 ├── http-pop.json                   # HTTP Request PoP (mandate-pop+jws) positive & negative vectors
+├── strict-wire-v1.json             # DER-first signatures, undeclared-key refusals, replay-store capacity
 └── card-jit-v1.json                # JIT card authorization decisions & signed-receipt vectors
 rules/                              # ast-grep plane-boundary lint rules (severity: error)
 rule-tests/                         # ast-grep rule verification fixtures
@@ -177,7 +178,7 @@ scripts/
 ├── stamp-release.sh                # release: stamps version + core peer range (^version) before npm publish
 ├── generate-vectors.ts             # deterministic golden vector generator
 └── test-workerd.ts                 # bundles all packages into workerd (zero nodejs_compat) + a Durable Object spend-hold race
-tests/                              # Bun unit/integration/CLI/OpenAPI/package tests, seeded spend schedules (support/), Node/Bun runners, e2e/{clean-room-examples,executor-live,playground-webauthn}.test.ts
+tests/                              # Bun unit/integration/CLI/OpenAPI/package tests, seeded spend schedules and the strict-wire vector generator (support/), Node/Bun runners, e2e/{clean-room-examples,executor-live,playground-webauthn}.test.ts
 docs/                               # ARCHITECTURE.md, THREAT-MODEL.md, ERRORS.md, dev/LAYOUT.md, openapi/mandate-v1.yaml
 .github/workflows/                  # ci.yml (cross-runtime PR gates) & release.yml (OIDC npm publish)
 ```

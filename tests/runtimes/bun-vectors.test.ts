@@ -9,7 +9,7 @@ const load = (name: string) => JSON.parse(readFileSync(`vectors/${name}`, "utf8"
 
 describe("golden vectors (Bun runtime)", () => {
   // admits: integration: executes 100% of positive and negative language-agnostic JSON golden vectors in Bun against the compiled ESM dist build.
-  test("passes 100% of offline-v1, narrows-v1, stamp-v1, legacy-attestation-v1, and http-pop vectors", async () => {
+  test("passes 100% of offline-v1, narrows-v1, stamp-v1, legacy-attestation-v1, http-pop, and strict-wire-v1 vectors", async () => {
     const summary = await runGoldenVectors(mandate, {
       offline: load("offline-v1.json"),
       narrows: load("narrows-v1.json"),
@@ -20,6 +20,7 @@ describe("golden vectors (Bun runtime)", () => {
     expect(summary.failures).toEqual([]);
     expect(summary.total).toBe(72);
     expect(summary.passed).toBe(summary.total);
+    expect(summary.strictWire).toBe(31);
   });
 
   // admits: integration: executes every JIT card decision and signed-receipt vector in Bun against the compiled payments build.

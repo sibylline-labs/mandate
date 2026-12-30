@@ -31,7 +31,7 @@ Verification floor:
 2. `clientDataJSON` must parse as JSON with `type === "webauthn.get"` and `challenge === root_digest` (and exact `origin` match when pinned).
 3. `authenticatorData` must be at least 37 bytes with both User Presence (`UP`, bit 0, `0x01`) and User Verification (`UV`, bit 2, `0x04`) set.
 4. When `rpId` is pinned, `authenticatorData[0..32]` must equal `SHA-256(UTF-8(rpId))`.
-5. The ECDSA P-256 signature (ASN.1 DER converted strictly to 64-byte IEEE P1363, or 64-byte raw P1363) must verify over `authenticatorData || SHA-256(clientDataJSON)`.
+5. The ECDSA P-256 signature (ASN.1 DER converted strictly to 64-byte IEEE P1363; raw P1363 only with `allowRawP1363: true`) must verify over `authenticatorData || SHA-256(clientDataJSON)`.
 
 ## 3. Scope Grammar & `narrows()` Lattice
 
@@ -72,6 +72,7 @@ Role scopes (`role:<name>@<N>`) cover lower-or-equal versions of the same role (
 2. Each link `i` (`1..k <= root.request.max_depth`) is a compact ES256 JWS (`alg: "ES256"`, `typ: "mandate-link+jws"`) signed by hop `i - 1`'s `cnf.jwk`.
 3. Each link payload commits to `parent_digest = base64url(SHA-256(canonicalJson(parent)))`, `iat`, `exp`, `max_depth`, `max_uses`, `scopes`, and optional next `cnf.jwk`.
 4. Verification checks every hop monotonically:
+   - the proof, root, request, and link payload carry only declared keys
    - `links.length <= root.request.max_depth`
    - valid ES256 signature under `parent.cnf.jwk`
    - `link.parent_digest === expectedParentDigest`
