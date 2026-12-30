@@ -1,7 +1,6 @@
 /** Per-hop spend ceilings and `max_uses` of a verified offline delegation chain. */
 
-import { canonicalJson, coveringScope, sha256Base64Url, type MandateNarrowsCtx, type MandateRegistry } from "@sibylline-labs/mandate";
-import { parsePaymentScopeMax } from "./scopes.js";
+import { canonicalJson, sha256Base64Url, spendCapsOf, type MandateNarrowsCtx } from "@sibylline-labs/mandate";
 import type { SpendHopBudget, SpendHopUse } from "./types.js";
 
 export interface OfflineHopTerms {
@@ -9,9 +8,20 @@ export interface OfflineHopTerms {
   readonly max_uses: number;
 }
 
+/** One budget for every cap a hop's scopes put on the payment, or `null` when none covers it. */
+export function hopBudgetsOf(
+  hopId: string,
+  scopes: ReadonlyArray<string>,
+  requiredScope: string,
+  narrowsCtx: MandateNarrowsCtx,
+): ReadonlyArray<SpendHopBudget> | null {
+  const caps = spendCapsOf(scopes, requiredScope, narrowsCtx);
+  return caps === null ? null : caps.map(({ scope, max }) => ({ hopId, scopeKey: scope, capCents: max }));
+}
+
 /**
  * Key every hop by its own canonical digest, leaf included, so spend an agent makes directly and
- * spend its sub-agents make count against the same cap and the same `max_uses`.
+ * spend its sub-agents make count against the same caps and the same `max_uses`.
  */
 export async function extractOfflineHops(
   rootDigest: string,
@@ -19,16 +29,13 @@ export async function extractOfflineHops(
   links: ReadonlyArray<OfflineHopTerms & { readonly parent_digest: string }>,
   requiredScope: string,
   narrowsCtx: MandateNarrowsCtx,
-  registry: MandateRegistry,
 ): Promise<{ readonly budgets: ReadonlyArray<SpendHopBudget>; readonly uses: ReadonlyArray<SpendHopUse> } | null> {
   const budgets: Array<SpendHopBudget> = [];
   const uses: Array<SpendHopUse> = [];
   const pushHop = (hopId: string, terms: OfflineHopTerms): boolean => {
-    const covered = coveringScope(terms.scopes, requiredScope, narrowsCtx);
-    if (covered === null) return false;
-    const capCents = parsePaymentScopeMax(covered, registry);
-    if (capCents === null) return false;
-    budgets.push({ hopId, scopeKey: covered, capCents });
+    const caps = hopBudgetsOf(hopId, terms.scopes, requiredScope, narrowsCtx);
+    if (caps === null) return false;
+    budgets.push(...caps);
     uses.push({ hopId, maxUses: terms.max_uses });
     return true;
   };

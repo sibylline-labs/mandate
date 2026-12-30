@@ -1,26 +1,23 @@
 /**
- * Tier 1 (offline + HTTP PoP) and Tier 2 (online Authority + JWKS stamp)
- * cryptographic verification and per-hop spend ceiling extraction for `PaymentGate`.
+ * Tier 1 (offline + HTTP PoP) cryptographic verification for `PaymentGate`, and the denial and
+ * context shapes it shares with Tier 2 (`gate-online.ts`).
  */
 
 import {
-  coveringScope,
-  mandateStampOf,
   verifyHttpRequest,
-  verifyMandateStamp,
   verifyOfflineProof,
   type MandateJwks,
   type MandateNarrowsCtx,
   type MandateRegistry,
-  type MandateUseGranted,
   type ReplayStore,
 } from "@sibylline-labs/mandate";
 import { extractOfflineHops, type OfflineHopTerms } from "./gate-hops.js";
 import { redactPaymentText } from "./redact.js";
-import { parsePaymentScopeMax } from "./scopes.js";
 import type {
+  IdempotencyStore,
   PaymentAuthorityLike,
   PaymentAuthorizeInput,
+  PaymentCredentialInput,
   PaymentDenial,
   PaymentDenialCode,
   PaymentGateOptions,
@@ -42,6 +39,7 @@ const NON_TAMPER_CODES = new Set<PaymentDenialCode>([
   "rail_misconfigured",
   "intent_not_found",
   "card_not_found",
+  "line_unverified",
 ]);
 
 export function makePaymentDenial(
@@ -72,60 +70,13 @@ export interface VerifyCredentialContext {
   readonly narrowsCtx: MandateNarrowsCtx;
   readonly replayStore: ReplayStore;
   readonly stateStore: PaymentStateStore;
+  readonly idempotencyStore: IdempotencyStore;
+  readonly scopedIdempotencyKey: string | null;
   readonly onlineRootScopes: ReadonlyMap<string, ReadonlySet<string>>;
   readonly getAuthority: () => PaymentAuthorityLike | null;
   readonly getJwks: () => MandateJwks | null;
   readonly setJwks: (jwks: MandateJwks) => void;
   readonly now: number;
-}
-
-function extractOnlineHopBudgets(
-  rootId: string,
-  mandateId: string,
-  leafCoveredScope: string,
-  requiredScope: string,
-  ctx: VerifyCredentialContext,
-): ReadonlyArray<SpendHopBudget> | null {
-  const hops: Array<SpendHopBudget> = [];
-  const registered = ctx.onlineRootScopes.get(rootId);
-  if (registered !== undefined && registered.size > 0) {
-    const rootCovered = coveringScope([...registered], requiredScope, ctx.narrowsCtx);
-    if (rootCovered === null) return null;
-    const cap = ctx.stateStore.getRootCap(rootId, rootCovered) ?? parsePaymentScopeMax(rootCovered, ctx.registry);
-    if (cap === null) return null;
-    hops.push({ hopId: rootId, scopeKey: rootCovered, capCents: cap });
-  }
-  const leafCap = parsePaymentScopeMax(leafCoveredScope, ctx.registry);
-  if (leafCap === null) return null;
-  hops.push({ hopId: mandateId, scopeKey: leafCoveredScope, capCents: leafCap });
-  return hops;
-}
-
-async function checkOnlineStamp(
-  authority: PaymentAuthorityLike,
-  granted: MandateUseGranted,
-  secrets: ReadonlyArray<string>,
-  ctx: VerifyCredentialContext,
-): Promise<PaymentDenial | null> {
-  const cfg = ctx.options.online?.verifyStamp;
-  if (!cfg?.enabled) return null;
-  const stamp = mandateStampOf(granted);
-  const checkOpts = {
-    ...(cfg.expectedOrgId !== undefined ? { expectedOrgId: cfg.expectedOrgId } : {}),
-    ...(cfg.expectedIssuer !== undefined ? { expectedIssuer: cfg.expectedIssuer } : {}),
-  };
-  let jwks = ctx.getJwks();
-  if (jwks === null && authority.jwks !== undefined) {
-    jwks = await authority.jwks();
-    ctx.setJwks(jwks);
-  }
-  let res = await verifyMandateStamp(stamp, jwks, checkOpts);
-  if (!res.verified && res.reason === "unknown_key" && authority.jwks !== undefined && cfg.jwks === undefined) {
-    jwks = await authority.jwks();
-    ctx.setJwks(jwks);
-    res = await verifyMandateStamp(stamp, jwks, checkOpts);
-  }
-  return res.verified ? null : makePaymentDenial(res.reason, `Mandate stamp rejected: ${res.reason}`, secrets, true);
 }
 
 async function buildOfflineVerifiedResult(
@@ -150,7 +101,6 @@ async function buildOfflineVerifiedResult(
     verified.links,
     requiredScope,
     ctx.narrowsCtx,
-    ctx.registry,
   );
   if (hops === null) {
     return makePaymentDenial("not_covered", "Chain scopes do not cover required payment scope", secrets, false);
@@ -175,9 +125,12 @@ async function buildOfflineVerifiedResult(
   };
 }
 
-/** Verify a payment credential (offline, HTTP PoP, or online Authority) before state mutation. */
+export type OfflinePaymentCredential = Exclude<PaymentCredentialInput, { readonly kind: "online" }>;
+
+/** Verify an offline or HTTP PoP payment credential before state mutation. */
 export async function verifyPaymentCredential(
   input: PaymentAuthorizeInput,
+  credential: OfflinePaymentCredential,
   requiredScope: string,
   secrets: ReadonlyArray<string>,
   ctx: VerifyCredentialContext,
@@ -185,11 +138,11 @@ export async function verifyPaymentCredential(
   const { options, registry, narrowsCtx, replayStore, now } = ctx;
   const refContains = narrowsCtx.refContains;
 
-  if (input.credential.kind === "offline") {
+  if (credential.kind === "offline") {
     if (options.requirePop === true) {
       return makePaymentDenial("missing_pop", "HTTP Proof-of-Possession (X-Mandate-Pop) is required by gate policy", secrets, true);
     }
-    const verified = await verifyOfflineProof(input.credential.proof, {
+    const verified = await verifyOfflineProof(credential.proof, {
       ...options.offline,
       registry,
       ...(refContains !== undefined ? { refContains } : {}),
@@ -200,70 +153,21 @@ export async function verifyPaymentCredential(
     return await buildOfflineVerifiedResult("offline", input, requiredScope, verified, ctx, secrets);
   }
 
-  if (input.credential.kind === "http_pop") {
-    const verified = await verifyHttpRequest(input.credential.request, {
-      ...(options.offline?.expectedRpId !== undefined ? { expectedRpId: options.offline.expectedRpId } : {}),
-      ...(options.offline?.expectedOrigin !== undefined ? { expectedWebAuthnOrigin: options.offline.expectedOrigin } : {}),
-      ...(options.expectedRequestOrigin !== undefined ? { expectedRequestOrigin: options.expectedRequestOrigin } : {}),
-      ...(options.maxPopAgeSeconds !== undefined ? { maxPopAgeSeconds: options.maxPopAgeSeconds } : {}),
-      ...(options.maxClockSkewSeconds !== undefined ? { maxClockSkewSeconds: options.maxClockSkewSeconds } : {}),
-      ...(input.credential.proof !== undefined ? { proof: input.credential.proof } : {}),
-      ...(input.credential.pop !== undefined ? { pop: input.credential.pop } : {}),
-      ...(input.credential.body !== undefined ? { body: input.credential.body } : {}),
-      registry,
-      ...(refContains !== undefined ? { refContains } : {}),
-      replayStore,
-      now,
-      scopeMapper: () => requiredScope,
-    });
-    if (!verified.ok) return makePaymentDenial(verified.code, verified.detail, secrets);
-    return await buildOfflineVerifiedResult("http_pop", input, requiredScope, verified, ctx, secrets, verified.pop.jti);
-  }
-
-  // Tier 2: Online Authority spend
-  const authority = ctx.getAuthority();
-  if (authority === null) {
-    return makePaymentDenial("authority_error", "Online Mandate Authority is not configured", secrets, true);
-  }
-  let spendResult: Awaited<ReturnType<PaymentAuthorityLike["use"]>>;
-  try {
-    spendResult = await authority.use({
-      handle: input.credential.handle,
-      session: input.credential.session,
-      scope: requiredScope,
-    });
-  } catch (err) {
-    const name = err instanceof Error ? err.name : "AuthorityError";
-    return makePaymentDenial("authority_error", `Online authority request failed (${name})`, secrets, true);
-  }
-  if (spendResult._tag !== "granted") {
-    return makePaymentDenial(spendResult.code, `Authority refused payment spend: ${spendResult.code}`, secrets);
-  }
-  const stampErr = await checkOnlineStamp(authority, spendResult, secrets, ctx);
-  if (stampErr !== null) return stampErr;
-
-  const hopBudgets = extractOnlineHopBudgets(spendResult.root_id, spendResult.id, spendResult.scope, requiredScope, ctx);
-  if (hopBudgets === null) {
-    return makePaymentDenial("not_covered", "Granted online scope does not cover payment spend ceiling", secrets, false);
-  }
-  return {
-    ok: true,
-    grant: {
-      tier: "online",
-      rail: input.rail,
-      rootId: spendResult.root_id,
-      chainDigest: spendResult.chain_digest,
-      scope: requiredScope,
-      coveredBy: spendResult.scope,
-      amountCents: input.amountCents,
-      currency: input.currency,
-      ...(input.merchant !== undefined ? { merchant: input.merchant } : {}),
-      depth: 0,
-      mandateId: spendResult.id,
-      useId: spendResult.use_id,
-      stamp: mandateStampOf(spendResult),
-    },
-    hopBudgets,
-    offlineUseChecks: [],
-  };
+  const verified = await verifyHttpRequest(credential.request, {
+    ...(options.offline?.expectedRpId !== undefined ? { expectedRpId: options.offline.expectedRpId } : {}),
+    ...(options.offline?.expectedOrigin !== undefined ? { expectedWebAuthnOrigin: options.offline.expectedOrigin } : {}),
+    ...(options.expectedRequestOrigin !== undefined ? { expectedRequestOrigin: options.expectedRequestOrigin } : {}),
+    ...(options.maxPopAgeSeconds !== undefined ? { maxPopAgeSeconds: options.maxPopAgeSeconds } : {}),
+    ...(options.maxClockSkewSeconds !== undefined ? { maxClockSkewSeconds: options.maxClockSkewSeconds } : {}),
+    ...(credential.proof !== undefined ? { proof: credential.proof } : {}),
+    ...(credential.pop !== undefined ? { pop: credential.pop } : {}),
+    ...(credential.body !== undefined ? { body: credential.body } : {}),
+    registry,
+    ...(refContains !== undefined ? { refContains } : {}),
+    replayStore,
+    now,
+    scopeMapper: () => requiredScope,
+  });
+  if (!verified.ok) return makePaymentDenial(verified.code, verified.detail, secrets);
+  return await buildOfflineVerifiedResult("http_pop", input, requiredScope, verified, ctx, secrets, verified.pop.jti);
 }

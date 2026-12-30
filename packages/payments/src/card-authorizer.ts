@@ -11,7 +11,6 @@ import type {
   CardDeclineCode,
   SpendHoldRequest,
   SpendHoldResult,
-  SpendHoldStore,
 } from "./card-types.js";
 import { verifyCardAuthorization } from "./card-verify.js";
 
@@ -28,24 +27,34 @@ const HOLD_DETAIL = {
 type HoldOutcome = SpendHoldResult | { readonly ok: false; readonly code: "hold_unavailable" };
 
 const UNAVAILABLE = { ok: false, code: "hold_unavailable" } as const;
+const TIMED_OUT = { ok: false, code: "hold_unavailable" } as const;
 
-/** One attempt, never retried: the network has its own deadline and retransmits with the same ID. */
+/**
+ * One attempt, never retried: the network has its own deadline and retransmits with the same ID.
+ * The network does not reverse a decline, so a hold that lands after the deadline is withdrawn.
+ */
 async function reserveOnce(
-  holds: SpendHoldStore,
+  { holds, holdTimeoutMs: timeoutMs, waitUntil }: CardAuthorizerOptions,
   request: SpendHoldRequest,
-  timeoutMs: number | undefined,
 ): Promise<HoldOutcome> {
   const attempt = (async (): Promise<HoldOutcome> => holds.reserve(request))().catch(() => UNAVAILABLE);
   if (timeoutMs === undefined) return attempt;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<HoldOutcome>((resolve) => {
-    timer = setTimeout(() => resolve(UNAVAILABLE), timeoutMs);
+    timer = setTimeout(() => resolve(TIMED_OUT), timeoutMs);
   });
-  try {
-    return await Promise.race([attempt, deadline]);
-  } finally {
-    clearTimeout(timer);
+  const outcome = await Promise.race([attempt, deadline]);
+  clearTimeout(timer);
+  if (outcome === TIMED_OUT) {
+    const withdrawn = attempt
+      .then(async (late) => {
+        if (late.ok) await holds.abort?.(request.rootId, request.holdId);
+      })
+      // Nobody is left to tell. The hold still lapses at `expiresAt`.
+      .catch(() => undefined);
+    waitUntil?.(withdrawn);
   }
+  return outcome;
 }
 
 /** Create an authorizer. Performs no I/O and imports no keys until the first authorization. */
@@ -73,21 +82,17 @@ export function createCardAuthorizer(options: CardAuthorizerOptions): CardAuthor
       let hold: CardAuthorizationDecision["hold"] = null;
 
       if (verified.ok) {
-        const outcome = await reserveOnce(
-          options.holds,
-          {
-            holdId: verified.request.authorizationId,
-            rootId: verified.rootId,
-            chainDigest: verified.chainDigest,
-            scope: verified.scope,
-            amountCents: verified.request.amountCents,
-            currency: verified.request.currency,
-            hops: verified.hops,
-            now,
-            expiresAt: now + holdTtlSeconds,
-          },
-          options.holdTimeoutMs,
-        );
+        const outcome = await reserveOnce(options, {
+          holdId: verified.request.authorizationId,
+          rootId: verified.rootId,
+          chainDigest: verified.chainDigest,
+          scope: verified.scope,
+          amountCents: verified.request.amountCents,
+          currency: verified.request.currency,
+          hops: verified.hops,
+          now,
+          expiresAt: now + holdTtlSeconds,
+        });
         if (outcome.ok) {
           code = "approved";
           detail = "Purchase approved and held";

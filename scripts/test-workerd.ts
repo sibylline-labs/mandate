@@ -2,8 +2,8 @@
  * Execute 100% of `vectors/*.json` against compiled `packages/core/dist/index.js`
  * PLUS `@sibylline-labs/mandate-executor/core` and `@sibylline-labs/mandate-mcp`
  * middleware checks inside Cloudflare `workerd` with ZERO `nodejs_compat` flags. Spend holds
- * race revocation, and the card authorizer runs its vectors and a purchase race, over a
- * SQLite Durable Object.
+ * race revocation, and the card authorizer runs its vectors, a purchase race, overlapping scopes
+ * and holds that land after the deadline, over a SQLite Durable Object.
  */
 
 import { spawnSync } from "node:child_process";
@@ -50,6 +50,14 @@ export class SpendObject extends DurableObject {
     await pause();
     return this.ledger.reserve({ plan, idempotency_key: key });
   }
+  // One hop signs 300 for groceries inside 500 for anything.
+  buyOverlapping(amount, mcc) {
+    const scopes = [spendScope(300) + "&mcc=5411", spendScope(500)];
+    const line = [{ id: "root", exp: Math.floor(Date.now() / 1000) + 600, scopes }];
+    const plan = mandate.planSpend(line, spendScope(amount) + "&mcc=" + mcc, { registry: mandatePayments.PAYMENT_MANDATE_REGISTRY });
+    const res = this.ledger.reserve({ plan, idempotency_key: "overlap-" + amount + "-" + mcc });
+    return res._tag === "refused" ? res.code : res._tag;
+  }
   async capture(hold_id) {
     await pause();
     return this.ledger.capture({ hold_id });
@@ -72,6 +80,13 @@ export class CardHolds extends DurableObject {
 
   reserve(request) {
     return this.holds.reserve(request);
+  }
+  async reserveLate(request) {
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    return this.holds.reserve(request);
+  }
+  abort(rootId, holdId) {
+    return this.holds.abort(rootId, holdId);
   }
   revokeRoot(rootId) {
     this.holds.revokeRoot(rootId);
@@ -106,6 +121,46 @@ async function raceCardPurchases(env) {
   if (codes !== want) throw new Error("card purchases in a Durable Object: " + codes);
 }
 
+// Six holds land after their declines. Each is the mandate's whole cap, so one left behind shows.
+async function withdrawLateHolds(env) {
+  const { now, expectedRpId, expectedOrigin } = cardSuite.options;
+  const { proof, request } = cardSuite.cases.find((c) => c.id === "approve_root");
+  const { privateKey } = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign", "verify"]);
+  const stub = cardHolds(env, "late");
+  const background = [];
+  const card = (method, extra) =>
+    mandatePayments.createCardAuthorizer({
+      expectedRpId,
+      expectedOrigin,
+      now: () => now,
+      holds: { reserve: (hold) => stub[method](hold), abort: (rootId, holdId) => stub.abort(rootId, holdId) },
+      receiptKey: { kid: "late", privateKey },
+      ...extra,
+    });
+  const slow = card("reserveLate", { holdTimeoutMs: 2, waitUntil: (work) => background.push(work) });
+  const buy = (authorizer, id) =>
+    authorizer.authorize({
+      request: { ...request, authorizationId: id, amountCents: 5000 },
+      proof,
+      enrolledPasskeys: cardSuite.enrolledPasskeys,
+    });
+  const codes = [];
+  for (let i = 0; i < 6; i += 1) {
+    codes.push((await buy(slow, "late-" + i)).responseCode);
+    await Promise.all(background);
+  }
+  codes.push((await buy(card("reserve"), "after")).responseCode);
+  if (codes.join() !== "91,91,91,91,91,91,00") throw new Error("late holds in a Durable Object: " + codes);
+}
+
+async function chargeOverlappingScopes(env) {
+  const stub = env.SPEND.get(env.SPEND.idFromName("overlap"));
+  const seen = [];
+  for (const [amount, mcc] of [[300, "5411"], [1, "5411"], [201, "5999"], [200, "5999"]]) seen.push(await stub.buyOverlapping(amount, mcc));
+  const want = "held,cap_exceeded,cap_exceeded,held";
+  if (seen.join() !== want) throw new Error("overlapping scopes in a Durable Object: " + seen);
+}
+
 async function raceSpendHolds(env) {
   const stub = env.SPEND.get(env.SPEND.idFromName("race"));
   const raced = await Promise.all(Array.from({ length: 10 }, (_, i) => stub.buy("buy-" + (i % 8), 100)));
@@ -122,6 +177,8 @@ export default {
   async test(_controller, env) {
     await raceSpendHolds(env);
     await raceCardPurchases(env);
+    await withdrawLateHolds(env);
+    await chargeOverlappingScopes(env);
     const summary = await runGoldenVectors(mandate, suites);
     if (summary.failures.length > 0 || summary.total !== 72) {
       throw new Error("workerd vector failures: " + JSON.stringify(summary.failures));

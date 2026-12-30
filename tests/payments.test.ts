@@ -799,12 +799,12 @@ describe("Crossmint & AgentCard Mandate adapters — multi-hop caps, PoP, idempo
     });
 
     const firstOnlineDraw = await agentCard.issueCard({
-      credential: { kind: "online", handle: childA.handle, session: "session:agent-a" },
+      credential: { kind: "online", handle: childA.handle, session: "session:agent-a", line: [rootMinted.claims, childA.claims] },
       userId: "usr_online_1",
       amountCents: 700,
     });
     const secondOnlineDraw = await agentCard.issueCard({
-      credential: { kind: "online", handle: childB.handle, session: "session:agent-b" },
+      credential: { kind: "online", handle: childB.handle, session: "session:agent-b", line: [rootMinted.claims, childB.claims] },
       userId: "usr_online_1",
       amountCents: 600,
     });
@@ -819,7 +819,7 @@ describe("Crossmint & AgentCard Mandate adapters — multi-hop caps, PoP, idempo
     // 3rd draw exceeds root cumulative cap (700 + 600 + 300 > 1500) -> cap_exceeded, 0 upstream calls
     const callsBefore = agentCardMock.calls.length;
     const thirdOnlineDraw = await agentCard.issueCard({
-      credential: { kind: "online", handle: childA.handle, session: "session:agent-a" },
+      credential: { kind: "online", handle: childA.handle, session: "session:agent-a", line: [rootMinted.claims, childA.claims] },
       userId: "usr_online_1",
       amountCents: 300,
     });
@@ -839,7 +839,7 @@ describe("Crossmint & AgentCard Mandate adapters — multi-hop caps, PoP, idempo
     expect(agentCardMock.cards.get(secondOnlineDraw.card.id)?.status).toBe("closed");
 
     const afterRevoke = await agentCard.issueCard({
-      credential: { kind: "online", handle: childB.handle, session: "session:agent-b" },
+      credential: { kind: "online", handle: childB.handle, session: "session:agent-b", line: [rootMinted.claims, childB.claims] },
       userId: "usr_online_1",
       amountCents: 100,
     });

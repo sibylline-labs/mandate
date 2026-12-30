@@ -32,12 +32,13 @@ const isText = (v: unknown): v is string => typeof v === "string" && v.length > 
 
 function isPlan(plan: SpendPlan): boolean {
   if (typeof plan !== "object" || plan === null || !Array.isArray(plan.budgets)) return false;
-  const hops = new Set<string>();
+  // A bucket listed twice would be checked twice but charged once.
+  const buckets = new Set<string>();
   for (const b of plan.budgets) {
-    if (!isText(b?.mandate_id) || !isText(b.scope) || !isAmount(b.max) || hops.has(b.mandate_id)) return false;
-    hops.add(b.mandate_id);
+    if (!isText(b?.mandate_id) || !isText(b.scope) || !isAmount(b.max)) return false;
+    buckets.add(JSON.stringify([b.mandate_id, b.scope]));
   }
-  return hops.size > 0 && isText(plan.scope) && isAmount(plan.amount) && isNumericDate(plan.exp);
+  return buckets.size > 0 && buckets.size === plan.budgets.length && isText(plan.scope) && isAmount(plan.amount) && isNumericDate(plan.exp);
 }
 
 /** Why a hold that is no longer active cannot be used. */

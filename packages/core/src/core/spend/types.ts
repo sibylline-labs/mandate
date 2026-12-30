@@ -2,7 +2,8 @@
  * Spend holds: cumulative integer minor-unit caps over a mandate's delegation line.
  *
  * Every hop (the root, each ancestor and the presented mandate) owns one bucket per capped
- * scope, and `settled + held <= max` holds on every bucket after every operation.
+ * scope. A spend is charged to every bucket whose scope describes it, and `settled + held <= max`
+ * holds on every bucket after every operation.
  */
 
 import type { SpendHoldRefusal } from "../errors/index.js";
@@ -15,11 +16,15 @@ export const SPEND_HOLD_TTL_MAX = 2_678_400;
 /** The most overdue holds one `reserve` or `expire` call ends. */
 export const SPEND_HOLD_SWEEP_MAX = 100;
 
-/** One hop's cap: `max` is the integer cap inside `scope`, the signed literal covering the spend. */
-export interface SpendBudget {
-  readonly mandate_id: string;
+/** `max` is the integer cap inside `scope`, a signed literal that describes the spend. */
+export interface SpendCap {
   readonly scope: string;
   readonly max: number;
+}
+
+/** One cap on one hop. A hop with several matching caps has one budget for each. */
+export interface SpendBudget extends SpendCap {
+  readonly mandate_id: string;
 }
 
 export interface SpendBucket extends SpendBudget {

@@ -8,6 +8,7 @@ import type {
   HttpRequestLike,
   MandateAuthorityClient,
   MandateJwks,
+  MandateNodeClaims,
   MandateRefusalCode,
   MandateRegistry,
   MandateRefOracle,
@@ -27,6 +28,7 @@ export const PAYMENT_ERROR_CODES = [
   "rail_error",
   "intent_not_found",
   "card_not_found",
+  "line_unverified",
 ] as const;
 
 export type PaymentErrorCode = (typeof PAYMENT_ERROR_CODES)[number];
@@ -73,6 +75,12 @@ export type PaymentCredentialInput =
       readonly kind: "online";
       readonly handle: string;
       readonly session: string;
+      /**
+       * Claims of every node from the root to this mandate, root first, as the Authority returned
+       * them when each was minted. Needed for a mandate more than one hop below its root, and for
+       * every mandate when the Authority has no `readLeaf`. Checked against the grant.
+       */
+      readonly line?: ReadonlyArray<MandateNodeClaims>;
     };
 
 export interface PaymentMandateGrant {
@@ -181,6 +189,8 @@ export interface IdempotencyStore {
 
 export interface PaymentAuthorityLike {
   readonly use: MandateAuthorityClient["use"];
+  /** Lets the gate refuse before a use is spent. `createAuthorityClient` provides it. */
+  readonly readLeaf?: MandateAuthorityClient["readLeaf"];
   readonly revoke?: MandateAuthorityClient["revoke"];
   readonly jwks?: MandateAuthorityClient["jwks"];
 }
