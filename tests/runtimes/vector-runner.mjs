@@ -3,6 +3,8 @@
  * Shared across Node.js >= 20, Bun, and Cloudflare workerd (zero node:* imports).
  */
 
+import { runStrictWireVectors } from "./strict-wire-runner.mjs";
+
 export async function runGoldenVectors(mandate, suites) {
   const results = [];
 
@@ -91,6 +93,8 @@ export async function runGoldenVectors(mandate, suites) {
     }
   }
 
-  const failures = results.filter((r) => !r.ok);
-  return { total: results.length, passed: results.length - failures.length, failures, results };
+  // Counted apart from `total`, which covers only the suites the caller passed in.
+  const strictWire = await runStrictWireVectors(mandate);
+  const failures = [...results, ...strictWire].filter((r) => !r.ok);
+  return { total: results.length, passed: results.filter((r) => r.ok).length, strictWire: strictWire.length, failures, results };
 }

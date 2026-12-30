@@ -12,6 +12,7 @@
  */
 
 import { isMandateDigest, isNumericDate } from "../claims/index.js";
+import { closedKeys, hasOnlyKeys, PROOF_JWS_HEADER_KEYS } from "../claims/closed.js";
 import { sha256Base64Url, verifyCompactEs256Jws } from "../crypto/index.js";
 import { holdsMandateBearer, type VerifyHttpErrorCode } from "../errors/index.js";
 import { verifyOfflineProof, type VerifyCheck } from "../offline/index.js";
@@ -45,22 +46,20 @@ import {
 
 const METHOD_RE = /^[A-Z]{2,16}$/;
 const JTI_RE = /^[A-Za-z0-9._:-]{1,128}$/;
-const ALLOWED_POP_KEYS = new Set([
-  "v",
-  "method",
-  "origin",
-  "path",
-  "query",
-  "body_sha256",
-  "iat",
-  "jti",
-  "chain_digest",
-]);
+const ALLOWED_POP_KEYS = closedKeys<MandateHttpPopPayload>({
+  v: true,
+  method: true,
+  origin: true,
+  path: true,
+  query: true,
+  body_sha256: true,
+  iat: true,
+  jti: true,
+  chain_digest: true,
+});
 
 function parsePopPayload(raw: Record<string, unknown>): MandateHttpPopPayload | null {
-  for (const key of Object.keys(raw)) {
-    if (!ALLOWED_POP_KEYS.has(key)) return null;
-  }
+  if (!hasOnlyKeys(raw, ALLOWED_POP_KEYS)) return null;
   if (raw.v !== MANDATE_POP_VERSION) return null;
   if (typeof raw.method !== "string" || !METHOD_RE.test(raw.method)) return null;
   if (typeof raw.origin !== "string" || raw.origin.length === 0 || raw.origin.length > 512) return null;
@@ -171,7 +170,7 @@ export async function verifyHttpRequest(
           : "invalid_pop";
     return fail("pop.signature", code, jwsResult.detail);
   }
-  const pop = parsePopPayload(jwsResult.payload);
+  const pop = hasOnlyKeys(jwsResult.header, PROOF_JWS_HEADER_KEYS) ? parsePopPayload(jwsResult.payload) : null;
   if (pop === null) {
     return fail("pop.payload", "invalid_pop", "Malformed mandate-pop+jws payload claims");
   }
@@ -250,10 +249,11 @@ export async function verifyHttpRequest(
 
   // 9. Replay protection (runs strictly after crypto, freshness, and scope checks pass)
   if (options.replayStore !== undefined) {
-    const replayExpiresAt = pop.iat + maxAge + maxSkew;
+    // A PoP is still fresh at `iat + maxAge`, and stores drop entries once `expiresAt <= now`.
+    const replayExpiresAt = pop.iat + maxAge + maxSkew + 1;
     const accepted = await options.replayStore.consume(pop.jti, replayExpiresAt, now);
     if (!accepted) {
-      return fail("pop.replay", "pop_replayed", "PoP jti nonce was already consumed");
+      return fail("pop.replay", "pop_replayed", "PoP jti nonce was already consumed, or the replay store is full");
     }
     pass("pop.replay", `jti=${pop.jti} recorded until ${replayExpiresAt}`);
   }

@@ -121,6 +121,12 @@ describe("Tier 1 offline proofs and attenuation", () => {
     expect(widened.ok).toBe(false);
     if (!widened.ok) expect(widened.code).toBe("widened");
 
+    // Negative 5b: an undeclared term is refused, not dropped from the signed link
+    const undeclared = { scopes: ["mandate:gate:skip?gate=plan-review&work_ref=github:acme/repo/pull/7"], constraints: { geo_fence: "GB" } };
+    const dropped = await attenuateOfflineProof(hop1.proof, subPriv, undeclared, { now: NOW });
+    expect(dropped.ok).toBe(false);
+    if (!dropped.ok) expect(dropped.code).toBe("invalid_structure");
+
     // Negative 6: direct-root-only verb with max_depth > 0 rejected
     const badDirectRoot = await auth.signRootProof({
       request_id: "01J00000000000000000000002",

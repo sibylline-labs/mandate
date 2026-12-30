@@ -3,13 +3,16 @@
  */
 
 import {
+  isP256PublicJwk,
   sha256,
   sha256Hex,
   verifyCompactEs256Jws,
   verifyWebAuthnAssertion,
 } from "../crypto/index.js";
+import { hasOnlyKeys, PUBLIC_JWK_KEYS } from "../claims/closed.js";
 import { base64UrlEncode, canonicalJson, hexEncode } from "../encoding/index.js";
 import type { OfflineErrorCode } from "../errors/index.js";
+import { BUNDLE_KEYS, CHILD_KEYS, LEGACY_ROOT_KEYS, OFFLINE_WEBAUTHN_KEYS } from "./keys.js";
 import {
   MANDATE_LEGACY_PROOF_VERSION,
   type VerifyAttestationResult,
@@ -46,6 +49,15 @@ export async function verifyAttestationBundle(
   const root = bundle.root;
   if (!isRecord(root) || !isRecord(root.payload) || !isRecord(root.webauthn) || !isRecord(root.public_key_jwk)) {
     return fail("root.structure", "invalid_structure", "Missing root.payload, root.webauthn, or root.public_key_jwk");
+  }
+
+  if (
+    !hasOnlyKeys(bundle, BUNDLE_KEYS) ||
+    !hasOnlyKeys(root, LEGACY_ROOT_KEYS) ||
+    !hasOnlyKeys(root.webauthn, OFFLINE_WEBAUTHN_KEYS) ||
+    (isP256PublicJwk(root.public_key_jwk) && !hasOnlyKeys(root.public_key_jwk, PUBLIC_JWK_KEYS))
+  ) {
+    return fail("root.structure", "invalid_structure", "Undeclared key on the bundle, root, or root.webauthn");
   }
 
   const computedHash = await sha256(canonicalJson(root.payload));
@@ -88,6 +100,12 @@ export async function verifyAttestationBundle(
     const child = bundle.child_attestation;
     if (!isRecord(child) || typeof child.jws !== "string" || !isRecord(child.public_key_jwk)) {
       return fail("child.structure", "invalid_structure", "Missing child_attestation.jws or public_key_jwk");
+    }
+    if (
+      !hasOnlyKeys(child, CHILD_KEYS) ||
+      (isP256PublicJwk(child.public_key_jwk) && !hasOnlyKeys(child.public_key_jwk, PUBLIC_JWK_KEYS))
+    ) {
+      return fail("child.structure", "invalid_structure", "Undeclared key on child_attestation");
     }
     const jwsRes = await verifyCompactEs256Jws(child.jws, child.public_key_jwk);
     if (!jwsRes.ok) {

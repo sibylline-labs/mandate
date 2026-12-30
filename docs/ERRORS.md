@@ -85,8 +85,8 @@ The proof bundle is not an object or does not declare a supported version (`mand
 **Fix:** Supply a valid Mandate Spec v1 proof JSON document.
 
 ### `invalid_structure`
-Required structural fields on the root, WebAuthn assertion, or delegation link are missing or out of contract bounds.
-**Fix:** Ensure the proof conforms to the Mandate v1 wire schema and field maxima.
+Required structural fields on the root, WebAuthn assertion, or delegation link are missing or out of contract bounds, or the bundle carries a key the wire schema does not declare (on the proof, root, request, `cnf`, `principal`, public JWK, link payload, or link header).
+**Fix:** Ensure the proof conforms to the Mandate v1 wire schema and field maxima. Express constraints as scope parameters; an extra claim such as `nbf` or `aud` is refused, never ignored.
 
 ### `digest_mismatch`
 A declared digest (such as `statement_sha256`) does not match the SHA-256 of the canonical payload bytes.
@@ -130,10 +130,10 @@ A P-256 public JWK is malformed, missing coordinates, uses an unsupported curve/
 
 ### `invalid_signature`
 An ECDSA P-256 WebAuthn or JWS signature failed cryptographic verification or ASN.1 DER parsing.
-**Fix:** Ensure the payload and signature were not tampered with and match the declared public key.
+**Fix:** Ensure the payload and signature were not tampered with and match the declared public key. WebAuthn signatures must be ASN.1 DER, as authenticators emit them; for a signer that emits 64-byte raw P1363, convert with `p1363ToDer()` or pass `allowRawP1363: true`.
 
 ### `bad_jws`
-A compact JWS does not have three valid base64url segments or valid JSON header/payload.
+A compact JWS does not have three valid base64url segments or valid JSON header/payload, or its header carries `crit`.
 **Fix:** Supply a well-formed RFC 7515 compact JWS (`header.payload.signature`).
 
 ### `unsupported_alg`
@@ -177,7 +177,7 @@ The HTTP request carried `X-Mandate-Proof`, but omitted the `X-Mandate-Pop` proo
 **Fix:** Sign the outgoing HTTP request with `signHttpRequest()` using the leaf mandate's `cnf.jwk` private key and attach `X-Mandate-Pop`.
 
 ### `invalid_pop`
-The `X-Mandate-Pop` compact JWS is malformed, exceeds size bounds, declares an algorithm other than `"ES256"` or `typ` other than `"mandate-pop+jws"`, or omits/corrupts required PoP claims (`v: 1`, `method`, `origin`, `path`, `query`, `iat`, `jti`, `chain_digest`).
+The `X-Mandate-Pop` compact JWS is malformed, exceeds size bounds, declares an algorithm other than `"ES256"` or `typ` other than `"mandate-pop+jws"`, omits/corrupts required PoP claims (`v: 1`, `method`, `origin`, `path`, `query`, `iat`, `jti`, `chain_digest`), or carries an undeclared claim or header member.
 **Fix:** Generate `X-Mandate-Pop` with `signHttpRequest()` over the exact HTTP request parameters.
 
 ### `pop_invalid_signature`
@@ -201,8 +201,8 @@ The PoP `iat` timestamp is older than `maxPopAgeSeconds` (default 60 s) or furth
 **Fix:** Mint a fresh `X-Mandate-Pop` immediately before sending the HTTP request and ensure client/verifier clocks are synchronized.
 
 ### `pop_replayed`
-The PoP `jti` nonce was already consumed by the configured `ReplayStore` within its freshness window.
-**Fix:** Generate a unique `jti` for every HTTP request; never reuse a previously sent `X-Mandate-Pop` header.
+The PoP `jti` nonce was already consumed by the configured `ReplayStore` within its freshness window, or the store refused to record it. `createMemoryReplayStore` refuses every new `jti` while it holds `maxEntries` unexpired ones.
+**Fix:** Generate a unique `jti` for every HTTP request; never reuse a previously sent `X-Mandate-Pop` header. If fresh requests are refused under load, raise `maxEntries` or plug in a shared store.
 
 ### `invalid_http_request`
 The incoming HTTP request's method or URL could not be parsed as a valid `http:` or `https:` request without embedded URL credentials.
@@ -215,7 +215,7 @@ The issuer JWKS document was missing, `null`, or could not be fetched.
 **Fix:** Ensure `/.well-known/jwks.json` is reachable and returns a valid JWK set.
 
 ### `malformed`
-The stamp or its compact JWS attestation is not a well-formed ES256 token with a `kid` header.
+The stamp carries an undeclared key, or its compact JWS attestation is not a well-formed ES256 token with a `kid` header.
 **Fix:** Verify the stamp JSON and attestation field were not corrupted.
 
 ### `unknown_key`

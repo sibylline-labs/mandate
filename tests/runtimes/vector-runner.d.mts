@@ -8,6 +8,8 @@ export interface VectorFailure {
 export interface VectorSummary {
   readonly total: number;
   readonly passed: number;
+  /** Cases run from `strict-wire-v1.json`; their failures are in `failures`, their count is not in `total`. */
+  readonly strictWire: number;
   readonly failures: ReadonlyArray<VectorFailure>;
   readonly results: ReadonlyArray<VectorFailure>;
 }
