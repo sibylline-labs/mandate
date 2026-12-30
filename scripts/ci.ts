@@ -3,6 +3,8 @@
  *
  * Runs `build` first as a prerequisite, then light gates in parallel, then heavy/mutating gates serially.
  * Fails if any gate fails or leaves the working tree dirtier than it started.
+ *
+ * `MANDATE_CI_REMOTE=1` (or `ERIS_CI_REMOTE=1`) runs the same gates on a runner pod instead (`scripts/ci-remote.ts`).
  */
 import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -135,7 +137,7 @@ type ParsedCiArgs =
 
 const USAGE = "usage: bun scripts/ci.ts [--all | --only <gate,...> | --skip <gate,...> | --list | --help]";
 
-function parseCiArgs(argv: readonly string[]): ParsedCiArgs {
+export function parseCiArgs(argv: readonly string[]): ParsedCiArgs {
   if (argv.length === 1 && (argv[0] === "--help" || argv[0] === "-h")) return { ok: true, kind: "help" };
   if (argv.length === 1 && argv[0] === "--list") return { ok: true, kind: "list" };
   if (argv.length === 0 || (argv.length === 1 && argv[0] === "--all")) {
@@ -202,6 +204,8 @@ async function main(argv: readonly string[]): Promise<number> {
     for (const gate of ALL_CI_GATES) console.log(gate);
     return 0;
   }
+  const { runCiRemoteCli, shouldOffloadToRemoteCi } = await import("./ci-remote.js");
+  if (shouldOffloadToRemoteCi(process.env)) return runCiRemoteCli(argv);
   return runPipeline(parsed.gates, { root: join(import.meta.dir, ".."), env: process.env });
 }
 
