@@ -20,6 +20,7 @@ import {
   type MandateRegistry,
 } from "@sibylline-labs/mandate";
 import { extractMcpMandateCredential } from "./extract.js";
+import { createOfflineUseStore, offlineHopUses } from "./offline-uses.js";
 import type {
   MandateAuthorityLike,
   McpMandateDenialCode,
@@ -58,7 +59,7 @@ export interface InternalMcpVerifier {
 export function createInternalMcpVerifier(options: McpMandateOptions): InternalMcpVerifier {
   const registry = options.registry ?? options.offline?.registry ?? MANDATE_REGISTRY;
   const refContains = options.refContains ?? options.offline?.refContains ?? options.offline?.workRefContains;
-  const offlineUses = new Map<string, number>();
+  const offlineUses = createOfflineUseStore(options.offline?.maxLocalUseEntries);
 
   let cachedAuthority: MandateAuthorityLike | null = null;
   let cachedJwks: MandateJwks | null = options.online?.verifyStamp?.jwks ?? null;
@@ -193,24 +194,23 @@ export function createInternalMcpVerifier(options: McpMandateOptions): InternalM
         if (options.offline?.enabled === false) {
           return deny(toolName, requiredScope, "invalid_credential", "Offline proofs are disabled by gateway policy", true, extracted.rawSecrets);
         }
-        const now = options.now?.() ?? options.offline?.now;
+        const now = options.now?.() ?? options.offline?.now ?? Math.floor(Date.now() / 1000);
         const verified = await verifyOfflineProof(extracted.credential.proof, {
           ...options.offline,
           registry,
           ...(refContains !== undefined ? { refContains } : {}),
-          ...(now !== undefined ? { now } : {}),
+          now,
           requiredScope,
         });
         if (!verified.ok) {
           return deny(toolName, requiredScope, verified.code, verified.detail, !SIGN_URL_ELIGIBLE.has(verified.code), extracted.rawSecrets);
         }
-        // Synchronous post-await check + increment for in-process single-node max_uses budget
+        // Hash hops first, then charge every hop or none in one synchronous step.
         if (options.offline?.enforceLocalMaxUses !== false) {
-          const spent = offlineUses.get(verified.chainDigest) ?? 0;
-          if (spent >= verified.leaf.max_uses) {
-            return deny(toolName, requiredScope, "exhausted", "Offline mandate local max_uses budget exhausted", false, extracted.rawSecrets);
+          const refusal = offlineUses.consume(await offlineHopUses(verified), now);
+          if (refusal !== null) {
+            return deny(toolName, requiredScope, refusal.code, refusal.detail, !SIGN_URL_ELIGIBLE.has(refusal.code), extracted.rawSecrets);
           }
-          offlineUses.set(verified.chainDigest, spent + 1);
         }
         const result: McpVerifyResult = {
           ok: true,

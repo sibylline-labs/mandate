@@ -25,6 +25,7 @@ export const EXECUTOR_DENIAL_CODES = [
   "invalid_credential",
   "scope_mapping_failed",
   "authority_error",
+  "offline_use_capacity",
 ] as const;
 
 export type ExecutorOwnDenialCode = (typeof EXECUTOR_DENIAL_CODES)[number];
@@ -105,8 +106,13 @@ export interface ExecutorOnlineOptions {
 
 export interface ExecutorOfflineOptions extends Omit<VerifyOfflineProofOptions, "requiredScope"> {
   readonly enabled?: boolean;
-  /** Enforce single-process `leaf.max_uses` accounting keyed by `chainDigest` (default true). */
+  /** Charge each call to the `max_uses` of every hop in its chain, within this verifier instance (default true). */
   readonly enforceLocalMaxUses?: boolean;
+  /**
+   * Most hop counters to hold at once (default 10,000). Expired counters are dropped when it is reached;
+   * if none are, new mandates are refused with `offline_use_capacity` until some expire.
+   */
+  readonly maxLocalUseEntries?: number;
 }
 
 export type ExecutorSignUrlBuilder =

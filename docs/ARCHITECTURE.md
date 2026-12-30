@@ -173,11 +173,21 @@ if (event !== null) await instance.sendEvent({ type: MANDATE_WORKFLOW_EVENT_TYPE
 
 Two pure WebCrypto/Fetch workspace middleware packages adapt Mandate verification directly onto tool execution boundaries without introducing runtime dependencies (`"dependencies": {}`):
 
+### In-process `max_uses` accounting for offline proofs
+
+Both packages count Tier 1 uses inside one verifier instance:
+
+- Each call charges one use to every hop of its chain: the root, each intermediate link, and the leaf. Counters are keyed by the hop's canonical digest, so minting more children never adds uses to a parent.
+- The check and the charge run in one synchronous step after all signature checks. A refused call charges no hop.
+- A verifier holds at most `offline.maxLocalUseEntries` counters (default 10,000). When it is full it drops expired counters. If it is still full, it refuses the call with `offline_use_capacity` and never drops an unexpired counter.
+
+Counts are not shared between processes or isolates and are lost on restart. `verifyMcpToolCall` builds a new verifier for each call, so it does not count uses. Use Tier 2 when a limit must hold across them.
+
 ### Executor Approvals (`@sibylline-labs/mandate-executor`)
 
 `withMandateApprovals(router, scopeMapper, verifier)` and `withMandateApproval(operation, scopeMapper, verifier)` compose directly over Executor's `withApprovals` / `Approval<Input>` (`apps` optional `peerDependency` so host framework symbols stay single-instance). The zero-`apps` subpath `@sibylline-labs/mandate-executor/core` exports `createMandateVerifier`, `createMandateApproval`, `createMandatePolicyPicker`, `withMandateApprovalsWith`, and `guardMandateHandler`.
 
-- **In-bounds grant**: valid Tier 1 offline `mandate-proof@1` bundle (with synchronous post-await in-process `max_uses` accounting) or Tier 2 online `mnd_` handle spend returns `"approved"` with zero browser click-prompt.
+- **In-bounds grant**: valid Tier 1 offline `mandate-proof@1` bundle (with in-process `max_uses` accounting on every hop) or Tier 2 online `mnd_` handle spend returns `"approved"` with zero browser click-prompt.
 - **Tamper / revocation fail-closed**: invalid signatures, challenge mismatches, missing `UP`/`UV`, widened bounds, revoked handles, holder-session mismatches (`mandate_out_of_path`), malformed credentials, or throwing `scopeMapper` calls ALWAYS return `"denied"`, never increment `max_uses`, and never mint a `sign_url`.
 - **Actionable escalation**: missing, out-of-bounds (`not_covered`), expired, or exhausted authority invokes `onMandateRequired` with a redacted `MandateRequiredPayload` carrying `code`, `scope`, plain-English `description`, and an Authority-minted or configured `sign_url`.
 

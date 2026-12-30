@@ -6,6 +6,7 @@ Replaces per-call approval click-fatigue and schedule skip-approval blind trust 
 
 - **In-bounds autonomous execution**: tool calls covered by a valid Tier 1 offline `mandate-proof@1` bundle or Tier 2 online `mnd_` Mandate return `"approved"` and execute with zero browser click-prompts.
 - **Fail-closed tamper rejection**: forged signatures, missing UV/UP, widened bounds, revoked handles, or malformed credentials always return `"denied"` and never trigger signing prompts.
+- **Shared delegation budgets**: each offline call is charged to the `max_uses` of every hop in its chain, so sub-agents cannot exceed the mandate they were delegated from. Counters live in one verifier instance, bounded by `offline.maxLocalUseEntries` (default 10,000); a full verifier refuses with `offline_use_capacity`.
 - **Actionable `sign_url` escalation**: calls without authority or exceeding bounds (`int`, `set`, `ref`, `max_uses`, `exp`) request or build a `sign_url` and report structured `mandate_required` details via `onMandateRequired` or `guardMandateHandler`.
 - **Zero third-party runtime dependencies** (`"dependencies": {}`; single-instance peer dependencies `@sibylline-labs/mandate` and optional `apps`).
 

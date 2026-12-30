@@ -8,7 +8,7 @@ Runs identically in Node.js (`>= 20`), Bun, Cloudflare Workers (`workerd` withou
 
 - **Standard MCP transport extraction**: reads credentials from `params._meta.mandate` (and `X-Mandate` / `X-Mandate-Proof` / `X-Mandate-Session` HTTP headers) and strips `X-Mandate*` headers before proxying upstream.
 - **Two verification tiers**:
-  - **Tier 1 offline (`mandate-proof@1`)**: pure WebCrypto WebAuthn + `cnf.jwk` ES256 JWS chain verification and optional in-process `max_uses` accounting (`< 1 ms`, zero network calls).
+  - **Tier 1 offline (`mandate-proof@1`)**: pure WebCrypto WebAuthn + `cnf.jwk` ES256 JWS chain verification and in-process `max_uses` accounting on every hop of the chain (`< 1 ms`, zero network calls). Counters are bounded by `offline.maxLocalUseEntries` (default 10,000); a full verifier refuses with `offline_use_capacity`.
   - **Tier 2 online (`mandate-authority@1`)**: spends `mnd_` bearer handles against any Mandate Authority (`createAuthorityClient` or `createMemoryAuthority`), optionally verifies `MandateStamp` against JWKS, and mints a `sign_url` on missing or exceeded authority.
 - **Structured `mandate_required` responses**: returns MCP `isError: true` + `structuredContent` (or JSON-RPC error `-32003`) containing `code`, `scope`, plain-English `description`, and `sign_url` — while redacting any `mnd_` or `mct_` bearer credentials.
 - **Drop-in adapters**: `handleToolCall`, `handleJsonRpc` (single + batch), `wrapFetchHandler` (HTTP gateway), and `wrapToolHandler` (`McpServer` tool wrapper).
