@@ -138,6 +138,16 @@ const legacyCases: ReadonlyArray<readonly [string, Json, Json]> = [
   ["legacy_unknown_bundle_key", { ...bundle, nbf: NOW }, structure],
   ["legacy_unknown_root_key", { ...bundle, root: { ...bundle.root, aud: "x" } }, structure],
   ["legacy_unknown_webauthn_key", { ...bundle, root: { ...bundle.root, webauthn: { ...bundle.root.webauthn, x: 1 } } }, structure],
+  [
+    "legacy_unknown_public_key_jwk_member",
+    { ...bundle, root: { ...bundle.root, public_key_jwk: { ...(bundle.root.public_key_jwk as Json), x5c: [] } } },
+    structure,
+  ],
+  [
+    "legacy_unknown_child_jwk_member",
+    { ...bundle, child_attestation: { ...bundle.child_attestation, public_key_jwk: { ...(bundle.child_attestation.public_key_jwk as Json), x5c: [] } } },
+    structure,
+  ],
   ["legacy_unknown_child_key", { ...bundle, child_attestation: { ...bundle.child_attestation, exp: NOW } }, structure],
 ];
 for (const [id, value, expect] of legacyCases) cases.push({ id, kind: "legacy", bundle: value, expect });

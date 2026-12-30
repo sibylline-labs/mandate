@@ -4,6 +4,7 @@
  */
 
 import { isMandateCnf, isMandatePrincipal, isMandateScopeList, isMaxDepth, isMaxUses, isNumericDate } from "../claims/index.js";
+import { hasOnlyKeys } from "../claims/closed.js";
 import {
   importP256SignKey,
   normalizeP256PrivateJwk,
@@ -13,6 +14,7 @@ import {
 } from "../crypto/index.js";
 import { canonicalJson } from "../encoding/index.js";
 import { MANDATE_REGISTRY, narrowsAll, type MandateNarrowsCtx } from "../scope/index.js";
+import { ATTENUATE_TERMS_KEYS } from "./keys.js";
 import {
   MANDATE_LINK_JWS_TYP,
   type AttenuateOfflineResult,
@@ -33,6 +35,9 @@ export async function attenuateOfflineProof(
   terms: AttenuateOfflineTerms,
   options: VerifyOfflineProofOptions = {},
 ): Promise<AttenuateOfflineResult> {
+  if (!hasOnlyKeys({ ...terms }, ATTENUATE_TERMS_KEYS)) {
+    return { ok: false, code: "invalid_structure", detail: "Undeclared key on the child terms" };
+  }
   const verified = await verifyOfflineProof(parentProof, options);
   if (!verified.ok) {
     return { ok: false, code: verified.code, detail: verified.detail };

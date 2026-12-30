@@ -4,6 +4,7 @@
 
 import { closedKeys } from "../claims/closed.js";
 import type {
+  AttenuateOfflineTerms,
   LegacyAttestationBundle,
   MandateOfflineLinkPayload,
   MandateOfflineProof,
@@ -29,6 +30,16 @@ export const LINK_KEYS = closedKeys<MandateOfflineLinkPayload>({
   scopes: true,
   cnf: true,
   principal: true,
+});
+/** Caller input, checked so a JavaScript caller cannot lose a constraint it asked for. */
+export const ATTENUATE_TERMS_KEYS = closedKeys<AttenuateOfflineTerms>({
+  scopes: true,
+  exp: true,
+  max_depth: true,
+  max_uses: true,
+  cnf: true,
+  principal: true,
+  iat: true,
 });
 
 // `root.payload` and the child JWS payload are free-form statements returned to the caller, so they stay open.
