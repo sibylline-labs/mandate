@@ -92,6 +92,17 @@ test("a call that never settles gives up its place in the queue", async () => {
   void inTurn("k", () => new Promise(() => {}));
   expect(await inTurn("k", async () => "ran")).toBe("ran");
   expect(await inTurn("k", async () => "ran again")).toBe("ran again");
+
+  // Those that gave up on it together must still go one at a time.
+  void inTurn("k", () => new Promise(() => {}));
+  let [now, most] = [0, 0];
+  const work = async () => {
+    most = Math.max(most, (now += 1));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    now -= 1;
+  };
+  await Promise.all([1, 2, 3, 4].map(() => inTurn("k", work)));
+  expect(most).toBe(1);
 });
 
 describe("every hop of an online line is charged or the payment is refused", () => {
@@ -141,6 +152,9 @@ describe("every hop of an online line is charged or the payment is refused", () 
     const { gate, pay } = gateOver({ use: authority.use });
     gate.registerRootCap(root.mandate_id, usd(4000));
     gate.registerRootCap(root.mandate_id, usd(1000), 200);
+    // Accepted, these would look like a limit and never be one.
+    expect(() => gate.registerRootCap(root.mandate_id, "mandate:payments:spend?max=1000&currency=USD", 200)).toThrow(TypeError);
+    expect(() => gate.registerRootCap(root.mandate_id, usd(1000), Number.NaN)).toThrow(TypeError);
     expect(await pay(root, "ses_lead", 201, [root])).toBe("cap_exceeded");
     expect(await pay(root, "ses_lead", 200, [root])).toBe("ok");
     expect(uses()).toBe(1);

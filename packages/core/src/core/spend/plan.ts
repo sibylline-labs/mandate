@@ -47,8 +47,9 @@ function mayMeet(spec: MandateParamSpec, limit: string, value: string, ctx: Mand
 
 /**
  * The cap one signed scope puts on `spend`, or `null` when it carries no `max` or cannot describe
- * the spend. A limit the spend leaves out, or states more broadly than the scope does, still
- * counts: otherwise a buyer could drop the merchant from a purchase to escape that merchant's cap.
+ * the spend. A limit the spend leaves out still counts, and so does a set, ref or time window that
+ * overlaps the scope's: otherwise a buyer could drop the merchant from a purchase to escape that
+ * merchant's cap. Two refs overlap when either contains the other.
  */
 export function spendCapOf(scope: string, spend: string, ctx: MandateNarrowsCtx = {}): SpendCap | null {
   const cap = decodeRegisteredScope(scope, ctx.registry);

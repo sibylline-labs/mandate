@@ -30,6 +30,7 @@
 ### Upgrade notes
 
 - Online payments may now be refused with `line_unverified`. Pass `line`, or use an Authority that serves `readLeaf`, as `createAuthorityClient` does. `readLeaf` is enough for a root, and for a direct child of a root given to `registerRootCap`; a deeper mandate always needs `line`.
+- `registerRootCap` now throws on a scope that is not canonical, or a `capCents` that is not a whole number, even when both are given. Such a cap was accepted and never enforced.
 - If you wrap the hold store in a Durable Object, forward `abort` as well, and set `waitUntil`.
 - A custom `SpendHoldStore` can now receive several `hops` entries with one `hopId`, one per cap. Count the use once.
 - A mandate whose scopes overlap may allow less than before, because each purchase now counts against all of them. That includes a scope for a merchant or category that the purchase does not state. Caps that were not charged before the upgrade start from zero.

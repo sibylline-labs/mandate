@@ -158,9 +158,13 @@ export function createPaymentMandateGate(options: PaymentGateOptions = {}): Paym
       return key;
     },
     registerRootCap: (rootId, scope, capCents) => {
-      const parsedCap = capCents ?? parsePaymentScopeMax(scope, registry);
-      if (parsedCap === null) {
+      const signedMax = parsePaymentScopeMax(scope, registry);
+      if (signedMax === null) {
         throw new TypeError("registerRootCap: scope must be a canonical payments:spend scope");
+      }
+      const parsedCap = capCents ?? signedMax;
+      if (!Number.isSafeInteger(parsedCap) || parsedCap < 0) {
+        throw new TypeError("registerRootCap: capCents must be a whole number of minor units");
       }
       const scopes = onlineRootScopes.get(rootId) ?? new Set<string>();
       scopes.add(scope);

@@ -248,19 +248,20 @@ const QUEUE_WAIT_MS = 5_000;
 
 /**
  * Run calls that share a key one after another, so a duplicate meets the record the first one left.
- * A call waits at most `waitMs`, so one that never settles cannot block its key for good.
+ * A call waits at most `waitMs` for the one ahead, so one that never settles cannot block its key.
+ * The first to give up takes the place, and the others wait for it in turn.
  */
 export function createKeyedQueue(waitMs = QUEUE_WAIT_MS): <T>(key: string | null, run: () => Promise<T>) => Promise<T> {
   const running = new Map<string, Promise<unknown>>();
   return async (key, run) => {
     if (key === null) return run();
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let waiting = true;
-    const limit = new Promise<void>((resolve) => {
-      timer = setTimeout(() => resolve(void (waiting = false)), waitMs);
-    });
-    while (waiting && running.has(key)) await Promise.race([running.get(key), limit]);
-    clearTimeout(timer);
+    for (let ahead = running.get(key); ahead !== undefined; ahead = running.get(key)) {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const limit = new Promise<void>((resolve) => { timer = setTimeout(resolve, waitMs); });
+      await Promise.race([ahead, limit]);
+      clearTimeout(timer);
+      if (running.get(key) === ahead) running.delete(key);
+    }
     const mine = run();
     const settled = mine.catch(() => undefined);
     running.set(key, settled);
