@@ -126,19 +126,22 @@ describe("every hop of an online line is charged or the payment is refused", () 
     expect(uses()).toBe(2);
   });
 
-  // admits: boundary-io: an Authority without the read route still serves registered roots; one that fails mid-read must not cost a use.
+  // admits: boundary-io: an Authority that has no read route, fails mid-read or answers nonsense must not cost a use, even for a registered root.
   test("an Authority that cannot describe the handle", async () => {
     const { authority, root, team, gateOver, uses } = await setup();
     const failing = (status: number) => async () => { throw new AuthorityClientError("no", status, `http_${status}`); };
-    const bare = gateOver({ use: authority.use, readLeaf: failing(404) });
-    expect(await bare.pay(root, "ses_lead", 100)).toBe("line_unverified");
+    const cases = [
+      [undefined, "line_unverified"],
+      [failing(404), "line_unverified"],
+      [failing(503), "authority_error"],
+      [async () => ({ claims: { id: "x" } }), "authority_error"],
+    ] as const;
+    for (const [readLeaf, code] of cases) {
+      const { gate, pay } = gateOver({ use: authority.use, ...(readLeaf ? { readLeaf } : {}) });
+      gate.registerRootCap(root.mandate_id, usd(5000));
+      expect(await pay(root, "ses_lead", 100)).toBe(code);
+      expect(await pay(team, "ses_team", 100)).toBe(code);
+    }
     expect(uses()).toBe(0);
-    bare.gate.registerRootCap(root.mandate_id, usd(5000));
-    expect(await bare.pay(root, "ses_lead", 100)).toBe("ok");
-    expect(await bare.pay(team, "ses_team", 100)).toBe("line_unverified");
-    const spent = uses();
-    expect(await gateOver({ use: authority.use, readLeaf: failing(503) }).pay(root, "ses_lead", 100)).toBe("authority_error");
-    expect(await gateOver({ use: authority.use, readLeaf: async () => ({ claims: { id: "x" } }) }).pay(root, "ses_lead", 100)).toBe("authority_error");
-    expect(uses()).toBe(spent);
   });
 });

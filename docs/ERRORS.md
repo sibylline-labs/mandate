@@ -283,8 +283,8 @@ The supplied AgentCard `cardId` failed identifier validation or was returned as 
 **Fix:** Verify the virtual card ID exists and belongs to the configured AgentCard organization before reading details or closing the card.
 
 ### `line_unverified`
-An online mandate has a hop above it whose caps the gate does not know, so it cannot tell whether the payment fits. The grant names only the root and the presented mandate.
-**Fix:** Pass `line` with the online credential: the `claims` of every node from the root to the presented mandate, root first, as the Authority returned them at mint. Without `line`, a root passes if it was given to `registerRootCap` or the Authority serves `readLeaf`, and a direct child of a registered root passes if the Authority serves `readLeaf`.
+An online mandate has a hop above it whose caps the gate does not know, so it cannot tell whether the payment fits. No use was spent.
+**Fix:** Pass `line` with the online credential: the `claims` of every node from the root to the presented mandate, root first, as the Authority returned them at mint. Without `line`, the Authority must serve `readLeaf`, and then only a root or a direct child of a root given to `registerRootCap` can pay.
 
 ## JIT Card Authorization Decline Codes
 

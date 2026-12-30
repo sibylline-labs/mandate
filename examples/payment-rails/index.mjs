@@ -270,7 +270,7 @@ async function runMockDemo() {
   onlineGate.registerRootCap(mintedRoot.mandate_id, onlineReq.scopes[0]);
   const onlineAgentCard = createAgentCardPaymentAdapter({ gate: onlineGate, accessToken: "ac_sandbox_online", fetch: agentCardMock.fetch });
   const onlineDraw = await onlineAgentCard.issueCard({
-    credential: { kind: "online", handle: mintedRoot.handle, session: "session:checkout-worker-1" },
+    credential: { kind: "online", handle: mintedRoot.handle, session: "session:checkout-worker-1", line: [mintedRoot.claims] },
     userId: "usr_demo_1", amountCents: 900, currency: "USD",
   });
   assert.equal(onlineDraw.ok && !onlineDraw.pending, true);

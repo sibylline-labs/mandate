@@ -82,10 +82,7 @@ A grant from an online Authority names the root and the presented mandate, not t
 const credential = { kind: "online", handle: agent.handle, session, line: [root.claims, team.claims, agent.claims] } as const;
 ```
 
-Without `line`, the gate can check only two kinds of mandate, and refuses the rest with [`line_unverified`](../../docs/ERRORS.md#line_unverified):
-
-- a root, if you gave it to `gate.registerRootCap` or the Authority serves `readLeaf` (`createAuthorityClient` does);
-- a direct child of a registered root, if the Authority serves `readLeaf`.
+Without `line`, the gate asks the Authority through `readLeaf` (`createAuthorityClient` has it). That is enough for a root, and for a direct child of a root you gave to `gate.registerRootCap`. Everything else is refused with [`line_unverified`](../../docs/ERRORS.md#line_unverified) before a use is spent.
 
 ## JIT card authorization
 

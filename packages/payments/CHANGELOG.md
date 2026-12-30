@@ -28,7 +28,7 @@
 
 ### Upgrade notes
 
-- Online payments by a sub-agent may now be refused with `line_unverified`. Pass `line`, or for a direct child of the root use an Authority that serves `readLeaf` and call `registerRootCap`. A root needs one of `line`, `readLeaf` or `registerRootCap`.
+- Online payments may now be refused with `line_unverified`. Pass `line`, or use an Authority that serves `readLeaf`, as `createAuthorityClient` does. `readLeaf` is enough for a root, and for a direct child of a root given to `registerRootCap`; a deeper mandate always needs `line`.
 - If you wrap the hold store in a Durable Object, forward `abort` as well, and set `waitUntil`.
 - A custom `SpendHoldStore` can now receive several `hops` entries with one `hopId`, one per cap. Count the use once.
 - A mandate whose scopes overlap may allow less than before, because each purchase now counts against all of them. Caps that were not charged before the upgrade start from zero.

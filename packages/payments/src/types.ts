@@ -78,7 +78,7 @@ export type PaymentCredentialInput =
       /**
        * Claims of every node from the root to this mandate, root first, as the Authority returned
        * them when each was minted. Needed for a mandate more than one hop below its root, and for
-       * any sub-agent when the Authority has no `readLeaf`. Checked against the grant.
+       * every mandate when the Authority has no `readLeaf`. Checked against the grant.
        */
       readonly line?: ReadonlyArray<MandateNodeClaims>;
     };

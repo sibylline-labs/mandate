@@ -113,15 +113,14 @@ async function readLine(
   authority: PaymentAuthorityLike,
   credential: OnlineCredential,
   call: OnlineCall,
-): Promise<OnlineLine | PaymentDenial | null> {
-  if (authority.readLeaf === undefined) return null;
+): Promise<OnlineLine | PaymentDenial> {
+  if (authority.readLeaf === undefined) return unverified(call);
   let node: unknown;
   try {
     node = await authority.readLeaf(credential.handle, credential.session);
   } catch (err) {
-    // An Authority without this route is not an error; `use` will answer for the handle. Read by
-    // shape, because an app can load two copies of the core package.
-    if (isRecord(err) && (err.status === 404 || err.status === 405 || err.status === 501)) return null;
+    // The Authority has no such route. Read by shape: an app can load two copies of the core package.
+    if (isRecord(err) && (err.status === 404 || err.status === 405 || err.status === 501)) return unverified(call);
     const name = err instanceof Error ? err.name : "AuthorityError";
     return makePaymentDenial("authority_error", `Online authority read failed (${name})`, call.secrets, true);
   }
@@ -141,9 +140,9 @@ async function readLine(
 }
 
 /** Refuse what is already known to fail. The gate decides again, atomically, after the grant. */
-function precheck(input: PaymentAuthorizeInput, line: OnlineLine | null, { secrets, ctx }: OnlineCall): PaymentDenial | null {
+function precheck(input: PaymentAuthorizeInput, line: OnlineLine, { secrets, ctx }: OnlineCall): PaymentDenial | null {
   const { stateStore, idempotencyStore, scopedIdempotencyKey } = ctx;
-  if (line !== null && stateStore.isRevoked(line.rootId)) {
+  if (stateStore.isRevoked(line.rootId)) {
     return makePaymentDenial("revoked", "Mandate root has been revoked", secrets, false);
   }
   if (scopedIdempotencyKey !== null && idempotencyStore.get(scopedIdempotencyKey) !== undefined) {
@@ -151,8 +150,8 @@ function precheck(input: PaymentAuthorizeInput, line: OnlineLine | null, { secre
   }
   const full =
     input.reserveSpend &&
-    line?.budgets.some((b) => input.amountCents > b.capCents - stateStore.getHopSpent(b.hopId, b.scopeKey));
-  return full === true ? makePaymentDenial("cap_exceeded", "Payment exceeds a cumulative cap on its mandate line", secrets, false) : null;
+    line.budgets.some((b) => input.amountCents > b.capCents - stateStore.getHopSpent(b.hopId, b.scopeKey));
+  return full ? makePaymentDenial("cap_exceeded", "Payment exceeds a cumulative cap on its mandate line", secrets, false) : null;
 }
 
 async function checkOnlineStamp(
@@ -195,12 +194,8 @@ export async function verifyOnlineCredential(
   if (authority === null) {
     return makePaymentDenial("authority_error", "Online Mandate Authority is not configured", secrets, true);
   }
-  const early = precheck(input, null, call);
-  if (early !== null) return early;
   const line = credential.line !== undefined ? await parseLine(credential.line, call) : await readLine(authority, credential, call);
-  if (line !== null && "ok" in line) return line;
-  // Only a registered root can pass without a line, so with none registered no grant could help.
-  if (line === null && ctx.onlineRootScopes.size === 0) return unverified(call);
+  if ("ok" in line) return line;
   const refused = precheck(input, line, call);
   if (refused !== null) return refused;
 
@@ -218,13 +213,8 @@ export async function verifyOnlineCredential(
   if (stampErr !== null) return stampErr;
 
   const { id: mandateId, root_id: rootId, chain_digest: chainDigest } = granted;
-  if (line === null && (mandateId !== rootId || !ctx.onlineRootScopes.has(rootId))) return unverified(call);
-  if (line !== null) {
-    const same = line.mandateId === mandateId && line.rootId === rootId && (line.chainDigest ?? chainDigest) === chainDigest;
-    if (!same) return brokenLine(call);
-  }
-  const hopBudgets = line?.budgets ?? budgetsOf(rootId, [{ id: rootId, scopes: [granted.scope] }], call);
-  if (hopBudgets === null) return notCovered(call);
+  const same = line.mandateId === mandateId && line.rootId === rootId && (line.chainDigest ?? chainDigest) === chainDigest;
+  if (!same) return brokenLine(call);
   return {
     ok: true,
     grant: {
@@ -237,12 +227,12 @@ export async function verifyOnlineCredential(
       amountCents: input.amountCents,
       currency: input.currency,
       ...(input.merchant !== undefined ? { merchant: input.merchant } : {}),
-      depth: line?.depth ?? 0,
+      depth: line.depth,
       mandateId,
       useId: granted.use_id,
       stamp: mandateStampOf(granted),
     },
-    hopBudgets,
+    hopBudgets: line.budgets,
     offlineUseChecks: [],
   };
 }
