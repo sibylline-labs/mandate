@@ -26,8 +26,13 @@ npm start
 
 `worker.mjs` uses only standard Fetch + WebCrypto APIs and exports a standard module Worker (`export default { fetch }`):
 
+Deploy with the Cloudflare CLI (`cf`). [`cloudflare.config.ts`](cloudflare.config.ts) sets the Worker name, compatibility date and entrypoint, and [`vite.config.ts`](vite.config.ts) builds it with the Cloudflare Vite plugin. `cf` needs a current Node.js LTS or latest release and does not run on Bun.
+
 ```bash
-npx wrangler deploy worker.mjs --name mandate-edge-agent-auth --compatibility-date 2026-10-01
+npm install -D cf@^1 @cloudflare/vite-plugin@^2 vite
+npx cf auth login
+npx cf deploy --dry-run   # build and check without uploading
+npx cf deploy
 ```
 
 For multi-POP production replay prevention, pass a Durable Object or KV-backed `ReplayStore` into `createEdgeAgentGuard({ replayStore })`.
