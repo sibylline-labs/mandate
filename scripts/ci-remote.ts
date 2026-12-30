@@ -5,11 +5,12 @@
  *
  * The working tree (history, uncommitted and untracked files) is rebuilt in a `batch/v1` Job. `--only`
  * runs share a warm pod keyed by the snapshot; a full run gets its own and deletes it after. Exits with
- * the gates' code (0/1/2), or 75 when the pod, not a gate, failed. The pod is given no credential.
+ * the gates' code (0/1/2), or 75 when something other than a gate failed. The pod is given no credential.
  */
 import { spawn, spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
-import { lstatSync, readFileSync, writeSync } from "node:fs";
+import { lstatSync, readFileSync, readlinkSync, writeSync } from "node:fs";
+import { hostname } from "node:os";
 import { join, resolve } from "node:path";
 import { StringDecoder } from "node:string_decoder";
 import { parseCiArgs } from "./ci.js";
@@ -111,8 +112,8 @@ export function parseCiRemoteArgs(argv: readonly string[], env: Env): CiRemoteAr
 }
 
 /**
- * The runner cluster's context and image. This repository is public, so neither is written down here: the
- * context is the only one named `gke_<project>_<location>_ci-runners`, and the image is that project's.
+ * The runner cluster's context and image. This repository is public, so the project and location are not written
+ * down here: the context is the only one named `gke_<project>_<location>_ci-runners`, and the image is that project's.
  * `MANDATE_CI_KUBE_CONTEXT` / `--context` and `MANDATE_CI_RUNNER_IMAGE` override them.
  */
 export function resolveCluster(
@@ -133,8 +134,11 @@ export function resolveCluster(
 
 // ── Workspace snapshot ──────────────────────────────────────────────────────
 
+const SYMLINK_MODE = 0o120000;
+
 interface UntrackedFile {
   readonly path: string;
+  /** 0o644, 0o755, or `SYMLINK_MODE` with the link's target as content. */
   readonly mode: number;
   readonly contentB64: string;
 }
@@ -156,13 +160,17 @@ function git(root: string, args: readonly string[]): Buffer {
 
 export function resolveSnapshot(root: string): { readonly hash: string; readonly payload: BootstrapPayload } {
   const headSha = git(root, ["rev-parse", "HEAD"]).toString().trim();
-  const worktreePatch = git(root, ["diff", "--binary", "--full-index", "--no-ext-diff", "--no-color", "HEAD"]);
+  // Pinned so that no user git setting changes the paths, context or line endings the pod applies.
+  const pinned = ["--binary", "--full-index", "--no-ext-diff", "--no-textconv", "--no-color", "-U3", "--src-prefix=a/", "--dst-prefix=b/"];
+  const worktreePatch = git(root, ["-c", "core.autocrlf=false", "diff", ...pinned, "HEAD"]);
   const untrackedFiles: UntrackedFile[] = [];
   for (const path of git(root, ["ls-files", "--others", "--exclude-standard", "-z"]).toString().split("\0").sort()) {
     const stat = path ? lstatSync(join(root, path), { throwIfNoEntry: false }) : undefined;
-    if (!stat?.isFile()) continue;
-    const mode = (stat.mode & 0o111) !== 0 ? 0o755 : 0o644;
-    untrackedFiles.push({ path, mode, contentB64: readFileSync(join(root, path)).toString("base64") });
+    if (!stat?.isFile() && !stat?.isSymbolicLink()) continue;
+    const link = stat.isSymbolicLink();
+    const mode = link ? SYMLINK_MODE : (stat.mode & 0o111) !== 0 ? 0o755 : 0o644;
+    const content = link ? readlinkSync(join(root, path), "buffer") : readFileSync(join(root, path));
+    untrackedFiles.push({ path, mode, contentB64: content.toString("base64") });
   }
   const hash = createHash("sha256").update(`${headSha}\n${worktreePatch.length}\n`).update(worktreePatch).update(JSON.stringify(untrackedFiles));
   return {
@@ -191,7 +199,7 @@ process.exit(0);
 /** Rebuilds the workspace once per pod; a concurrent or repeated call waits for the first and exits 0. */
 export const POD_BOOTSTRAP_JS = `
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 const payload = JSON.parse(await new Response(Bun.stdin.stream()).text());
@@ -226,7 +234,9 @@ try {
   for (const file of payload.untrackedFiles) {
     const target = join(workDir, file.path);
     mkdirSync(dirname(target), { recursive: true });
-    writeFileSync(target, Buffer.from(file.contentB64, "base64"));
+    const content = Buffer.from(file.contentB64, "base64");
+    if (file.mode === ${SYMLINK_MODE}) { symlinkSync(content, target); continue; }
+    writeFileSync(target, content);
     chmodSync(target, file.mode);
   }
   for (let attempt = 1; !payload.skipInstall; attempt += 1) {
@@ -247,7 +257,7 @@ const { ciRoot, runDir, ciArgs } = JSON.parse(process.argv[1]);
 setInterval(() => writeFileSync(join(ciRoot, "heartbeat"), ""), 15000).unref();
 let proc;
 for (const signal of ["SIGTERM", "SIGINT"]) process.on(signal, () => proc?.kill("SIGTERM"));
-let code = 1;
+let code = ${LOST_RUN_EXIT};
 try {
   proc = Bun.spawn([process.execPath, "scripts/ci.ts", ...ciArgs], {
     cwd: join(ciRoot, "work"),
@@ -392,7 +402,9 @@ const deleteJob = (target: KubeTarget, jobName: string, wait: boolean) =>
 
 function jobIsLive(target: KubeTarget, jobName: string): boolean {
   const res = kubectl([...targetArgs(target), "get", "job", jobName, "--ignore-not-found=true", "-o", "json"]);
-  if (!res.ok || !res.stdout.trim()) return false;
+  // Unknown is not "gone": the caller deletes a job that is not live, and another run may be using it.
+  if (!res.ok) throw new Error(`cannot read ${jobName}: ${res.stderr}`);
+  if (!res.stdout.trim()) return false;
   const job = JSON.parse(res.stdout) as { metadata?: { deletionTimestamp?: string }; status?: { active?: number; succeeded?: number; failed?: number } };
   return !job.metadata?.deletionTimestamp && !job.status?.succeeded && !job.status?.failed;
 }
@@ -413,10 +425,12 @@ async function waitForPod(target: KubeTarget, jobName: string, log: Writer): Pro
   throw new Error(`timed out waiting for ${jobName}'s pod to run`);
 }
 
-/** kubectl's own dropped-stream diagnostics, never a gate's log line that mentions a timeout. */
-export function isTransportDrop(stderr: string): boolean {
-  return /v2\.go:\d+\s+"Unhandled Error".*next reader|^error: (?:error reading from error stream|unexpected EOF)/m.test(stderr);
-}
+/**
+ * Whether kubectl reported that the command itself ended or the pod is gone. Any other failure is the
+ * connection's, and both in-pod scripts are safe to call again.
+ */
+const commandEnded = (stderr: string): boolean => /^command terminated with exit code \d+|\(NotFound\)/m.test(stderr);
+const RECONNECT_DELAYS_MS: readonly number[] = [1000, 3000, 10_000, 20_000];
 
 const liveChildren = new Set<ReturnType<typeof spawn>>();
 
@@ -455,28 +469,30 @@ export function streamExec(
 }
 
 async function bootstrapPod(target: KubeTarget, podName: string, payload: BootstrapPayload, log: Writer): Promise<void> {
-  for (let attempt = 1; ; attempt += 1) {
+  for (let attempt = 0; ; attempt += 1) {
     let stderr = "";
     const exit = await streamExec(target, podName, ["/usr/local/bin/bun", "-e", POD_BOOTSTRAP_JS], {
       stdin: JSON.stringify(payload),
       onStderr: (chunk) => void (stderr += chunk),
     });
     if (exit === 0) return;
-    if (attempt === 2 || !isTransportDrop(stderr)) throw new Error(`bootstrap failed on ${podName} (exit ${exit}): ${stderr.trim()}`);
-    await log("[ci-remote] kubectl exec stream dropped; retrying the bootstrap\n");
+    const delay = RECONNECT_DELAYS_MS[attempt];
+    if (delay === undefined || commandEnded(stderr)) throw new Error(`bootstrap failed on ${podName} (exit ${exit}): ${stderr.trim()}`);
+    await log("[ci-remote] lost the connection; retrying the bootstrap\n");
+    await Bun.sleep(delay);
   }
 }
 
 /**
  * Runs `scripts/ci.ts` detached in the pod and streams its output, reattaching at the last byte offsets when
- * kubectl drops the stream. Without an exit frame no gate result exists, whatever kubectl exited with.
+ * kubectl loses the connection. Without an exit frame no gate result exists, whatever kubectl exited with.
  */
 export async function runDetachedCi(
   target: KubeTarget,
   podName: string,
-  o: { readonly runId: string; readonly ciArgs: readonly string[]; readonly onStdout: Writer; readonly onStderr: Writer },
+  o: { readonly runId: string; readonly ciArgs: readonly string[]; readonly onStdout: Writer; readonly onStderr: Writer; readonly delaysMs?: readonly number[] },
 ): Promise<number> {
-  const maxReattach = 3;
+  const delays = o.delaysMs ?? RECONNECT_DELAYS_MS;
   const streams = {
     O: { offset: 0, decoder: new StringDecoder("utf8"), write: o.onStdout },
     E: { offset: 0, decoder: new StringDecoder("utf8"), write: o.onStderr },
@@ -508,8 +524,10 @@ export async function runDetachedCi(
       },
     });
     if (exitFrame !== undefined) return exitFrame;
-    if (attempt === maxReattach || !isTransportDrop(kubectlErr)) return LOST_RUN_EXIT;
-    await o.onStderr(`[ci-remote] kubectl exec stream dropped; reattaching (${attempt + 1}/${maxReattach})\n`);
+    const delay = delays[attempt];
+    if (delay === undefined || commandEnded(kubectlErr)) return LOST_RUN_EXIT;
+    await o.onStderr(`[ci-remote] lost the connection; reattaching (${attempt + 1}/${delays.length})\n`);
+    await Bun.sleep(delay);
   }
 }
 
@@ -535,8 +553,8 @@ export function startLifetimeGuard(o: {
   return timer;
 }
 
-/** A hash, never the path: anyone who can list Jobs can read a label. */
-export const checkoutHash = (root: string): string => createHash("sha256").update(root).digest("hex").slice(0, 16);
+/** This machine's checkout. A hash, never the path: anyone who can list Jobs can read a label. */
+export const checkoutHash = (root: string): string => createHash("sha256").update(`${hostname()}\0${root}`).digest("hex").slice(0, 16);
 
 const writeTo =
   (fd: 1 | 2): Writer =>
@@ -590,10 +608,16 @@ export async function runCiRemoteCli(
 
   const reuse = parsed.lifecycle === "reuse";
   const runId = randomBytes(8).toString("hex");
-  const { hash, payload } = resolveSnapshot(root);
+  let snapshot: ReturnType<typeof resolveSnapshot>;
+  try {
+    snapshot = resolveSnapshot(root);
+  } catch (err) {
+    await log(`ci-remote: cannot snapshot the working tree: ${err instanceof Error ? err.message : String(err)}\n`);
+    return CI_INFRA_EXIT;
+  }
   // The checkout and size are in a shared pod's name, so --cleanup and --size mean what they say.
   const suffix = reuse ? `${checkout.slice(0, 6)}-${parsed.size.slice("sib-".length)}` : runId.slice(0, 6);
-  const jobName = `mandate-ci-${hash.slice(0, 16)}-${suffix}`;
+  const jobName = `mandate-ci-${snapshot.hash.slice(0, 16)}-${suffix}`;
   let podName: string | undefined;
 
   const abandon = (): void => {
@@ -627,20 +651,24 @@ export async function runCiRemoteCli(
     }
     podName = await waitForPod(target, jobName, log);
     const started = performance.now();
-    await bootstrapPod(target, podName, payload, log);
+    await bootstrapPod(target, podName, snapshot.payload, log);
     const seconds = ((performance.now() - started) / 1000).toFixed(1);
     await log(`[ci-remote] ${podName} (${parsed.size}) ready in ${seconds}s; running scripts/ci.ts ${parsed.ciArgs.join(" ")}\n`);
     const exit = await runDetachedCi(target, podName, { runId, ciArgs: parsed.ciArgs, onStdout: out, onStderr: log });
     if (exit >= 128) await log(`ci-remote: the run was lost on ${podName} (exit ${exit}); no gate result\n`);
     return ciRemoteExitFor(exit);
   } catch (err) {
-    await log(`ci-remote: ${err instanceof Error ? err.message : String(err)}\n`);
+    try {
+      await log(`ci-remote: ${err instanceof Error ? err.message : String(err)}\n`);
+    } catch {
+      // stderr is gone; the exit code still has to say that there is no gate result.
+    }
     return CI_INFRA_EXIT;
   } finally {
     clearInterval(guard);
+    if (!reuse) deleteJob(target, jobName, false);
     process.removeListener("SIGINT", onSignal);
     process.removeListener("SIGTERM", onSignal);
-    if (!reuse) deleteJob(target, jobName, false);
   }
 }
 

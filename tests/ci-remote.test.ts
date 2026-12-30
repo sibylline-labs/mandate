@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -9,7 +9,6 @@ import {
   POD_EXEC_CI_JS,
   checkoutHash,
   ciRemoteExitFor,
-  isTransportDrop,
   parseCiRemoteArgs,
   resolveCluster,
   resolveSnapshot,
@@ -21,7 +20,7 @@ import {
 } from "../scripts/ci-remote.js";
 
 const TARGET = { context: "ctx", namespace: "ns" };
-const DROP = `E0101 v2.go:150 "Unhandled Error" err="next reader: read tcp: i/o timeout"`;
+const DROP = `E1230 23:35:35.187101   76233 v2.go:150] "Unhandled Error" err="next reader: read tcp: i/o timeout"`;
 const realPath = process.env.PATH;
 const dirs: string[] = [];
 
@@ -86,9 +85,8 @@ describe("ci-remote decisions", () => {
   });
 
   // admits: algorithmic: a killed pod read as a gate failure would blame the change for lost infrastructure
-  test("maps signal exits to infra and recognises only kubectl's own drop lines", () => {
+  test("maps signal exits to infra and passes gate exits through", () => {
     expect([0, 1, 2, 3, 127, 128, 137, 143].map(ciRemoteExitFor)).toEqual([0, 1, 2, 1, 1, CI_INFRA_EXIT, CI_INFRA_EXIT, CI_INFRA_EXIT]);
-    expect([DROP, "error: unexpected EOF\n", "test failed: read tcp: i/o timeout\n"].map(isTransportDrop)).toEqual([true, true, false]);
   });
 });
 
@@ -103,11 +101,14 @@ test("the bootstrap rebuilds history, uncommitted edits and untracked files", ()
   git(src, "add", "-A");
   git(src, "commit", "-qm", "first");
   git(src, "commit", "-qm", "second", "--allow-empty");
-  writeFileSync(join(src, "keep.ts"), "2\n");
+  // User settings that would otherwise change the patch the pod applies.
+  for (const [key, value] of [["diff.noprefix", "true"], ["diff.context", "0"], ["core.autocrlf", "input"]] as const) git(src, "config", key, value);
+  writeFileSync(join(src, "keep.ts"), "2\r\n");
   rmSync(join(src, "gone.ts"));
   writeFileSync(join(src, "ignored"), "x");
   writeFileSync(join(src, "staged.bin"), Buffer.from([0, 255, 1]));
   git(src, "add", "staged.bin");
+  symlinkSync("keep.ts", join(src, "link"));
   mkdirSync(join(src, "new dir"));
   writeFileSync(join(src, "new dir", "tool.sh"), "#!/bin/sh\n");
   chmodSync(join(src, "new dir", "tool.sh"), 0o755);
@@ -123,7 +124,8 @@ test("the bootstrap rebuilds history, uncommitted edits and untracked files", ()
   const work = join(pod, "work");
   expect(git(work, "log", "--format=%H %s")).toBe(git(src, "log", "--format=%H %s"));
   expect(git(work, "rev-parse", "--is-shallow-repository")).toBe("false");
-  expect(readFileSync(join(work, "keep.ts"), "utf8")).toBe("2\n");
+  expect(readFileSync(join(work, "keep.ts"), "utf8")).toBe("2\r\n");
+  expect(readlinkSync(join(work, "link"))).toBe("keep.ts");
   expect([...readFileSync(join(work, "staged.bin"))]).toEqual([0, 255, 1]);
   expect(statSync(join(work, "new dir", "tool.sh")).mode & 0o111).not.toBe(0);
   expect([existsSync(join(work, "gone.ts")), existsSync(join(work, "ignored"))]).toEqual([false, false]);
@@ -185,18 +187,26 @@ process.exit(await child.exited);
   async function run(ciArgs: string[]): Promise<{ code: number; out: string; err: string }> {
     let out = "";
     let err = "";
-    const code = await runDetachedCi(TARGET, "pod", { runId: "r1", ciArgs, onStdout: (c) => void (out += c), onStderr: (c) => void (err += c) });
+    const code = await runDetachedCi(TARGET, "pod", { runId: "r1", ciArgs, onStdout: (c) => void (out += c), onStderr: (c) => void (err += c), delaysMs: [1, 1, 1] });
     return { code, out, err };
   }
 
   // admits: boundary-io: a dropped kubectl stream must resume the same run at the same byte, not start ci.ts again or repeat output
   test("reattaches to the same run after a dropped stream", async () => {
-    const { starts } = pod(1);
+    const { starts } = pod(2);
     const res = await run([]);
     expect(res).toMatchObject({ code: 0, out: "part-1 ✓\npart-2 1\n" });
     expect(res.err).toContain("err-1\n");
-    expect(res.err).toContain("reattaching (1/3)");
+    expect(res.err).toContain("reattaching (2/3)");
     expect(starts()).toBe(1);
+  });
+
+  // admits: boundary-io: a snapshot that cannot be taken is not a gate result, so an uncaught throw (exit 1) would blame the change
+  test("a tree that cannot be snapshotted is infra, not a failed gate", async () => {
+    let err = "";
+    const code = await runCiRemoteCli(["--context", "ctx"], { root: scratch(), env: { MANDATE_CI_RUNNER_IMAGE: "img" }, stderr: (c) => void (err += c) });
+    expect(code).toBe(CI_INFRA_EXIT);
+    expect(err).toContain("cannot snapshot the working tree");
   });
 
   // admits: boundary-io: a failed gate is a result, so it returns 1 and is not retried
