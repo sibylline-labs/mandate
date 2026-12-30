@@ -85,10 +85,10 @@ Mandate separates **human intent** from **agent execution** through four cryptog
 
 - **Threat**: A holder of several overlapping `payments:spend` scopes picks amounts or categories so that each purchase lands in a different bucket and the caps add up. Or an agent deep in an online delegation spends past a cap that belongs to a mandate between it and the root.
 - **Mitigation**:
-  - **Invariant**: on every hop, everything a signed scope describes stays within that scope's `max`. A purchase is charged to every matching cap in one step, never to a chosen one. `planSpend`, `PaymentGate`, and `createCardAuthorizer` share one rule (`spendCapsOf`), so neither scope order nor the amount can pick the bucket.
+  - **Invariant**: on every hop, everything a signed scope describes stays within that scope's `max`. A purchase is charged to every matching cap in one step, never to a chosen one. `planSpend`, `PaymentGate`, and `createCardAuthorizer` share one rule (`spendCapsOf`), so neither scope order nor the amount can pick the bucket. A purchase that leaves out a merchant, category, or rail, or states it more broadly than a scope does, is charged to that scope as well.
   - Online, `PaymentGate` charges every hop or refuses. The caller supplies the claims of the line, and the grant's `chain_digest` must match their digests, so a caller cannot widen, drop, or swap a hop. A line it cannot check is refused (`line_unverified`).
   - Duplicate keys, revoked roots, and full caps are refused before `authority.use`, so a request the gate can refuse costs the holder no use.
-- **Residual Risk**: The checks before `authority.use` are repeated after it, and the second pass decides. Two different payments racing for the last of a cap, or two processes racing on one key, can therefore spend a use on the one that loses. No money moves for it. A `registerRootCap` value, and a mandate read through `readLeaf`, are trusted as given.
+- **Residual Risk**: The checks before `authority.use` are repeated after it, and the second pass decides. Two different payments racing for the last of a cap, or two processes racing on one key, can therefore spend a use on the one that loses. No money moves for it. A `registerRootCap` value, and a mandate read through `readLeaf`, are trusted as given. For a child read that way, the gate knows only the root scopes that were registered.
 
 ## 4. Tier 1 Offline vs. Tier 2 Online Revocation & Accounting Boundaries
 

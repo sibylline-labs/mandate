@@ -12,7 +12,7 @@ import { sqliteStorage } from "./support/sqlite-storage.js";
 
 const NOW = 1_800_000_000;
 const ctx = { registry: PAYMENT_MANDATE_REGISTRY };
-const usd = (maxCents: number, mcc?: string) => buildPaymentScope({ maxCents, currency: "USD", ...(mcc !== undefined ? { mcc } : {}) });
+const usd = (maxCents: number, mcc?: string | ReadonlyArray<string>) => buildPaymentScope({ maxCents, currency: "USD", ...(mcc !== undefined ? { mcc } : {}) });
 
 const stores: ReadonlyArray<readonly [string, () => SpendLedgerStore]> = [
   ["memory", createMemorySpendStore],
@@ -23,7 +23,7 @@ describe.each(stores)("overlapping scopes on one hop over the %s store", (_name,
   const buyer = (scopes: ReadonlyArray<string>) => {
     const ledger = createSpendLedger({ store: makeStore(), now: () => NOW });
     let n = 0;
-    const buy = (amount: number, mcc: string) => {
+    const buy = (amount: number, mcc?: string | ReadonlyArray<string>) => {
       const plan = planSpend([{ id: "root", exp: NOW + 600, scopes }], usd(amount, mcc), ctx);
       if (plan === null) return "not_covered";
       const res = ledger.reserve({ plan, idempotency_key: `k${(n += 1)}` });
@@ -66,6 +66,17 @@ describe.each(stores)("overlapping scopes on one hop over the %s store", (_name,
     expect(buy(1001, "5999")).toBe("not_covered");
   });
 
+  // admits: algorithmic: a purchase that hid its category, or named several, was charged only to the wide scope and escaped the narrow cap.
+  test("leaving a limit out, or stating it broadly, does not avoid its cap", () => {
+    for (const mcc of [undefined, ["5411", "5999"]]) {
+      const { buy } = buyer([usd(5000), usd(100, "5411")]);
+      expect(buy(101, mcc)).toBe("cap_exceeded");
+      expect(buy(100, mcc)).not.toBe("cap_exceeded");
+      expect(buy(1, "5411")).toBe("cap_exceeded");
+      expect(buy(4900, "5999")).not.toBe("cap_exceeded");
+    }
+  });
+
   // admits: algorithmic: a bucket listed twice in a hand-built plan is checked twice but written once, which would undercount.
   test("a plan that lists one bucket twice is refused", () => {
     const ledger = createSpendLedger({ store: makeStore(), now: () => NOW });
@@ -80,5 +91,9 @@ test("spendCapsOf ignores scopes that do not describe the spend", () => {
   const eur = buildPaymentScope({ maxCents: 9000, currency: "EUR" });
   expect(spendCapsOf([eur, usd(500), "mandate:work:admin?work_ref=github:acme/repo"], usd(100, "5411"), ctx)).toEqual([{ scope: usd(500), max: 500 }]);
   expect(spendCapsOf([eur], usd(100), ctx)).toBeNull();
+  const at = (maxCents: number, merchant: string) => buildPaymentScope({ maxCents, currency: "USD", merchant });
+  const [shop, aisle, other] = [at(50, "url:shop.example"), at(50, "url:shop.example/a"), at(50, "url:other.example")];
+  expect(spendCapsOf([usd(500), aisle, other], shop, ctx)).toEqual([{ scope: aisle, max: 50 }, { scope: usd(500), max: 500 }]);
+  expect(spendCapsOf([usd(500), shop, other], aisle, ctx)).toEqual([{ scope: shop, max: 50 }, { scope: usd(500), max: 500 }]);
   expect(spendCapsOf([usd(500)], "mandate:work:admin?work_ref=github:acme/repo", ctx)).toBeNull();
 });

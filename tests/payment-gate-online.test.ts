@@ -8,6 +8,7 @@ import {
   type PaymentAuthorityLike,
   type PaymentCredentialInput,
 } from "@sibylline-labs/mandate-payments";
+import { createKeyedQueue } from "../packages/payments/src/gate-online.js";
 
 const NOW = 1_800_000_000;
 const usd = (maxCents: number) => buildPaymentScope({ maxCents, currency: "USD" });
@@ -85,6 +86,14 @@ describe("online payments spend no use on a request the gate can refuse", () => 
   });
 });
 
+// admits: boundary-io: an Authority call that never answers must not block every later payment with the same key.
+test("a call that never settles gives up its place in the queue", async () => {
+  const inTurn = createKeyedQueue(5);
+  void inTurn("k", () => new Promise(() => {}));
+  expect(await inTurn("k", async () => "ran")).toBe("ran");
+  expect(await inTurn("k", async () => "ran again")).toBe("ran again");
+});
+
 describe("every hop of an online line is charged or the payment is refused", () => {
   // admits: integration: only the root and the leaf were charged, so each new agent under a full team mandate brought a fresh cap.
   test("agents share the cap of the mandate between them and the root", async () => {
@@ -124,6 +133,17 @@ describe("every hop of an online line is charged or the payment is refused", () 
     await authority.revoke(team.mandate_id);
     expect(await pay(team, "ses_team", 1)).toBe("revoked");
     expect(uses()).toBe(2);
+  });
+
+  // admits: algorithmic: a lower registered cap was merged into a wider registered scope and silently dropped.
+  test("every registered root cap is enforced", async () => {
+    const { authority, root, gateOver, uses } = await setup();
+    const { gate, pay } = gateOver({ use: authority.use });
+    gate.registerRootCap(root.mandate_id, usd(4000));
+    gate.registerRootCap(root.mandate_id, usd(1000), 200);
+    expect(await pay(root, "ses_lead", 201, [root])).toBe("cap_exceeded");
+    expect(await pay(root, "ses_lead", 200, [root])).toBe("ok");
+    expect(uses()).toBe(1);
   });
 
   // admits: boundary-io: an Authority that has no read route, fails mid-read or answers nonsense must not cost a use, even for a registered root.

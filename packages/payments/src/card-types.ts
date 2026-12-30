@@ -68,7 +68,7 @@ export interface SpendHoldStore {
    * Withdraw one `reserve` that answered `ok` after its purchase had been declined. When every
    * `reserve` that returned this hold has been withdrawn, end it and give back its money and its
    * use. Leave it alone while another one stands (the network retransmitted, and that attempt was
-   * approved) or once it is captured. True only for the call that ended the hold.
+   * approved) or once it is captured. True only for the call that undid the hold.
    *
    * Without this method a late hold keeps its money until it lapses, and its use for good.
    */

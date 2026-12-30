@@ -1,6 +1,6 @@
 export { createSpendLedger } from "./ledger.js";
 export { createMemorySpendStore } from "./memory-store.js";
-export { planSpend, spendCapsOf } from "./plan.js";
+export { planSpend, spendCapOf, spendCapsOf } from "./plan.js";
 export { createSqlSpendStore, type SqlSpendStorage } from "./sql-store.js";
 export {
   SPEND_HOLD_STATUSES,

@@ -82,7 +82,7 @@ A grant from an online Authority names the root and the presented mandate, not t
 const credential = { kind: "online", handle: agent.handle, session, line: [root.claims, team.claims, agent.claims] } as const;
 ```
 
-Without `line`, the gate asks the Authority through `readLeaf` (`createAuthorityClient` has it). That is enough for a root, and for a direct child of a root you gave to `gate.registerRootCap`. Everything else is refused with [`line_unverified`](../../docs/ERRORS.md#line_unverified) before a use is spent.
+Without `line`, the gate asks the Authority through `readLeaf` (`createAuthorityClient` has it). That is enough for a root, and for a direct child of a root you gave to `gate.registerRootCap`. Register every `payments:spend` scope the root signed; each one is enforced. Everything else is refused with [`line_unverified`](../../docs/ERRORS.md#line_unverified) before a use is spent.
 
 ## JIT card authorization
 
@@ -127,6 +127,7 @@ What to know before going live:
 - **A card purchase has no proof-of-possession.** Whoever can use the card can spend within the mandate. Store each mandate with the card it was signed for.
 - **`max` is cumulative.** It caps the total of all live holds and captured spend for that scope, at every hop of a delegation chain. A scope that allows several currencies adds their minor units together.
 - **Several merchants need several scopes.** `merchant` holds one ref, and each scope has its own limit. A purchase counts against every scope that describes it, so `max=2000` for anything plus `max=1000` for groceries allows 2000 in total and 1000 at grocers. Scopes that differ only in `max` are one limit, the largest.
+- **What a purchase leaves out counts against it.** A purchase with no merchant or category is charged to every scope that names one, because it might be there. The payment gate never states a category, so a small `mcc` scope limits all of its payments. State the merchant, or sign category limits only for cards.
 - **A late hold is undone.** When the store answers after `holdTimeoutMs`, the purchase has already been declined, so the authorizer withdraws the hold and its use through the store's `abort`. On Cloudflare Workers pass `waitUntil: (work) => ctx.waitUntil(work)`, or that work may stop when you respond.
 - **Retransmissions are safe.** The same `authorizationId` and purchase returns the original hold instead of taking a second one.
 

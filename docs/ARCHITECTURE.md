@@ -114,7 +114,7 @@ Online authorities issue bearer handles (`mnd_<orgUlid>_<43-char-secret>`) and o
 | `active` | `expires_at` passes | `expired` | the amount is freed |
 | `active` | any hop is revoked | `revoked` | the amount is freed |
 
-A hop often signs several scopes. A purchase counts against every one that describes it, meaning every scope whose limits other than `max` admit it (`spendCapsOf`). With `max=2000` for anything and `max=1000` for groceries, a grocery purchase uses up both, so groceries stay within 1000 and the total within 2000. Scopes that differ only in `max` are one cap, the largest. A purchase too large for any matching cap is refused, even when another scope covers it.
+A hop often signs several scopes. A purchase counts against every one that describes it, meaning every scope it could fall under once `max` is set aside (`spendCapsOf`). A limit the purchase does not state counts too, so leaving out the merchant does not avoid a merchant's cap. With `max=2000` for anything and `max=1000` for groceries, a grocery purchase uses up both, so groceries stay within 1000 and the total within 2000. Scopes that differ only in `max` are one cap, the largest. A purchase too large for any matching cap is refused, even when another scope covers it.
 
 The four end states are final. Capture before moving money: a refused capture means the money must not move.
 

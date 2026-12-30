@@ -8,12 +8,14 @@
  */
 
 import {
+  coveringScope,
   isMandateId,
   isMandateScopeList,
   MANDATE_MAX_DEPTH,
   mandateChainDigest,
   mandateNodeDigest,
   mandateStampOf,
+  spendCapOf,
   verifyMandateStamp,
   type MandateNodeClaims,
   type MandateUseGranted,
@@ -58,8 +60,12 @@ const brokenLine = ({ secrets }: OnlineCall): PaymentDenial =>
 function registeredBudgets(rootId: string, { requiredScope, ctx }: OnlineCall): ReadonlyArray<SpendHopBudget> | null | undefined {
   const scopes = ctx.onlineRootScopes.get(rootId);
   if (scopes === undefined) return undefined;
-  const budgets = hopBudgetsOf(rootId, [...scopes], requiredScope, ctx.narrowsCtx);
-  return budgets?.map((b) => ({ ...b, capCents: ctx.stateStore.getRootCap(rootId, b.scopeKey) ?? b.capCents })) ?? null;
+  if (coveringScope([...scopes], requiredScope, ctx.narrowsCtx) === null) return null;
+  // Each one stands on its own: an operator's lower cap must not be merged into a wider scope.
+  return [...scopes].flatMap((scopeKey) => {
+    const cap = spendCapOf(scopeKey, requiredScope, ctx.narrowsCtx);
+    return cap === null ? [] : [{ hopId: rootId, scopeKey, capCents: ctx.stateStore.getRootCap(rootId, scopeKey) ?? cap.max }];
+  });
 }
 
 /** Every cap on every known hop, or `null` when some hop does not cover the payment. */
@@ -200,8 +206,10 @@ export async function verifyOnlineCredential(
   if (refused !== null) return refused;
 
   let granted: Awaited<ReturnType<PaymentAuthorityLike["use"]>>;
+  let stampErr: PaymentDenial | null = null;
   try {
     granted = await authority.use({ handle: credential.handle, session: credential.session, scope: requiredScope });
+    if (granted._tag === "granted") stampErr = await checkOnlineStamp(authority, granted, secrets, ctx);
   } catch (err) {
     const name = err instanceof Error ? err.name : "AuthorityError";
     return makePaymentDenial("authority_error", `Online authority request failed (${name})`, secrets, true);
@@ -209,7 +217,6 @@ export async function verifyOnlineCredential(
   if (granted._tag !== "granted") {
     return makePaymentDenial(granted.code, `Authority refused payment spend: ${granted.code}`, secrets);
   }
-  const stampErr = await checkOnlineStamp(authority, granted, secrets, ctx);
   if (stampErr !== null) return stampErr;
 
   const { id: mandateId, root_id: rootId, chain_digest: chainDigest } = granted;
@@ -237,18 +244,30 @@ export async function verifyOnlineCredential(
   };
 }
 
-/** Run calls that share a key one after another, so a duplicate meets the record the first one left. */
-export function createKeyedQueue(): <T>(key: string | null, run: () => Promise<T>) => Promise<T> {
+const QUEUE_WAIT_MS = 5_000;
+
+/**
+ * Run calls that share a key one after another, so a duplicate meets the record the first one left.
+ * A call waits at most `waitMs`, so one that never settles cannot block its key for good.
+ */
+export function createKeyedQueue(waitMs = QUEUE_WAIT_MS): <T>(key: string | null, run: () => Promise<T>) => Promise<T> {
   const running = new Map<string, Promise<unknown>>();
   return async (key, run) => {
     if (key === null) return run();
-    while (running.has(key)) await running.get(key);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let waiting = true;
+    const limit = new Promise<void>((resolve) => {
+      timer = setTimeout(() => resolve(void (waiting = false)), waitMs);
+    });
+    while (waiting && running.has(key)) await Promise.race([running.get(key), limit]);
+    clearTimeout(timer);
     const mine = run();
-    running.set(key, mine.catch(() => undefined));
+    const settled = mine.catch(() => undefined);
+    running.set(key, settled);
     try {
       return await mine;
     } finally {
-      running.delete(key);
+      if (running.get(key) === settled) running.delete(key);
     }
   };
 }

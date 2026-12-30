@@ -1,9 +1,9 @@
 /**
  * `SpendHoldStore` over the core spend ledger, which owns every hold's state and every cap.
  *
- * The ledger counts money only, so this store keeps two counters of its own beside it, in buckets
- * whose `settled` is the count: the uses spent on each hop, and the retransmissions answered with
- * each hold. A use outlives its hold; only `abort` gives one back.
+ * The ledger counts money only, so this store keeps counters of its own beside it, in buckets
+ * whose `settled` is the count: the uses spent on each hop, the retransmissions answered with each
+ * hold, and whether a hold was withdrawn. A use outlives its hold; only `abort` gives one back.
  */
 
 import {
@@ -37,6 +37,7 @@ export type MemorySpendHoldStore = LedgerSpendHoldStore;
 
 const USES_SCOPE = "max_uses";
 const repeatsOf = (hold: SpendHold): string => `repeats:${hold.hold_id}`;
+const withdrawnOf = (hold: SpendHold): string => `withdrawn:${hold.hold_id}`;
 /** The authorizer has already checked every hop's expiry, so the ledger gets the last date it accepts. */
 const NO_EXPIRY = 253_402_300_799;
 
@@ -114,12 +115,16 @@ export function createLedgerSpendHoldStore(options: LedgerSpendHoldStoreOptions)
     abort: (rootId, holdId) =>
       store.transaction(() => {
         const hold = ledger.findHold(rootId, holdId);
-        if (hold?.status !== "active") return false;
+        if (hold === undefined || (hold.status !== "active" && hold.status !== "expired")) return false;
         if (countOf(rootId, repeatsOf(hold)) > 0) {
           count(rootId, repeatsOf(hold), -1, Number.MAX_SAFE_INTEGER);
           return false;
         }
-        if (ledger.release(hold.hold_id)._tag !== "released") return false;
+        if (countOf(rootId, withdrawnOf(hold)) > 0) return false;
+        // Lapsing already freed the money, but the use is still owed.
+        const freed = ledger.release(hold.hold_id);
+        if (freed._tag === "refused" && freed.code !== "hold_expired") return false;
+        count(rootId, withdrawnOf(hold), 1, 1);
         for (const hopId of new Set(hold.budgets.map((b) => b.mandate_id))) {
           count(hopId, USES_SCOPE, -1, store.getBucket(hopId, USES_SCOPE)?.max ?? 0);
         }

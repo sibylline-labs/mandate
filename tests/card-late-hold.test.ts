@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, test } from "bun:test";
-import { createSqlSpendStore, exportPublicJwk, generateP256KeyPair, type MandateOfflineProof } from "@sibylline-labs/mandate";
+import { createMemorySpendStore, createSqlSpendStore, exportPublicJwk, generateP256KeyPair, type MandateOfflineProof } from "@sibylline-labs/mandate";
 import { createSoftAuthenticator } from "@sibylline-labs/mandate/testing";
 import {
   buildPaymentScope,
@@ -85,9 +85,9 @@ async function slowCard(inner: SpendHoldStore, proof: MandateOfflineProof) {
 }
 
 const usd = (maxCents: number, mcc?: string) => buildPaymentScope({ maxCents, currency: "USD", ...(mcc !== undefined ? { mcc } : {}) });
-const stores: ReadonlyArray<readonly [string, () => LedgerSpendHoldStore]> = [
-  ["memory", createMemorySpendHoldStore],
-  ["sqlite", () => createLedgerSpendHoldStore({ store: createSqlSpendStore(sqliteStorage()), now: () => NOW })],
+const stores: ReadonlyArray<readonly [string, (now?: () => number) => LedgerSpendHoldStore]> = [
+  ["memory", (now = () => NOW) => createLedgerSpendHoldStore({ store: createMemorySpendStore(), now })],
+  ["sqlite", (now = () => NOW) => createLedgerSpendHoldStore({ store: createSqlSpendStore(sqliteStorage()), now })],
 ];
 
 describe.each(stores)("a hold that lands after the deadline, over the %s store", (_name, makeHolds) => {
@@ -130,6 +130,20 @@ describe.each(stores)("a hold that lands after the deadline, over the %s store",
     await card.land();
     await card.land();
     expect(await card.buy("d", 400)).toBe("approved");
+  });
+
+  // admits: algorithmic: a hold that lapsed before its withdrawal has no money left to free but still owes the use, and only once.
+  test("gives back the use even when it lapsed first", async () => {
+    let clock = NOW;
+    const holds = makeHolds(() => clock);
+    const card = await slowCard({ ...holds, abort: undefined }, await proofOf([usd(1000)], 1));
+    await card.timeOut("late", 1000);
+    await card.land();
+    clock += 8 * 86_400;
+    expect(holds.abort(card.rootId(), "late")).toBe(true);
+    expect(holds.abort(card.rootId(), "late")).toBe(false);
+    expect(await card.buy("next", 1000)).toBe("approved");
+    expect(await card.buy("last", 1)).toBe("exhausted");
   });
 });
 
