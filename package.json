@@ -27,7 +27,7 @@
     "bench:card": "bun scripts/bench-card-jit.ts",
     "test": "bun run build && bun run test:bun && bun run test:node && bun run test:workerd",
     "vectors:generate": "bun run build && bun scripts/generate-vectors.ts && bun scripts/generate-card-vectors.ts",
-    "ci": "bun run build && bun run typecheck && bun run lint:ast-grep && bun run lint:pragma && bun run lint:hygiene && bun run lint:scrub && bun run test:bun && bun run test:node && bun run test:workerd"
+    "ci": "bun scripts/ci.ts"
   },
   "devDependencies": {
     "@basis-theory/web-agentic": "1.4.1",

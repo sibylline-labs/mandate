@@ -11,6 +11,7 @@
  */
 
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { join } from "node:path";
 import {
   attenuateOfflineProof,
@@ -173,7 +174,8 @@ const main :Workerd.Worker = (
 `,
   );
 
-  const server = Bun.spawn(["bunx", "workerd", "serve", join(WORK_DIR, "workerd.capnp")], { stdout: "inherit", stderr: "inherit" });
+  const { default: workerdBin } = createRequire(import.meta.url)("workerd") as { readonly default: string };
+  const server = Bun.spawn([workerdBin, "serve", join(WORK_DIR, "workerd.capnp")], { stdout: "inherit", stderr: "inherit" });
   const url = `http://127.0.0.1:${port}/`;
   try {
     for (let attempt = 0; ; attempt += 1) {

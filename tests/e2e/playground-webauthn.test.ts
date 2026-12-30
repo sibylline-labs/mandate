@@ -10,8 +10,12 @@ function findChromiumBinary(): string | null {
   const fromEnv = process.env.CHROME_BIN;
   if (fromEnv && existsSync(fromEnv)) return fromEnv;
 
-  const cacheDir = join(homedir(), "Library/Caches/ms-playwright");
-  if (existsSync(cacheDir)) {
+  const cacheDirs = [
+    process.env.PLAYWRIGHT_BROWSERS_PATH,
+    join(homedir(), "Library/Caches/ms-playwright"),
+    join(homedir(), ".cache/ms-playwright"),
+  ].filter((d): d is string => typeof d === "string" && d.length > 0 && existsSync(d));
+  for (const cacheDir of cacheDirs) {
     const dirs = readdirSync(cacheDir)
       .filter((name) => name.startsWith("chromium_headless_shell-"))
       .sort()
