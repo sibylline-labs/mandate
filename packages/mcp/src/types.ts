@@ -25,6 +25,7 @@ export const MCP_DENIAL_CODES = [
   "invalid_credential",
   "scope_mapping_failed",
   "authority_error",
+  "offline_use_capacity",
 ] as const;
 
 export type McpOwnDenialCode = (typeof MCP_DENIAL_CODES)[number];
@@ -133,8 +134,13 @@ export interface McpOnlineOptions {
 
 export interface McpOfflineOptions extends Omit<VerifyOfflineProofOptions, "requiredScope"> {
   readonly enabled?: boolean;
-  /** Enforce in-process single-node `leaf.max_uses` tracking keyed by `chainDigest` (default true). */
+  /** Charge each call to the `max_uses` of every hop in its chain, within this verifier instance (default true). */
   readonly enforceLocalMaxUses?: boolean;
+  /**
+   * Most hop counters to hold at once (default 10,000). Expired counters are dropped when it is reached;
+   * if none are, new mandates are refused with `offline_use_capacity` until some expire.
+   */
+  readonly maxLocalUseEntries?: number;
 }
 
 export interface McpMandateRequiredPayload {

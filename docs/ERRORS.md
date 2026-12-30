@@ -250,6 +250,10 @@ The configured `scopeMapper` threw an error or returned an empty/invalid scope (
 The middleware could not reach or validate a response from the configured Tier 2 online Mandate Authority, or received an online `mnd_` handle when no online authority was configured.
 **Fix:** Verify the online Authority client `baseUrl`, credentials, and network reachability, or supply a Tier 1 offline proof if the gateway supports offline verification.
 
+### `offline_use_capacity`
+The verifier already holds `offline.maxLocalUseEntries` offline use counters (default 10,000) and none of them has expired, so it cannot track the `max_uses` of another mandate. It refuses the call instead of dropping a counter, because a dropped counter would let a spent mandate be used again. No use is charged and no `sign_url` is issued.
+**Fix:** Retry after held mandates expire, issue mandates with a shorter `exp`, or raise `offline.maxLocalUseEntries`. Use a Tier 2 online Authority when many long-lived mandates are active at once.
+
 ## Payment Rail Adapter Error Codes
 
 Returned by `@sibylline-labs/mandate-payments` (`createPaymentMandateGate`, `createCrossmintPaymentAdapter`, and `createAgentCardPaymentAdapter`) in addition to the core authority, offline, HTTP PoP, and stamp codes above.

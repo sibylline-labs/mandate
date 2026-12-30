@@ -46,6 +46,7 @@ packages/executor/                  # @sibylline-labs/mandate-executor ("depende
     ├── core.ts                     # Zero-apps barrel (verifier, approval, credential, guard)
     ├── types.ts                    # Closed EXECUTOR_DENIAL_CODES & verifier/approval contracts
     ├── credential.ts               # Credential parsing, extraction, transport-field stripping
+    ├── offline-uses.ts             # Bounded per-hop max_uses counters for offline chains
     ├── verifier.ts                 # Lazy Tier 1 offline + Tier 2 online + JWKS + sign_url verifier
     ├── approval.ts                 # Approval<Input>, policy picker, and inline guardMandateHandler
     └── apps-adapter.ts             # withMandateApprovals & withMandateApproval over apps
@@ -57,6 +58,7 @@ packages/mcp/                       # @sibylline-labs/mandate-mcp ("dependencies
     ├── index.ts                    # Main barrel export
     ├── types.ts                    # Closed MCP_DENIAL_CODES & JSON-RPC/MCP middleware types
     ├── extract.ts                  # _meta.mandate & X-Mandate* extraction + size/bearer bounds
+    ├── offline-uses.ts             # Bounded per-hop max_uses counters for offline chains
     ├── verify.ts                   # Lazy Tier 1 offline + Tier 2 online + JWKS + sign_url engine
     ├── response.ts                 # Structured mandate_required tool-error & JSON-RPC formatters
     └── middleware.ts               # handleToolCall, handleJsonRpc, wrapFetchHandler, wrapToolHandler
