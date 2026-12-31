@@ -238,7 +238,7 @@ export async function scopeDoors(o: Oracle): Promise<void> {
   ok("mandate:tool:call?max_amount=9007199254740991&tool=a", true);
   ok("mandate:tool:call?max_amount=9007199254740992&tool=a", false);
   ok("mandate:payments:spend?currency=USD&max=0", false);
-  ok("mandate:payments:spend?currency=USD,JPY&max=1", false);
+  ok("mandate:payments:spend?currency=JPY,USD&max=1", false);
   ok("mandate:payments:spend?currency=USD", false);
   ok("mandate:tool:call", false);
   ok("mandate:toString:call", false);
