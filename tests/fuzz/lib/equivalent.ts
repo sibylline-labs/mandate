@@ -242,7 +242,7 @@ const GROUPS: ReadonlyArray<readonly [reason: string, ids: ReadonlyArray<string>
   [
     "Differs only for two identical literals, where either choice is the same string.",
     [
-      "packages/core/src/core/scope/narrows.ts coveringScope boundary `parent.literal < best`",
+      "packages/core/src/core/scope/narrows.ts leastCovering boundary `parent.literal < best`",
       "packages/core/src/core/spend/plan.ts spendCapsOf boundary `a.scope < b.scope`",
       "packages/core/src/core/spend/plan.ts spendCapsOf boundary `scope < best.scope`",
     ],
@@ -251,7 +251,6 @@ const GROUPS: ReadonlyArray<readonly [reason: string, ids: ReadonlyArray<string>
     "The operand only decides cases that the comparison after it refuses as well.",
     [
       "packages/core/src/core/scope/narrows.ts covers check-off `childRef === undefined`",
-      "packages/core/src/core/scope/narrows.ts decodeRegisteredScope check-off `parts === null`",
       "packages/core/src/core/scope/narrows.ts decodeRegisteredScope check-off `version === null`",
       "packages/core/src/core/scope/narrows.ts valueOk check-off `Number.isSafeInteger(n)`",
       "packages/core/src/core/scope/ref.ts refContains check-off `c.segments !== undefined`",
