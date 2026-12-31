@@ -110,6 +110,40 @@ export async function assertionDoors(o: Oracle): Promise<void> {
   await check("pinned rpId beats the assertion's", "ok", { rpId: "evil.test" });
 }
 
+/** Whose passkey may sign a root, over the offline and HTTP verifiers. */
+export async function rootKeyDoors(o: Oracle): Promise<void> {
+  const [holder, other, leaf] = (await newKeys(3)) as [Key, Key, Key];
+  const proof = await forgeRoot(holder, rootRequest({ scopes: [TOOL], cnf: { jwk: leaf.jwk } }));
+  const { credentialId } = proof.root.webauthn;
+  const signed = await m.signHttpRequest({ method: "GET", url: "https://api.example/a" }, proof, leaf.privateKey, { iat: NOW, jti: "k" });
+  const pins = { now: NOW, expectedRpId: RP_ID };
+  const refused = "root_key_not_enrolled";
+  const policies: Readonly<Record<string, readonly [string, unknown]>> = {
+    "unset": [refused, {}],
+    "opted out": ["ok", { allowUnenrolledRoot: true }],
+    "opted out with text": [refused, { allowUnenrolledRoot: "true" }],
+    "enrolled": ["ok", { enrolledRootKeys: [holder.jwk] }],
+    "enrolled second": ["ok", { enrolledRootKeys: [other.jwk, holder.jwk] }],
+    "not enrolled": [refused, { enrolledRootKeys: [other.jwk] }],
+    "keys win over the opt-out": [refused, { enrolledRootKeys: [other.jwk], allowUnenrolledRoot: true }],
+    "no keys": [refused, { enrolledRootKeys: [] }],
+    "same x, other y": [refused, { enrolledRootKeys: [{ ...holder.jwk, y: other.jwk.y }] }],
+    "other x, same y": [refused, { enrolledRootKeys: [{ ...holder.jwk, x: other.jwk.x }] }],
+    "malformed key first": ["ok", { enrolledRootKeys: [null, holder.jwk] }],
+    "a private key": [refused, { enrolledRootKeys: [{ ...holder.jwk, d: holder.jwk.x }] }],
+    "not a list": [refused, { enrolledRootKeys: "any" }],
+    "null": [refused, { enrolledRootKeys: null }],
+    "lookup": ["ok", { enrolledRootKeys: async (r: m.RootKeyLookup) => (r.credentialId === credentialId && r.principal._tag === proof.root.request.principal._tag ? [holder.jwk] : []) }],
+    "failed lookup": [refused, { enrolledRootKeys: () => { throw new Error("down"); } }],
+  };
+  for (const [name, [want, policy]] of Object.entries(policies)) {
+    const offline = await m.verifyOfflineProof(proof, { ...pins, requiredScope: TOOL, ...(policy as m.RootKeyPolicy) });
+    o.code(`root key ${name}`, offline.ok ? "ok" : offline.code, want);
+    const http = await m.verifyHttpRequest({ method: "GET", url: "https://api.example/a", headers: signed.headers }, { ...pins, scopeMapper: () => TOOL, ...(policy as m.RootKeyPolicy) });
+    o.code(`root key over http ${name}`, http.ok ? "ok" : http.code, want);
+  }
+}
+
 export async function proofDoors(o: Oracle): Promise<void> {
   const [holder, leaf, next] = (await newKeys(3)) as [Key, Key, Key];
   const see = async (name: string, want: string, proof: unknown, options: m.VerifyOfflineProofOptions = OPTIONS): Promise<void> => {

@@ -234,7 +234,7 @@ export async function mcpDoors(o: Oracle): Promise<void> {
   const tool = guard.wrapToolHandler("pay", ran);
   o.same("wrapToolHandler allowed", (await tool({}, { _meta: { mandate: proof } })).isError, undefined);
   o.same("wrapToolHandler denied", (await tool({})).isError, true);
-  o.same("one-shot helper", (await mcp.verifyMcpToolCall(meta, { scopeMapper: () => TOOL, now: () => NOW })).ok, true);
+  o.same("one-shot helper", (await mcp.verifyMcpToolCall(meta, { scopeMapper: () => TOOL, now: () => NOW, offline: OFFLINE })).ok, true);
 }
 
 export async function executorDoors(o: Oracle): Promise<void> {
