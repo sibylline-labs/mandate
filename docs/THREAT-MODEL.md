@@ -66,7 +66,7 @@ Mandate separates **human intent** from **agent execution** through four cryptog
 
 - **Threat**: JWS `alg: "none"`, swapping `mandate-link+jws` into `X-Mandate-Pop`, non-canonical base64url trailing bits, malformed ASN.1 DER signatures, wildcards (`*`), or unsorted duplicate query keys.
 - **Mitigation**:
-  - Algorithm is hardcoded to `ES256` (P-256 + SHA-256) and `typ` is strictly checked per token class (`mandate-link+jws`, `mandate-pop+jws`, `mandate-use+jws`).
+  - Algorithm is hardcoded to `ES256` (P-256 + SHA-256) and `typ` is strictly checked per token class (`mandate-link+jws`, `mandate-pop+jws`, `mandate-use+jws`, `mandate-card-receipt+jws`). The exception is the child token of a compatibility `mandate-offline-proof@1` bundle, a format that never fixed a `typ`: it is verified with the key the bundle itself carries, bound to its root by `parent_digest` and `statement_sha256`, and its `typ` is reported in `checks` rather than enforced.
   - Strict unpadded base64url decoder rejects non-zero trailing bits and padding; strict ASN.1 DER parser rejects trailing bytes, overlong lengths, and non-minimal encodings, and runs before the opt-in raw P1363 fallback; P-256 JWK validator rejects any public key containing private scalar `d`.
   - Scope parser rejects wildcards (`*`), duplicate parameters, unsorted keys, lengths > 512 bytes, > 16 parameters, and > 16 scopes per bundle.
 

@@ -4,7 +4,8 @@
  * Pure WebCrypto, zero dependencies, fail-closed on untrusted `unknown` inputs.
  */
 
-import { isMandateStamp, type MandateStamp } from "../claims/index.js";
+import { closedKeys, hasOnlyKeys } from "../claims/closed.js";
+import { isMandateStamp, type MandateStamp, type MandateUseAttestationPayload } from "../claims/index.js";
 import {
   importP256VerifyKey,
   normalizeP256PublicJwk,
@@ -31,6 +32,20 @@ export interface VerifyMandateStampOptions {
   readonly requireIssuer?: boolean;
 }
 
+const MANDATE_USE_JWS_TYP = "mandate-use+jws";
+
+/** Every claim an issuer may sign. Verifiers must declare a new claim before any issuer adds it. */
+const ATTESTATION_KEYS = closedKeys<MandateUseAttestationPayload>({
+  use_id: true,
+  mandate_id: true,
+  root_id: true,
+  scope: true,
+  chain_digest: true,
+  iat: true,
+  iss: true,
+  org_id: true,
+});
+
 const refused = (reason: MandateStampRefusal): MandateStampCheck => ({ verified: false, reason });
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
@@ -48,7 +63,8 @@ function findKeyInJwks(jwks: unknown, kid: string): P256PublicJwk | null {
 /**
  * Verify that `stamp.attestation` is a genuine ES256 JWS signed by a key in `jwks`
  * and committing to the stamp's own `use_id`, `mandate_id` (`stamp.id`), `root_id`,
- * `scope`, `chain_digest`, and optional `org_id` / `iss` binding claims.
+ * `scope`, `chain_digest`, and optional `org_id` / `iss` binding claims. A token of another `typ`,
+ * or one with a claim `MandateUseAttestationPayload` does not declare, is `malformed`.
  */
 export async function verifyMandateStamp(
   stamp: MandateStamp | unknown,
@@ -65,6 +81,7 @@ export async function verifyMandateStamp(
   if (parsed === null || parsed.header.alg !== "ES256" || typeof parsed.header.kid !== "string" || parsed.header.kid.length === 0) {
     return refused("malformed");
   }
+  if (parsed.header.typ !== MANDATE_USE_JWS_TYP) return refused("malformed");
   if (parsed.signature.length !== 64) return refused("bad_signature");
 
   const jwk = findKeyInJwks(jwks, parsed.header.kid);
@@ -87,6 +104,7 @@ export async function verifyMandateStamp(
   if (!sound) return refused("bad_signature");
 
   const payload = parsed.payload;
+  if (!hasOnlyKeys(payload, ATTESTATION_KEYS)) return refused("malformed");
   const orgOk =
     options.expectedOrgId === undefined
       ? true

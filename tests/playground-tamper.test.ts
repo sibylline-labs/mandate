@@ -6,6 +6,7 @@ import {
   type OfflineErrorCode,
 } from "@sibylline-labs/mandate";
 import { createSoftAuthenticator } from "@sibylline-labs/mandate/testing";
+import { EdgePopController, type EdgePopScenario } from "../playground/src/edge-pop.js";
 import { applyTamper } from "../playground/src/tamper.js";
 
 describe("playground tamper lab helpers", () => {
@@ -66,5 +67,41 @@ describe("playground tamper lab helpers", () => {
     expect(JSON.stringify(chained)).toBe(beforeSnapshot);
     const stillValid = await verifyOfflineProof(chained, { expectedRpId: "localhost" });
     expect(stillValid.ok).toBe(true);
+  });
+
+  // admits: integration: the SDK origin option is optional, so no type catches an Edge PoP scenario that
+  // stops forwarding it and lets a proof signed on a sibling origin of the same RP ID through.
+  test("every Edge PoP scenario that presents a PoP refuses a root signed on another origin", async () => {
+    const auth = await createSoftAuthenticator({ rpId: "localhost", origin: "https://localhost:8443" });
+    const holder = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+    const { x, y } = await crypto.subtle.exportKey("jwk", holder.publicKey);
+    const publicJwk = { kty: "EC" as const, crv: "P-256" as const, x: x!, y: y! };
+    const now = Math.floor(Date.now() / 1000);
+    const proof = await auth.signRootProof({
+      request_id: generateUlid(),
+      iat: now,
+      exp: now + 3600,
+      max_depth: 0,
+      max_uses: 5,
+      scopes: ["mandate:http:request?methods=GET&target=url:api.bank.example/v1/accounts/acct_42"],
+      principal: { _tag: "member", member_id: `mem_${generateUlid()}` },
+      cnf: { jwk: publicJwk },
+    });
+    const run = async (scenario: EdgePopScenario, origin: string): Promise<string> => {
+      const { result } = await new EdgePopController().run(scenario, {
+        proof,
+        holder: { privateKey: holder.privateKey, publicJwk, thumbprint: "" },
+        rpId: "localhost",
+        origin,
+        targetUrl: "https://api.bank.example/v1/accounts/acct_42",
+        altPathUrl: "https://api.bank.example/v1/transfers",
+      });
+      return result.ok ? "allowed" : result.code;
+    };
+
+    expect(await run("authorized-get", "https://localhost:8443")).toBe("allowed");
+    for (const scenario of ["authorized-get", "replay-diff-path", "flip-pop-byte", "replay-same-jti"] as const) {
+      expect(`${scenario}: ${await run(scenario, "http://localhost:4173")}`).toBe(`${scenario}: origin_mismatch`);
+    }
   });
 });

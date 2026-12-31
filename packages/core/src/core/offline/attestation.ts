@@ -107,6 +107,8 @@ export async function verifyAttestationBundle(
     ) {
       return fail("child.structure", "invalid_structure", "Undeclared key on child_attestation");
     }
+    // No `expectedTyp`: the format never fixed a `typ`, so released bundles may carry any or none. `parent_digest`
+    // and `statement_sha256` below bind the token to this root, and `checks` reports the `typ`.
     const jwsRes = await verifyCompactEs256Jws(child.jws, child.public_key_jwk);
     if (!jwsRes.ok) {
       return fail("child.jws", jwsRes.code, jwsRes.detail);

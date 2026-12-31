@@ -365,7 +365,7 @@ export async function lifecycleDoors(o: Oracle): Promise<void> {
     m.isMandatePrincipal({ ...signer, ...extra }), m.isMandatePrincipal({ _tag: "session", session_id: "s", ...extra }), m.isWebAuthnAssertion({ credential_id: "a", client_data_json: "a", authenticator_data: "a", signature: "a", ...extra }),
   ], Array(9).fill(false));
   const set = async (keys: unknown): Promise<unknown> => {
-    const r = await m.verifyMandateStamp({ ...stamp, attestation: await forgeJws(key, { alg: "ES256", kid: "k" }, { ...stamp, mandate_id: ulid }) }, { keys });
+    const r = await m.verifyMandateStamp({ ...stamp, attestation: await forgeJws(key, { alg: "ES256", kid: "k", typ: "mandate-use+jws" }, { use_id: ulid, mandate_id: ulid, root_id: ulid, scope: TOOL, chain_digest: digest, iat: NOW }) }, { keys });
     return r.verified ? "verified" : r.reason;
   };
   o.same("key sets with junk entries", [await set(5), await set([null, 5, { ...jwk, kid: "k" }]), await set([null])], ["unknown_key", "verified", "unknown_key"]);
