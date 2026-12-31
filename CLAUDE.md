@@ -21,7 +21,17 @@ bun run test:cloudflare-alchemy # isolated install + typecheck + `alchemy dev` l
 bun run test:node               # Node >= 20 golden vector runner against packages/core/dist/
 bun run test:workerd            # Cloudflare workerd golden vector + executor/core + mcp runner (no nodejs_compat)
 bun run bench:card              # latency gate: JIT card verify p99 < 10ms, workerd + Durable Object hold p99 < 100ms (needs a build)
-bun run ci                      # run all gates end-to-end
+bun run fuzz:smoke              # adversarial suite (tests/fuzz/): every campaign except mutation, at its default size (needs a build)
+bun run fuzz:mutation           # switch off each security guard in turn; every mutant must be caught
+bun run fuzz:self               # one campaign at a time (add --seed/--seeds): the suite's own shards, shrinker, and repro commands
+bun run fuzz:crypto             # signatures, keys, and WebAuthn in Bun, Node, and workerd
+bun run fuzz:lattice            # scope containment, grammar, displayed text, and canonical JSON
+bun run fuzz:wire-pop           # token confusion, delegation chains, and HTTP proof of possession
+bun run fuzz:redaction          # planted secrets in results, errors, logs, and CLI output
+bun run dst:financial           # spend ledger, card, gate, and authority simulation
+bun run stress:dos              # memory under hostile load, worst-case latency budgets, and `mandate exec` arguments
+bun run e2e:redteam             # Chromium passkey attacks on the playground and a crashing Worker
+bun run ci                      # run all gates end-to-end (the adversarial suite runs in adversarial-soak.yml)
 ```
 
 ## Architectural Rules

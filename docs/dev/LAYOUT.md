@@ -178,10 +178,17 @@ scripts/
 ├── build-lab.ts                    # bundles packages/lab into self-contained dist/ JS
 ├── check-hygiene.ts                # dependencies:{}, 300-LOC cap, layout, docs/ERRORS.md parity
 ├── scrub-check.ts                  # public-repo tree & git-history scrub gate
+├── fuzz.ts                         # adversarial suite entry point: fuzz:*, dst:financial, stress:dos, e2e:redteam
+├── fuzz-verify.ts                  # checks that a sharded soak ran every seed
 ├── stamp-release.sh                # release: stamps version + core peer range (^version) before npm publish
 ├── generate-vectors.ts             # deterministic golden vector generator
 └── test-workerd.ts                 # bundles all packages into workerd (zero nodejs_compat) + a Durable Object spend-hold race
 tests/                              # Bun unit/integration/CLI/OpenAPI/package tests, seeded spend schedules and the strict-wire vector generator (support/), Node/Bun runners, e2e/{clean-room-examples,executor-live,playground-webauthn}.test.ts
+tests/fuzz/                         # Seeded adversarial suite against packages/*/dist (README.md has the commands)
+├── campaigns/                      # one file per campaign: self, crypto, lattice, wire-pop, redaction, financial, mutation, stress, redteam
+├── lib/                            # generators, reference models, mutants, shrinker and attestations
+├── runtime/                        # code run inside Node, workerd and Chromium
+└── wycheproof/                     # vendored Project Wycheproof vectors
 docs/                               # ARCHITECTURE.md, THREAT-MODEL.md, ERRORS.md, dev/LAYOUT.md, openapi/mandate-v1.yaml
-.github/workflows/                  # ci.yml (cross-runtime PR gates) & release.yml (OIDC npm publish)
+.github/workflows/                  # ci.yml (cross-runtime PR gates), adversarial-soak.yml (PR smoke; full soak nightly and before a release) & release.yml (OIDC npm publish, after the soak)
 ```
