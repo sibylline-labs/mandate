@@ -23,6 +23,7 @@ import type { MandateJwks } from "../crypto/index.js";
 import {
   MANDATE_REFUSAL_CODES,
   MANDATE_REQUEST_REFUSAL_CODES,
+  holdsMandateBearer,
   redactSecrets,
   type MandateRefusalCode,
   type MandateRequestRefusalCode,
@@ -76,6 +77,16 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
 
 const REFUSAL_SET = new Set<string>(MANDATE_REFUSAL_CODES);
 const REQ_REFUSAL_SET = new Set<string>(MANDATE_REQUEST_REFUSAL_CODES);
+
+const MAX_ERROR_CODE_LENGTH = 64;
+
+/** A short snake_case token that holds no credential. Any other `code` from the wire is not repeated. */
+const isErrorCode = (v: unknown, secrets: ReadonlyArray<string>): v is string =>
+  typeof v === "string" &&
+  v.length <= MAX_ERROR_CODE_LENGTH &&
+  /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/.test(v) &&
+  !holdsMandateBearer(v) &&
+  redactSecrets(v, secrets) === v;
 
 function normalizeBaseUrl(raw: string, allowInsecureHttp: boolean): string {
   let parsed: URL;
@@ -148,9 +159,9 @@ export function createAuthorityClient(options: AuthorityClientOptions): MandateA
   }
 
   function toError(status: number, data: unknown, secrets: ReadonlyArray<string>): AuthorityClientError {
-    const code = isRecord(data) && typeof data.code === "string" ? data.code : `http_${status}`;
-    const detail = isRecord(data) && typeof data.detail === "string" ? data.detail : `Authority error (${code})`;
     const allSecrets = options.bearerToken ? [options.bearerToken, ...secrets] : secrets;
+    const code = isRecord(data) && isErrorCode(data.code, allSecrets) ? data.code : `http_${status}`;
+    const detail = isRecord(data) && typeof data.detail === "string" ? data.detail : `Authority error (${code})`;
     return new AuthorityClientError(redactSecrets(detail, allSecrets), status, code);
   }
 

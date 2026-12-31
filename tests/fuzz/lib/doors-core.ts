@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { runCli } from "../../../packages/core/dist/cli/main.js";
 import * as m from "../../../packages/core/dist/index.js";
 import { createMemoryAuthority, type MemoryAuthority } from "../../../packages/core/dist/testing/index.js";
-import { authDataFor, clientDataFor, forgeAssertion, forgeJws, forgeRoot, newKeys, NOW, ORIGIN, rootRequest, RP_ID, type Key } from "./forge.js";
+import { authDataFor, clientDataFor, forgeAssertion, forgeJws, forgeLegacyRoot, forgeRoot, nested, newKeys, NOW, ORIGIN, rootRequest, RP_ID, type Key } from "./forge.js";
 import type { Oracle } from "./oracle.js";
 import { FUZZ_REGISTRY } from "./scope-model.js";
 
@@ -342,11 +342,7 @@ export async function delegationDoors(o: Oracle): Promise<void> {
 
   const statement = { a: 1 };
   const sha = await m.sha256Hex(m.canonicalJson(statement));
-  const legacy = async (over: Record<string, unknown> = {}, flags = 5) => ({
-    payload: statement, statement_sha256: sha, public_key_jwk: holder.jwk,
-    webauthn: { credentialId: "Yw", rpId: RP_ID, ...(await forgeAssertion(holder, { authData: await authDataFor(RP_ID, flags), clientData: clientDataFor(await m.sha256Base64Url(m.canonicalJson(statement))) })) }, ...over,
-  });
-  const root = await legacy();
+  const root = await forgeLegacyRoot(holder, statement);
   const link = async (over: Record<string, unknown> = {}) => forgeJws(leaf, { alg: "ES256" }, { parent_digest: await m.sha256Hex(m.canonicalJson(root)), statement_sha256: sha, ...over });
   const bundle = { version: "mandate-offline-proof@1", root };
   const see = async (name: string, want: string, b: unknown, options: m.VerifyAttestationOptions = { expectedRpId: RP_ID, expectedOrigin: ORIGIN }): Promise<void> => {
@@ -355,13 +351,16 @@ export async function delegationDoors(o: Oracle): Promise<void> {
   };
   await see("valid", "ok", bundle);
   await see("valid child", "ok", { ...bundle, child_attestation: { jws: await link(), public_key_jwk: leaf.jwk } });
+  // The root counts as one level, so its payload may use the other 255.
+  await see("payload at the nesting limit", "ok", { ...bundle, root: await forgeLegacyRoot(holder, nested(255)) });
+  await see("payload past the nesting limit", "invalid_structure", { ...bundle, root: await forgeLegacyRoot(holder, nested(256)) });
   await see("version", "invalid_format", { ...bundle, version: "x" });
   await see("null", "invalid_format", null);
   await see("digest", "digest_mismatch", { ...bundle, root: { ...root, statement_sha256: "0".repeat(64) } });
   for (const k of ["payload", "webauthn", "public_key_jwk"]) await see(`no ${k}`, "invalid_structure", { ...bundle, root: { ...root, [k]: null } });
   await see("no root", "invalid_structure", { ...bundle, root: null });
   for (const k of ["authenticatorData", "clientDataJSON", "signature", "rpId"]) await see(`bad ${k}`, "invalid_structure", { ...bundle, root: { ...root, webauthn: { ...root.webauthn, [k]: 1 } } });
-  await see("no user verification", "user_verification_required", { ...bundle, root: await legacy({}, 1) });
+  await see("no user verification", "user_verification_required", { ...bundle, root: await forgeLegacyRoot(holder, statement, { flags: 1 }) });
   await see("another origin", "origin_mismatch", bundle, { expectedOrigin: "https://evil.test" });
   await see("another relying party", "rp_id_mismatch", bundle, { expectedRpId: "evil.test" });
   for (const child of [null, {}, { jws: 1, public_key_jwk: leaf.jwk }, { jws: "a.b.c", public_key_jwk: null }]) await see("malformed child", "invalid_structure", { ...bundle, child_attestation: child });

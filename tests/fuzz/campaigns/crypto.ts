@@ -1,6 +1,6 @@
 /** `fuzz:crypto`: signature, key, and WebAuthn input must get the same verdict in Bun, Node, and workerd. */
 
-import { clientDataCases, flagCases, jwkCases, randomCase, scalarCases, type SeededCase } from "../lib/crypto-corpus.js";
+import { clientDataCases, deepRootCases, flagCases, jwkCases, randomCase, scalarCases, type SeededCase } from "../lib/crypto-corpus.js";
 import { forgeJws, newKeys } from "../lib/forge.js";
 import type { CampaignOptions } from "../lib/options.js";
 import { Recorder, type CampaignResult } from "../lib/report.js";
@@ -20,7 +20,7 @@ export async function runCrypto({ range, shard }: CampaignOptions): Promise<Camp
     if (shard === 0) {
       // The valid ES256 vectors carry payloads that are not JSON objects, so the accepting case is our own.
       const control: SeededCase = { id: "jws/valid", kind: "jws", input: { jws: await forgeJws(key, { alg: "ES256" }, { a: 1 }), jwk: key.jwk }, want: "ok" };
-      const fixed = [control, ...wycheproofCases(), ...(await scalarCases(key)), ...jwkCases(key), ...(await flagCases(key)), ...(await clientDataCases(key))];
+      const fixed = [control, ...wycheproofCases(), ...(await scalarCases(key)), ...jwkCases(key), ...(await flagCases(key)), ...(await clientDataCases(key)), ...(await deepRootCases(key))];
       rec.note(`${fixed.length} fixed cases, ${fixed.filter((c) => c.id.startsWith("wycheproof/")).length} from Wycheproof`);
       await compareRuntimes(rec, workerd, fixed);
     }

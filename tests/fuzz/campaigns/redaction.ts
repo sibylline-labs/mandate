@@ -18,8 +18,10 @@ import {
   generateUlid,
   parseScope,
   utf8Encode,
+  verifyAttestationBundle,
   verifyHttpRequest,
   verifyOfflineProof,
+  verifyWebAuthnAssertion,
   type P256PrivateJwk,
 } from "../../../packages/core/dist/index.js";
 import { createMandateVerifier, extractCredentialFromInput } from "../../../packages/executor/dist/core.js";
@@ -34,7 +36,7 @@ import {
   redactPaymentValue,
   verifyCardAuthorization,
 } from "../../../packages/payments/dist/index.js";
-import { forgeRoot, newKey, NOW, ORIGIN, rootRequest, RP_ID } from "../lib/forge.js";
+import { authDataFor, clientDataFor, forgeAssertion, forgeJws, forgeLegacyRoot, forgeRoot, newKey, NOW, ORIGIN, rootRequest, RP_ID, type Key } from "../lib/forge.js";
 import type { CampaignOptions } from "../lib/options.js";
 import { createRng, type Rng } from "../lib/prng.js";
 import { Recorder, type CampaignResult } from "../lib/report.js";
@@ -87,6 +89,8 @@ function broken(rng: Rng, secrets: Secrets, rail = false): typeof fetch {
   return rng.pick([
     reply(rng.pick([400, 401, 404, 409, 422, 500, 503]), { code: "upstream", message, detail: message, error_description: message }),
     reply(rng.pick([400, 500]), { error: { code: "upstream", message } }),
+    // An authority's `code` is a field of its own, so it needs a secret of its own.
+    reply(rng.pick([400, 500]), { code: rail ? "upstream" : rng.pick([secrets.handle, secrets.claim, secrets.api, message]), detail: "denied" }),
     reply(rng.pick([200, 502]), `<html>${message}</html>`),
     // A client returns an authority's 2xx body as it is, because a grant carries a new handle.
     reply(rail ? 200 : 403, { unexpected: message }),
@@ -96,7 +100,7 @@ function broken(rng: Rng, secrets: Secrets, rail = false): typeof fetch {
 
 const TOOL = "mandate:tool:call?tool=pay";
 
-function coreDoors(rng: Rng, s: Secrets, proof: unknown, key: P256PrivateJwk, wrong: P256PrivateJwk): Array<Door> {
+function coreDoors(rng: Rng, s: Secrets, holder: Key, proof: unknown, key: P256PrivateJwk, wrong: P256PrivateJwk): Array<Door> {
   const client = createAuthorityClient({ baseUrl: "https://authority.example", bearerToken: s.api, fetch: broken(rng, s) });
   const p = proof as Awaited<ReturnType<typeof forgeRoot>>;
   const leaves: Array<ReadonlyArray<string>> = [];
@@ -111,6 +115,14 @@ function coreDoors(rng: Rng, s: Secrets, proof: unknown, key: P256PrivateJwk, wr
   for (const step of path.slice(0, -1)) cursor = cursor[step] as Record<string, unknown>;
   cursor[path.at(-1)!] = s.handle;
   const options = { now: NOW, expectedRpId: RP_ID, expectedOrigin: ORIGIN, allowUnenrolledRoot: true };
+  // A refused bundle also returns the checks that passed before it.
+  const attest = async (pinned: { expectedRpId: string; expectedOrigin?: string }): Promise<unknown> => {
+    const root = await forgeLegacyRoot(holder, { a: 1 }, { origin: `https://site.example/${rng.pick([s.handle, s.claim])}` });
+    const child_attestation = { jws: await forgeJws(holder, { alg: "ES256" }, { parent_digest: "0" }), public_key_jwk: holder.jwk };
+    return verifyAttestationBundle({ version: "mandate-offline-proof@1", root, child_attestation }, pinned);
+  };
+  const assertion = async (clientData: string, rpId?: string): Promise<unknown> =>
+    verifyWebAuthnAssertion({ ...(await forgeAssertion(holder, { authData: await authDataFor(RP_ID, 5), clientData })), ...(rpId === undefined ? {} : { rpId }) }, holder.jwk, { expectedChallenge: "Yw" });
   return [
     ["client.use", () => client.use({ handle: s.handle, session: "s", scope: TOOL })],
     ["client.mintChild", () => client.mintChild({ parent: s.handle, session: "s", child: { exp: NOW, max_depth: 0, max_uses: 1, scopes: [TOOL], principal: { _tag: "session", session_id: "s" } } })],
@@ -120,6 +132,10 @@ function coreDoors(rng: Rng, s: Secrets, proof: unknown, key: P256PrivateJwk, wr
     ["client.readLeaf", () => client.readLeaf(s.handle, "s")],
     ["client base url", () => createAuthorityClient({ baseUrl: `https://user:${s.api}@authority.example` })],
     [`proof field ${path.join(".")}`, () => verifyOfflineProof(planted, options)],
+    ["origin holding the handle", () => attest({ expectedRpId: RP_ID })],
+    ["pinned origin", () => attest(options)],
+    ["client data type", () => assertion(clientDataFor("Yw", ORIGIN, s.handle))],
+    ["assertion rpId", () => assertion(clientDataFor("Yw"), s.handle)],
     ["proof is the handle", () => verifyOfflineProof(s.handle, options)],
     ["required scope", () => verifyOfflineProof(p, { ...options, requiredScope: `mandate:tool:call?tool=${s.handle}` })],
     ["scope literal", () => parseScope(`mandate:tool:call?tool=${rng.pick([s.handle, s.claim, s.handle.toUpperCase()])}`)],
@@ -212,6 +228,19 @@ function cliDoors(rng: Rng, s: Secrets, dir: string, proof: unknown, key: P256Pr
   ];
 }
 
+/** An Authority's error code is untrusted text. Only a short snake_case token may stand in for one. */
+async function errorCodes(rec: Recorder): Promise<void> {
+  const bearerToken = "opaque_token";
+  const claim = generateMandateClaimToken();
+  const kept = ["not_found", "http2_error", "a".repeat(64)];
+  const replaced = ["", "Not_found", "not-found", "not found", "_x", "x_", "a__b", "2fa", "not_found\n", "a".repeat(65), "mct_abc", "x_mnd_abc", claim.toLowerCase(), claim, bearerToken, `x_${bearerToken}`, 7, null, ["not_found"]];
+  for (const code of [...kept, ...replaced]) {
+    const client = createAuthorityClient({ baseUrl: "https://authority.example", bearerToken, fetch: reply(418, { code }) });
+    const got = await client.listRequests().then(() => "returned", (e: { readonly code: unknown }) => e.code);
+    rec.check(got === (kept.includes(code as string) ? code : "http_418"), "error-code", null, () => `code ${JSON.stringify(code)} became ${JSON.stringify(got)}`);
+  }
+}
+
 export async function runRedaction({ range, shard, inject }: CampaignOptions): Promise<CampaignResult> {
   const rec = new Recorder("fuzz:redaction");
   const dir = join(process.cwd(), "data/scratch/fuzz", `redaction-${process.pid}-${shard}`);
@@ -229,6 +258,8 @@ export async function runRedaction({ range, shard, inject }: CampaignOptions): P
     const pay = buildPaymentScope({ maxCents: 100, currency: "USD" });
     rec.check(parseScope(pay) !== null && Object.hasOwn(PAYMENT_MANDATE_REGISTRY, "payments:spend"), "setup", null, () => pay);
 
+    if (shard === 0) await errorCodes(rec);
+
     for (let i = 0; i < range.count; i += 1) {
       const seed = range.start + i;
       const rng = createRng(seed);
@@ -239,7 +270,7 @@ export async function runRedaction({ range, shard, inject }: CampaignOptions): P
         d: rng.chance(0.5) ? key.d : wrong.d,
         api: `api-${generateMandateHandleSecret()}`,
       };
-      const doors = [...coreDoors(rng, secrets, proof, key, wrong), ...middlewareDoors(rng, secrets, proof), ...paymentDoors(rng, secrets), ...cliDoors(rng, secrets, dir, proof, key)];
+      const doors = [...coreDoors(rng, secrets, holder, proof, key, wrong), ...middlewareDoors(rng, secrets, proof), ...paymentDoors(rng, secrets), ...cliDoors(rng, secrets, dir, proof, key)];
       if (inject === "echo") doors.push(["planted echo", () => ({ detail: `bad handle ${secrets.handle}` })]);
       for (const [name, run] of doors) {
         let outcome: unknown;

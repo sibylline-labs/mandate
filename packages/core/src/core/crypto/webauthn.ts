@@ -8,10 +8,12 @@
  *  - `authenticatorData.length >= 37`, `UP=1` (bit 0) AND `UV=1` (bit 2)
  *  - `rpIdHash === SHA-256(expectedRpId)` when pinned
  *  - ECDSA P-256 SHA-256 signature over `authenticatorData || SHA-256(clientDataJSON)`
+ *
+ * A `detail` names what the caller expected, never what the assertion held.
  */
 
 import { base64UrlDecode, hexEncode, utf8Decode } from "../encoding/index.js";
-import type { OfflineErrorCode } from "../errors/index.js";
+import { redactSecrets, type OfflineErrorCode } from "../errors/index.js";
 import { derToP1363 } from "./der.js";
 import { sha256 } from "./hash.js";
 import { importP256VerifyKey } from "./jwk.js";
@@ -86,7 +88,7 @@ export async function verifyWebAuthnAssertion(
     return { ok: false, code: "invalid_client_data", detail: "clientDataJSON must be a JSON object" };
   }
   if (clientData.type !== "webauthn.get") {
-    return { ok: false, code: "invalid_client_data_type", detail: `Expected type="webauthn.get", got ${JSON.stringify(clientData.type)}` };
+    return { ok: false, code: "invalid_client_data_type", detail: 'Expected type="webauthn.get"' };
   }
   if (clientData.challenge !== options.expectedChallenge) {
     return { ok: false, code: "challenge_mismatch", detail: "WebAuthn challenge does not match canonical root digest" };
@@ -95,7 +97,7 @@ export async function verifyWebAuthnAssertion(
     return { ok: false, code: "invalid_client_data", detail: "clientDataJSON missing origin string" };
   }
   if (options.expectedOrigin !== undefined && clientData.origin !== options.expectedOrigin) {
-    return { ok: false, code: "origin_mismatch", detail: `Expected origin=${options.expectedOrigin}, got ${clientData.origin}` };
+    return { ok: false, code: "origin_mismatch", detail: `Expected origin=${options.expectedOrigin}` };
   }
 
   // 2. authenticatorData flags (UP bit 0 + UV bit 2) and rpIdHash
@@ -116,7 +118,7 @@ export async function verifyWebAuthnAssertion(
   if (rpToCheck !== undefined) {
     const expectedRpHash = hexEncode(await sha256(rpToCheck));
     if (rpIdHash !== expectedRpHash) {
-      return { ok: false, code: "rp_id_mismatch", detail: `authenticatorData rpIdHash does not match rpId=${rpToCheck}` };
+      return { ok: false, code: "rp_id_mismatch", detail: `authenticatorData rpIdHash does not match the ${options.expectedRpId === undefined ? "assertion's rpId" : `expected rpId=${options.expectedRpId}`}` };
     }
   }
 
@@ -151,5 +153,5 @@ export async function verifyWebAuthnAssertion(
 
   const view = new DataView(authData.buffer, authData.byteOffset + 33, 4);
   const signCount = view.getUint32(0, false);
-  return { ok: true, origin: clientData.origin, rpIdHash, signCount, flags };
+  return { ok: true, origin: redactSecrets(clientData.origin), rpIdHash, signCount, flags };
 }

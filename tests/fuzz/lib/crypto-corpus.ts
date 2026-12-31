@@ -2,7 +2,7 @@
 
 import { base64UrlDecode, base64UrlEncode, derToP1363, hexEncode, p1363ToDer, utf8Encode } from "../../../packages/core/dist/index.js";
 import type { VerdictCase } from "../runtime/verdicts.mjs";
-import { authDataFor, clientDataFor, forgeAssertion, forgeJws, ORIGIN, RP_ID, signRaw, type Key } from "./forge.js";
+import { authDataFor, clientDataFor, forgeAssertion, forgeJws, forgeLegacyRoot, nested, ORIGIN, RP_ID, signRaw, type Key } from "./forge.js";
 import { createRng, type Rng } from "./prng.js";
 
 export type SeededCase = VerdictCase & { readonly seed?: number };
@@ -207,6 +207,20 @@ export async function clientDataCases(key: Key): Promise<Array<SeededCase>> {
     ...rpIds.map(async (rp) => webauthnCase(key, `rpId ${quote(rp)}`, await authDataFor(rp, 0x05), good, "rp_id_mismatch")),
     webauthnCase(key, "36-byte authenticator data", auth.subarray(0, 36), good, "invalid_authenticator_data"),
   ]);
+}
+
+/** Legacy roots nested far past what a recursive serializer survives, in each field that can hold an object. */
+export async function deepRootCases(key: Key): Promise<Array<SeededCase>> {
+  const deep = nested(20_000);
+  const root = await forgeLegacyRoot(key, { a: 1 });
+  const child = { jws: await forgeJws(key, { alg: "ES256" }, { parent_digest: "0", statement_sha256: root.statement_sha256 }), public_key_jwk: key.jwk };
+  const roots = { payload: { ...root, payload: deep }, credentialId: { ...root, webauthn: { ...root.webauthn, credentialId: deep } } };
+  return Object.entries(roots).map(([field, value]) => ({
+    id: `attestation/deep ${field}`,
+    kind: "attestation",
+    input: { bundle: { version: "mandate-offline-proof@1", root: value, child_attestation: child }, options: { expectedRpId: RP_ID, expectedOrigin: ORIGIN } },
+    want: "invalid_structure",
+  }));
 }
 
 /** One random case: a DER structure, a flipped bit in a signed assertion, or a flipped bit in a JWS. */
