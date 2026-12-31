@@ -176,6 +176,10 @@ if (event !== null) await instance.sendEvent({ type: MANDATE_WORKFLOW_EVENT_TYPE
 
 Two pure WebCrypto/Fetch workspace middleware packages adapt Mandate verification directly onto tool execution boundaries without introducing runtime dependencies (`"dependencies": {}`):
 
+### Enrolled root keys for offline proofs
+
+`offline.enrolledRootKeys` names the passkeys allowed to sign a mandate root, as a list of P-256 public JWKs or a function that returns them for one root. Both packages check it after the proof verifies and before any use is charged, and refuse other roots with `root_key_not_enrolled`. When it is unset, any passkey is accepted ([threat model, section 3.8](THREAT-MODEL.md#38-self-signed-roots)).
+
 ### In-process `max_uses` accounting for offline proofs
 
 Both packages count Tier 1 uses inside one verifier instance:

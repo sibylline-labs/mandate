@@ -19,6 +19,7 @@ import type {
   OfflineErrorCode,
   VerifyOfflineProofOptions,
 } from "@sibylline-labs/mandate";
+import type { EnrolledRootKeys } from "./root-keys.js";
 
 export const EXECUTOR_DENIAL_CODES = [
   "missing_mandate",
@@ -26,6 +27,7 @@ export const EXECUTOR_DENIAL_CODES = [
   "scope_mapping_failed",
   "authority_error",
   "offline_use_capacity",
+  "root_key_not_enrolled",
 ] as const;
 
 export type ExecutorOwnDenialCode = (typeof EXECUTOR_DENIAL_CODES)[number];
@@ -106,6 +108,11 @@ export interface ExecutorOnlineOptions {
 
 export interface ExecutorOfflineOptions extends Omit<VerifyOfflineProofOptions, "requiredScope"> {
   readonly enabled?: boolean;
+  /**
+   * Passkeys allowed to sign a mandate root. Any other root is refused with `root_key_not_enrolled` and charges no use.
+   * When unset, a root signed by ANY passkey is accepted, so anyone who can call a tool can grant themselves any scope.
+   */
+  readonly enrolledRootKeys?: EnrolledRootKeys;
   /** Charge each call to the `max_uses` of every hop in its chain, within this verifier instance (default true). */
   readonly enforceLocalMaxUses?: boolean;
   /**

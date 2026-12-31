@@ -24,6 +24,7 @@ export {
   type ParsedMcpCredential,
   type SignUrlBuilder,
 } from "./types.js";
+export type { EnrolledRootKeys, RootKeyLookup } from "./root-keys.js";
 export {
   extractMcpMandateCredential,
   MANDATE_HEADER,

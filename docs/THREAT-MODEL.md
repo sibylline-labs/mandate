@@ -90,6 +90,16 @@ Mandate separates **human intent** from **agent execution** through four cryptog
   - Duplicate keys, revoked roots, and full caps are refused before `authority.use`, so a request the gate can refuse costs the holder no use.
 - **Residual Risk**: The checks before `authority.use` are repeated after it, and the second pass decides. Two different payments racing for the last of a cap, two processes racing on one key, or a duplicate that arrives while an Authority call has hung for five seconds, can therefore spend a use on the one that loses. No money moves for it. A `registerRootCap` value, and a mandate read through `readLeaf`, are trusted as given. For a child read that way, the gate knows only the root scopes that were registered.
 
+### 3.8 Self-Signed Roots
+
+- **Threat**: A proof carries its own root public key. Anyone can create a P-256 key in software, sign a root for any scope with the right RP ID and origin, and send it. Every signature in that proof is valid. Each new root also has its own `max_uses`, and a flood of long-lived roots can fill the use counters.
+- **Mitigation**:
+  - Set `offline.enrolledRootKeys` in `createMcpMandateMiddleware` and `createMandateVerifier` to the passkeys you enrolled, or to a function that looks them up. A root signed by any other key, and every chain delegated from it, is refused with `root_key_not_enrolled`. The refusal takes no use counter and issues no `sign_url`.
+  - A lookup function receives the root's `principal` and `credentialId`. `credentialId` is not signed, so use it only to find keys. The keys you return are still compared with the one that signed. To stop one enrolled person signing as another, return only the keys enrolled for that `principal`.
+  - An empty list, a value that is not a list, and a lookup that throws all refuse every root.
+  - `createCardAuthorizer` always requires `enrolledPasskeys`.
+- **Residual Risk**: When `offline.enrolledRootKeys` is unset, both middleware packages accept a root signed by **any** passkey, so that callers written before the option keep working. Only leave it unset when every caller is already trusted to choose its own scopes. `verifyOfflineProof`, `verifyHttpRequest`, `PaymentGate`, and the CLI have no such option. After `verifyOfflineProof` or `verifyHttpRequest` succeeds, compare the proof's `root.public_key_jwk` with your enrolled keys before you act on the result.
+
 ## 4. Tier 1 Offline vs. Tier 2 Online Revocation & Accounting Boundaries
 
 Mandate is explicit about what pure offline cryptography can and cannot enforce without shared state:
@@ -141,3 +151,4 @@ Biscuit (Datalog policies) and UCAN offer richer general-purpose policy language
 4. **Strip Mandate Headers Upstream**: Remove `X-Mandate-Proof`, `X-Mandate-Pop`, and `X-Mandate` before proxying requests to downstream services.
 5. **Keep Tier 1 TTLs Short**: Use `<= 5–15 min` proof expiry for Tier 1 offline HTTP PoP, and keep `maxPopAgeSeconds <= 60` (`maxClockSkewSeconds <= 30`). Require Tier 2 online `MandateAuthority` for single-use budgets or instant kill-switch revocation.
 6. **Never Run Simulated Keys in Production**: Software-generated WebAuthn keys (such as the Playground's clearly badged Simulated Software Key demo mode or `@sibylline-labs/mandate/testing`) provide zero hardware custody guarantees and must never be trusted in production verifiers (pin registered hardware passkey public keys or attested credentials at enrollment).
+7. **Pin Enrolled Root Keys**: Set `offline.enrolledRootKeys` in the MCP and Executor middleware. RP ID and origin checks do not identify the signer, because a software key can produce both (section 3.8).

@@ -232,7 +232,7 @@ The signed JWS payload's `use_id`, `mandate_id`, `root_id`, `scope`, `chain_dige
 
 ## Middleware Denial Codes
 
-Returned by `@sibylline-labs/mandate-executor` and `@sibylline-labs/mandate-mcp` inside `MandateRequiredPayload` / `McpMandateRequiredPayload` in addition to the core authority, offline, and stamp codes above.
+Returned by `@sibylline-labs/mandate-executor` and `@sibylline-labs/mandate-mcp` inside `MandateRequiredPayload` / `McpMandateRequiredPayload` in addition to the core authority, offline, and stamp codes above. Both also return [`root_key_not_enrolled`](#root_key_not_enrolled), described with the card codes below.
 
 ### `missing_mandate`
 The tool call mapped to a governed Mandate scope, but no Mandate credential was present in `_meta.mandate`, `X-Mandate*` headers, or the configured tool input field.
@@ -303,8 +303,8 @@ The ISO 8583 message was not a purchase request: its MTI was not `0100`, `0101`,
 **Fix:** Handle refunds, cash withdrawals, reversals, and advices outside the authorizer.
 
 ### `root_key_not_enrolled`
-The mandate's signatures are valid, but its root passkey is not one of the `enrolledPasskeys` for this card (`05`).
-**Fix:** Pass the passkeys the cardholder enrolled with you. Never take them from the proof itself.
+The mandate's signatures are valid, but its root passkey is not an enrolled one. The card authorizer checks `enrolledPasskeys` (`05`). The MCP and Executor middleware check `offline.enrolledRootKeys` when it is set, charge no use, and also return this code when a key lookup throws or does not return a list.
+**Fix:** Configure the passkeys your users enrolled with you, or ask an enrolled user to sign the mandate. Never take the keys from the proof itself.
 
 ### `currency_not_allowed`
 The purchase currency is outside the mandate's `currency` set, or is not one the package supports (`57`). An unsupported currency gets no signed receipt.

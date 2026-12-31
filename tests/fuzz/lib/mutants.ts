@@ -29,8 +29,8 @@ export const TARGETS: ReadonlyArray<string> = [
   "packages/core/src/testing/memory-spend.ts",
   "packages/core/src/cli/commands/exec.ts",
   ...["card-authorizer", "card-request", "card-verify", "gate", "gate-hops", "gate-online", "gate-verify", "hold-store", "store"].map((f) => `packages/payments/src/${f}.ts`),
-  ...["extract", "verify", "middleware", "offline-uses"].map((f) => `packages/mcp/src/${f}.ts`),
-  ...["approval", "credential", "verifier", "offline-uses"].map((f) => `packages/executor/src/${f}.ts`),
+  ...["extract", "verify", "middleware", "offline-uses", "root-keys"].map((f) => `packages/mcp/src/${f}.ts`),
+  ...["approval", "credential", "verifier", "offline-uses", "root-keys"].map((f) => `packages/executor/src/${f}.ts`),
 ];
 
 const FLIPS = new Map<ts.SyntaxKind, string>([
