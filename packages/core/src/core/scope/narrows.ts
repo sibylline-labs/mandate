@@ -7,7 +7,7 @@
  * evaluation is independent of bundle ordering.
  */
 
-import { canonicalScope, parseScope, type MandateScopeScheme } from "./grammar.js";
+import { parseScope, type MandateScopeScheme, type ParsedMandateScope } from "./grammar.js";
 import { parseRef, refContains, type MandateRefOracle } from "./ref.js";
 import { MANDATE_REGISTRY } from "./registry.js";
 import type { MandateParamSpec, MandateRegistry, MandateRegistryEntry } from "./registry-schema.js";
@@ -86,13 +86,19 @@ function within(spec: MandateParamSpec, parent: string, child: string, oracle: M
   }
 }
 
+/** The canonical literal of a parsed scope: `canonicalScope` without parsing it again. */
+function literalOf({ scheme, domain, action, params }: ParsedMandateScope): string {
+  const query = params.map(([key, value]) => `${key}=${value}`).join("&");
+  return `${scheme}:${domain}:${action}${params.length === 0 ? "" : `?${query}`}`;
+}
+
 /** Decode a canonical scope literal against `registry`, or return `null`. */
 export function decodeRegisteredScope(
   raw: unknown,
   registry: MandateRegistry = MANDATE_REGISTRY,
 ): MandateRegisteredScope | null {
   const parts = parseScope(raw);
-  if (parts === null || canonicalScope(raw) !== raw) return null;
+  if (parts === null || literalOf(parts) !== raw) return null;
 
   const at = parts.action.indexOf("@");
   const verb = `${parts.domain}:${at === -1 ? parts.action : parts.action.slice(0, at)}`;
@@ -145,6 +151,31 @@ function covers(parent: MandateRegisteredScope, child: MandateRegisteredScope, o
   return child.entry.role_eligible && role.versions[String(parent.version)]!.includes(child.verb);
 }
 
+/** Decode every scope in `scopes` that is registered, once each. The caller keeps the result for one call only. */
+function decodeAll(scopes: ReadonlyArray<unknown>, registry: MandateRegistry | undefined): ReadonlyArray<MandateRegisteredScope> {
+  const decoded: Array<MandateRegisteredScope> = [];
+  for (const raw of scopes) {
+    const scope = decodeRegisteredScope(raw, registry);
+    if (scope !== null) decoded.push(scope);
+  }
+  return decoded;
+}
+
+function leastCovering(
+  parents: ReadonlyArray<MandateRegisteredScope>,
+  childScope: unknown,
+  ctx: MandateNarrowsCtx,
+): string | null {
+  const child = decodeRegisteredScope(childScope, ctx.registry);
+  if (child === null) return null;
+  const oracle = oracleOf(ctx);
+  let best: string | null = null;
+  for (const parent of parents) {
+    if (covers(parent, child, oracle) && (best === null || parent.literal < best)) best = parent.literal;
+  }
+  return best;
+}
+
 /**
  * Return the lexicographically least parent scope literal covering `childScope`, or `null`.
  */
@@ -153,17 +184,7 @@ export function coveringScope(
   childScope: unknown,
   ctx: MandateNarrowsCtx = {},
 ): string | null {
-  const child = decodeRegisteredScope(childScope, ctx.registry);
-  if (child === null) return null;
-  const oracle = oracleOf(ctx);
-  let best: string | null = null;
-  for (const raw of parentScopes) {
-    const parent = decodeRegisteredScope(raw, ctx.registry);
-    if (parent !== null && covers(parent, child, oracle) && (best === null || parent.literal < best)) {
-      best = parent.literal;
-    }
-  }
-  return best;
+  return leastCovering(decodeAll(parentScopes, ctx.registry), childScope, ctx);
 }
 
 /** Return `true` when one parent scope covers the entirety of `childScope`. */
@@ -177,7 +198,8 @@ export function narrowsAll(
   childScopes: ReadonlyArray<unknown>,
   ctx: MandateNarrowsCtx = {},
 ): boolean {
-  return childScopes.length > 0 && childScopes.every((scope) => narrows(parentScopes, scope, ctx));
+  const parents = decodeAll(parentScopes, ctx.registry);
+  return childScopes.length > 0 && childScopes.every((scope) => leastCovering(parents, scope, ctx) !== null);
 }
 
 /**
