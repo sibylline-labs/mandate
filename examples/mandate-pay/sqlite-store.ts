@@ -234,8 +234,9 @@ export function createSqlitePaymentGate(sql: Sql, cfg: RuntimeConfig): PaymentGa
       ? {
           expectedRpId: cfg.rpId,
           ...(cfg.origin ? { expectedOrigin: cfg.origin } : {}),
+          ...cfg.rootKeys,
         }
-      : {},
+      : cfg.rootKeys,
     stateStore: createSqlitePaymentStateStore(sql),
     idempotencyStore: createSqliteIdempotencyStore(sql),
   });

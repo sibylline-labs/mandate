@@ -80,6 +80,8 @@ async function createSyntheticVerifiedProof(
 }
 
 export async function runRealAttackSimulations(sql: SqlTransaction, cfg: RuntimeConfig) {
+  /** Each case plays the enrolled user, so the attack itself must fail, not an unknown passkey. */
+  const signedBy = (proof: MandateOfflineProof) => ({ enrolledRootKeys: [proof.root.public_key_jwk] });
   const verifyOpts = {
     registry: MANDATE_PAY_REGISTRY,
     refContains: briefRefContains,
@@ -135,6 +137,7 @@ export async function runRealAttackSimulations(sql: SqlTransaction, cfg: Runtime
   const crossTopicRes = travelChild.ok
     ? await verifyOfflineProof(travelChild.proof, {
         ...verifyOpts,
+        ...signedBy(compoundRoot.proof),
         requiredScope: "mandate:brief:read?topic=topic:finance/payroll-q4",
       })
     : { ok: false as const, code: travelChild.code, detail: travelChild.detail };
@@ -170,6 +173,7 @@ export async function runRealAttackSimulations(sql: SqlTransaction, cfg: Runtime
   };
   const tamperRes = await verifyOfflineProof(tamperedProof, {
     ...verifyOpts,
+    ...signedBy(compoundRoot.proof),
     requiredScope: "mandate:payments:spend?currency=GBP&max=500",
   });
   const case3 = {
@@ -194,7 +198,7 @@ export async function runRealAttackSimulations(sql: SqlTransaction, cfg: Runtime
   const memoryGate = createPaymentMandateGate({
     registry: MANDATE_PAY_REGISTRY,
     refContains: briefRefContains,
-    offline: { expectedRpId: cfg.rpId, expectedOrigin: cfg.displayOrigin },
+    offline: { expectedRpId: cfg.rpId, expectedOrigin: cfg.displayOrigin, ...signedBy(compoundRoot.proof) },
   });
   const firstDraw = await memoryGate.authorize({
     rail: "crossmint",

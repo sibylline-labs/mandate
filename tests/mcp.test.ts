@@ -90,7 +90,7 @@ describe("@sibylline-labs/mandate-mcp", () => {
       scopeMapper: refundScopeMapper,
       registry: TEST_REGISTRY,
       now: () => NOW,
-      offline: { expectedRpId: RP_ID, expectedOrigin: ORIGIN },
+      offline: { expectedRpId: RP_ID, expectedOrigin: ORIGIN, enrolledRootKeys: [authenticator.publicKeyJwk] },
       signUrl: ({ scope }) => `https://signer.example.com/ceremony?scope=${encodeURIComponent(scope)}`,
     });
 
@@ -153,7 +153,7 @@ describe("@sibylline-labs/mandate-mcp", () => {
       scopeMapper: refundScopeMapper,
       registry: TEST_REGISTRY,
       now: () => NOW,
-      offline: { expectedRpId: RP_ID, expectedOrigin: ORIGIN },
+      offline: { expectedRpId: RP_ID, expectedOrigin: ORIGIN, enrolledRootKeys: [authenticator.publicKeyJwk] },
       signUrl: ({ scope }) => {
         signUrlCalls += 1;
         return `https://signer.example.com/sign?scope=${encodeURIComponent(scope)}`;
@@ -197,7 +197,7 @@ describe("@sibylline-labs/mandate-mcp", () => {
       scopeMapper: refundScopeMapper,
       registry: TEST_REGISTRY,
       now: () => NOW + 10_000,
-      offline: { expectedRpId: RP_ID, expectedOrigin: ORIGIN },
+      offline: { expectedRpId: RP_ID, expectedOrigin: ORIGIN, enrolledRootKeys: [authenticator.publicKeyJwk] },
       signUrl: () => "https://signer.example.com/renew",
     });
     const resExpired = await expiredMw.handleToolCall(
@@ -254,6 +254,7 @@ describe("@sibylline-labs/mandate-mcp", () => {
       scopeMapper: refundScopeMapper,
       registry: TEST_REGISTRY,
       now: () => NOW,
+      offline: { enrolledRootKeys: [authenticator.publicKeyJwk] },
       online: {
         authority,
         defaultSession: "mcp:session-a",
@@ -341,6 +342,7 @@ describe("@sibylline-labs/mandate-mcp", () => {
       registry: TEST_REGISTRY,
       now: () => NOW,
       responseMode: "jsonrpc_error",
+      offline: { enrolledRootKeys: [authenticator.publicKeyJwk] },
       online: {
         client: {
           baseUrl: "https://authority.example.com",

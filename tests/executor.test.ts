@@ -124,7 +124,7 @@ describe("@sibylline-labs/mandate-executor", () => {
     const verifier = createMandateVerifier({
       registry: DEMO_REGISTRY,
       now: () => NOW,
-      offline: { expectedRpId: RP_ID, expectedOrigin: ORIGIN },
+      offline: { expectedRpId: RP_ID, expectedOrigin: ORIGIN, enrolledRootKeys: [authenticator.publicKeyJwk] },
       online: {
         client: {
           baseUrl: "https://authority.example.com",
@@ -193,7 +193,7 @@ describe("@sibylline-labs/mandate-executor", () => {
     const verifier = createMandateVerifier({
       registry: DEMO_REGISTRY,
       now: () => NOW,
-      offline: { expectedRpId: RP_ID, expectedOrigin: ORIGIN },
+      offline: { expectedRpId: RP_ID, expectedOrigin: ORIGIN, enrolledRootKeys: [authenticator.publicKeyJwk] },
       online: {
         authority,
         defaultSession: "executor:session-1",

@@ -48,7 +48,15 @@
       "options": {
         "now": 1760000000,
         "expectedRpId": "mandate.example",
-        "expectedOrigin": "https://mandate.example"
+        "expectedOrigin": "https://mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "NI1X9UvWGw6iAKquRj5cdb_UQHFUszYHz0K3EvoSXpg",
+            "y": "vMSnCpHzSfvxu8MTwCffXzjSEqWGKoRzgfRloyBOWUE"
+          }
+        ]
       },
       "expect": {
         "ok": true
@@ -102,7 +110,15 @@
         "now": 1760000000,
         "expectedRpId": "mandate.example",
         "expectedOrigin": "https://mandate.example",
-        "allowRawP1363": true
+        "allowRawP1363": true,
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "NI1X9UvWGw6iAKquRj5cdb_UQHFUszYHz0K3EvoSXpg",
+            "y": "vMSnCpHzSfvxu8MTwCffXzjSEqWGKoRzgfRloyBOWUE"
+          }
+        ]
       },
       "expect": {
         "ok": true
@@ -155,7 +171,15 @@
       "options": {
         "now": 1760000000,
         "expectedRpId": "mandate.example",
-        "expectedOrigin": "https://mandate.example"
+        "expectedOrigin": "https://mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "NI1X9UvWGw6iAKquRj5cdb_UQHFUszYHz0K3EvoSXpg",
+            "y": "vMSnCpHzSfvxu8MTwCffXzjSEqWGKoRzgfRloyBOWUE"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -210,7 +234,15 @@
         "now": 1760000000,
         "expectedRpId": "mandate.example",
         "expectedOrigin": "https://mandate.example",
-        "allowRawP1363": true
+        "allowRawP1363": true,
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "NI1X9UvWGw6iAKquRj5cdb_UQHFUszYHz0K3EvoSXpg",
+            "y": "vMSnCpHzSfvxu8MTwCffXzjSEqWGKoRzgfRloyBOWUE"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -264,7 +296,15 @@
       "options": {
         "now": 1760000000,
         "expectedRpId": "mandate.example",
-        "expectedOrigin": "https://mandate.example"
+        "expectedOrigin": "https://mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "NI1X9UvWGw6iAKquRj5cdb_UQHFUszYHz0K3EvoSXpg",
+            "y": "vMSnCpHzSfvxu8MTwCffXzjSEqWGKoRzgfRloyBOWUE"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -319,7 +359,15 @@
         "now": 1760000000,
         "expectedRpId": "mandate.example",
         "expectedOrigin": "https://mandate.example",
-        "allowRawP1363": true
+        "allowRawP1363": true,
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "NI1X9UvWGw6iAKquRj5cdb_UQHFUszYHz0K3EvoSXpg",
+            "y": "vMSnCpHzSfvxu8MTwCffXzjSEqWGKoRzgfRloyBOWUE"
+          }
+        ]
       },
       "expect": {
         "ok": true
@@ -373,7 +421,15 @@
       "options": {
         "now": 1760000000,
         "expectedRpId": "mandate.example",
-        "expectedOrigin": "https://mandate.example"
+        "expectedOrigin": "https://mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "-5kczxjjHqKYZzIZMOZt767cu34xh8F3iPxnMp0Fim4",
+            "y": "_9OtaDErNXceQvniISPdVCLquFekWPbgw05UOEpdt6A"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -428,7 +484,15 @@
       "options": {
         "now": 1760000000,
         "expectedRpId": "mandate.example",
-        "expectedOrigin": "https://mandate.example"
+        "expectedOrigin": "https://mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "-5kczxjjHqKYZzIZMOZt767cu34xh8F3iPxnMp0Fim4",
+            "y": "_9OtaDErNXceQvniISPdVCLquFekWPbgw05UOEpdt6A"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -483,7 +547,15 @@
       "options": {
         "now": 1760000000,
         "expectedRpId": "mandate.example",
-        "expectedOrigin": "https://mandate.example"
+        "expectedOrigin": "https://mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "-5kczxjjHqKYZzIZMOZt767cu34xh8F3iPxnMp0Fim4",
+            "y": "_9OtaDErNXceQvniISPdVCLquFekWPbgw05UOEpdt6A"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -538,7 +610,15 @@
       "options": {
         "now": 1760000000,
         "expectedRpId": "mandate.example",
-        "expectedOrigin": "https://mandate.example"
+        "expectedOrigin": "https://mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "-5kczxjjHqKYZzIZMOZt767cu34xh8F3iPxnMp0Fim4",
+            "y": "_9OtaDErNXceQvniISPdVCLquFekWPbgw05UOEpdt6A"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -595,7 +675,15 @@
       "options": {
         "now": 1760000000,
         "expectedRpId": "mandate.example",
-        "expectedOrigin": "https://mandate.example"
+        "expectedOrigin": "https://mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "-5kczxjjHqKYZzIZMOZt767cu34xh8F3iPxnMp0Fim4",
+            "y": "_9OtaDErNXceQvniISPdVCLquFekWPbgw05UOEpdt6A"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -650,7 +738,15 @@
       "options": {
         "now": 1760000000,
         "expectedRpId": "mandate.example",
-        "expectedOrigin": "https://mandate.example"
+        "expectedOrigin": "https://mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "-5kczxjjHqKYZzIZMOZt767cu34xh8F3iPxnMp0Fim4",
+            "y": "_9OtaDErNXceQvniISPdVCLquFekWPbgw05UOEpdt6A"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -705,7 +801,15 @@
       "options": {
         "now": 1760000000,
         "expectedRpId": "mandate.example",
-        "expectedOrigin": "https://mandate.example"
+        "expectedOrigin": "https://mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "-5kczxjjHqKYZzIZMOZt767cu34xh8F3iPxnMp0Fim4",
+            "y": "_9OtaDErNXceQvniISPdVCLquFekWPbgw05UOEpdt6A"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -760,7 +864,15 @@
       "options": {
         "now": 1760000000,
         "expectedRpId": "mandate.example",
-        "expectedOrigin": "https://mandate.example"
+        "expectedOrigin": "https://mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "-5kczxjjHqKYZzIZMOZt767cu34xh8F3iPxnMp0Fim4",
+            "y": "_9OtaDErNXceQvniISPdVCLquFekWPbgw05UOEpdt6A"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -816,7 +928,15 @@
       "options": {
         "now": 1760000000,
         "expectedRpId": "mandate.example",
-        "expectedOrigin": "https://mandate.example"
+        "expectedOrigin": "https://mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "-5kczxjjHqKYZzIZMOZt767cu34xh8F3iPxnMp0Fim4",
+            "y": "_9OtaDErNXceQvniISPdVCLquFekWPbgw05UOEpdt6A"
+          }
+        ]
       },
       "expect": {
         "ok": true
@@ -871,7 +991,15 @@
       "options": {
         "now": 1760000000,
         "expectedRpId": "mandate.example",
-        "expectedOrigin": "https://mandate.example"
+        "expectedOrigin": "https://mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "-5kczxjjHqKYZzIZMOZt767cu34xh8F3iPxnMp0Fim4",
+            "y": "_9OtaDErNXceQvniISPdVCLquFekWPbgw05UOEpdt6A"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -927,7 +1055,15 @@
       "options": {
         "now": 1760000000,
         "expectedRpId": "mandate.example",
-        "expectedOrigin": "https://mandate.example"
+        "expectedOrigin": "https://mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "-5kczxjjHqKYZzIZMOZt767cu34xh8F3iPxnMp0Fim4",
+            "y": "_9OtaDErNXceQvniISPdVCLquFekWPbgw05UOEpdt6A"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -983,7 +1119,15 @@
       "options": {
         "now": 1760000000,
         "expectedRpId": "mandate.example",
-        "expectedOrigin": "https://mandate.example"
+        "expectedOrigin": "https://mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "-5kczxjjHqKYZzIZMOZt767cu34xh8F3iPxnMp0Fim4",
+            "y": "_9OtaDErNXceQvniISPdVCLquFekWPbgw05UOEpdt6A"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -1039,7 +1183,15 @@
       "options": {
         "now": 1760000000,
         "expectedRpId": "mandate.example",
-        "expectedOrigin": "https://mandate.example"
+        "expectedOrigin": "https://mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "-5kczxjjHqKYZzIZMOZt767cu34xh8F3iPxnMp0Fim4",
+            "y": "_9OtaDErNXceQvniISPdVCLquFekWPbgw05UOEpdt6A"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -1095,7 +1247,15 @@
       "options": {
         "now": 1760000000,
         "expectedRpId": "mandate.example",
-        "expectedOrigin": "https://mandate.example"
+        "expectedOrigin": "https://mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "-5kczxjjHqKYZzIZMOZt767cu34xh8F3iPxnMp0Fim4",
+            "y": "_9OtaDErNXceQvniISPdVCLquFekWPbgw05UOEpdt6A"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -1115,7 +1275,15 @@
       },
       "options": {
         "now": 1760000000,
-        "expectedRpId": "mandate.example"
+        "expectedRpId": "mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "-5kczxjjHqKYZzIZMOZt767cu34xh8F3iPxnMp0Fim4",
+            "y": "_9OtaDErNXceQvniISPdVCLquFekWPbgw05UOEpdt6A"
+          }
+        ]
       },
       "expect": {
         "ok": true
@@ -1134,7 +1302,15 @@
       },
       "options": {
         "now": 1760000000,
-        "expectedRpId": "mandate.example"
+        "expectedRpId": "mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "-5kczxjjHqKYZzIZMOZt767cu34xh8F3iPxnMp0Fim4",
+            "y": "_9OtaDErNXceQvniISPdVCLquFekWPbgw05UOEpdt6A"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -1154,7 +1330,15 @@
       },
       "options": {
         "now": 1760000000,
-        "expectedRpId": "mandate.example"
+        "expectedRpId": "mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "-5kczxjjHqKYZzIZMOZt767cu34xh8F3iPxnMp0Fim4",
+            "y": "_9OtaDErNXceQvniISPdVCLquFekWPbgw05UOEpdt6A"
+          }
+        ]
       },
       "expect": {
         "ok": false,

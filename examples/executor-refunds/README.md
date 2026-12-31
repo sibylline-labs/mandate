@@ -35,7 +35,7 @@ import { mapRefundScope, REFUND_REGISTRY } from "./scopes.mjs";
 
 const verifier = createMandateVerifier({
   registry: REFUND_REGISTRY,
-  offline: { expectedRpId: "refunds.example" },
+  offline: { expectedRpId: "refunds.example", enrolledRootKeys }, // public JWKs of the passkeys allowed to approve refunds
   signUrl: ({ scope }) => `https://signer.example/mandates/sign?scope=${encodeURIComponent(scope)}`,
 });
 

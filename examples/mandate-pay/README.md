@@ -84,7 +84,10 @@ Link the **AgentCard** (`agentcard`) OAuth2 client account with:
 Health-checks live against `GET /api/v2` and gates every `POST /api/v2/cards` virtual card issuance with Mandate cumulative caps, `Idempotency-Key` protection, and automatic PAN/CVC redaction.
 
 ### Mandate Authority *(Optional Custom Domain Pin)*
-Leave unlinked for Local Executor (`localhost` / `*.localhost`) and Hosted Executor Cloud (`*.executor.website`). Link `mandateAuthority` only if you want to pin a custom self-hosted WebAuthn `expectedRpId`, exact `expectedOrigin`, or an online Tier 2 `authorityUrl`.
+Leave unlinked for Local Executor (`localhost` / `*.localhost`) and Hosted Executor Cloud (`*.executor.website`). Link `mandateAuthority` to name the passkeys you accept, or to pin a custom self-hosted WebAuthn `expectedRpId`, exact `expectedOrigin`, or an online Tier 2 `authorityUrl`.
+
+- **Link it before you connect a live payment rail.** Unlinked, the app accepts any passkey (`allowUnenrolledRoot: true`), so anyone who can call its tools can sign their own spending Mandate.
+- **`enrolledRootKeys`** is a JSON list of the P-256 public JWKs allowed to sign. Once the account is linked, every offline Mandate from another passkey is refused with `root_key_not_enrolled`, and a blank field refuses all of them. If you linked this account before the field existed, fill it in when you upgrade.
 
 ---
 

@@ -13,7 +13,7 @@ import { Recorder, type CampaignResult } from "../lib/report.js";
 import { startWorkerd, type WorkerdServer } from "../lib/workerd.js";
 
 const NODE_SOAK = join(import.meta.dir, "../runtime/soak-node.mjs");
-const OPTIONS = { expectedRpId: RP_ID, expectedOrigin: ORIGIN };
+const OPTIONS = { expectedRpId: RP_ID, expectedOrigin: ORIGIN, allowUnenrolledRoot: true };
 const VERIFY_P99_MS = 10;
 const HOLD_P99_MS = 100;
 const DEPTH = 8;

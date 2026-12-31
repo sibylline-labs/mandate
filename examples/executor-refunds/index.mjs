@@ -110,7 +110,7 @@ async function main() {
   // 3. Executor Approval<Input> + handler guard (Tier 1 offline, zero network calls)
   const verifier = createMandateVerifier({
     registry: REFUND_REGISTRY,
-    offline: { expectedRpId: RP_ID, expectedOrigin: `https://${RP_ID}` },
+    offline: { expectedRpId: RP_ID, expectedOrigin: `https://${RP_ID}`, enrolledRootKeys: [passkey.publicKeyJwk] },
     signUrl: ({ scope }) => `${SIGN_URL_BASE}?scope=${encodeURIComponent(scope)}`,
   });
 

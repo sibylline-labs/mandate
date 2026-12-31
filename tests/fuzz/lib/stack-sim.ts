@@ -214,7 +214,7 @@ export async function cardSchedule(rec: Recorder, seed: number, keys: ReadonlyAr
 /** Sibling chains under one root through one gate, with reused keys, releases, and revocation. */
 export async function gateSchedule(rec: Recorder, seed: number, keys: ReadonlyArray<Key>): Promise<void> {
   const rng = createRng(seed);
-  const gate = createPaymentMandateGate({ now: () => NOW, offline: { expectedRpId: RP_ID, expectedOrigin: ORIGIN } });
+  const gate = createPaymentMandateGate({ now: () => NOW, offline: { expectedRpId: RP_ID, expectedOrigin: ORIGIN, allowUnenrolledRoot: true } });
   const chain = await paymentChain(rng, keys);
   const cap = Math.min(...chain.caps);
   const maxUses = Math.min(...chain.uses);

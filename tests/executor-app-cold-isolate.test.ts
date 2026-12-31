@@ -228,6 +228,7 @@ describe("examples/executor-app cold-isolate durable config", () => {
       expect(slot?.cardinality).toBe("many");
       expect(slot?.definition.auth.config.plain).toEqual([
         "authorityUrl",
+        "enrolledRootKeys",
         "expectedOrigin",
         "expectedRpId",
         "signUrlTemplate",
@@ -254,6 +255,7 @@ describe("examples/executor-app cold-isolate durable config", () => {
           expectedOrigin: origin,
           authorityUrl,
           signUrlTemplate: "https://signer.example.com/sign?scope={scope}",
+          enrolledRootKeys: JSON.stringify([authenticator.publicKeyJwk]),
         },
       };
 
@@ -291,6 +293,24 @@ describe("examples/executor-app cold-isolate durable config", () => {
       expect(blockedWrongRp.status).toBe(403);
       expect(blockedWrongRp.body.ok).toBe(false);
       expect(blockedWrongRp.body.error?._tag).toBe("HostToolBlocked");
+
+      // 2b. A linked account accepts only the passkeys it lists: a stranger's root is refused, and so is every root while the list is blank
+      const stranger = await createSoftAuthenticator({ rpId, origin });
+      const { enrolledRootKeys: _blank, ...unlistedFields } = linkedAccount.fields;
+      const refusals: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
+        [await signRefundProof(stranger, 5000, "0204"), linkedAccount],
+        [validProof, { ...linkedAccount, fields: unlistedFields }],
+      ];
+      for (const [_mandate, account] of refusals) {
+        const refused = await invokeApp(
+          createAppHandler(createMandateDemoApp({ allowInsecureHttp: true })),
+          storage,
+          { operation: "call", tool: "refunds.issue", input: { orderId: "ord_unenrolled", amountCents: 1000, currency: "USD", _mandate } },
+          [account],
+        );
+        expect(refused.status).toBe(403);
+        expect(refused.body.error?._tag).toBe("HostToolBlocked");
+      }
 
       // 3. Cold isolate out-of-bounds call uses linked authorityUrl to mint a real sign_url
       const oobIsolate = createAppHandler(createMandateDemoApp({ allowInsecureHttp: true }));

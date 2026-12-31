@@ -11,6 +11,7 @@
  *  7. Replayed PoP on different path -> 401 pop_request_mismatch
  *  8. Out-of-scope write (POST /v1/transfers) & admin path (GET /v1/admin/keys) -> 403 not_covered
  *  9. Tampered WebAuthn UV=0 assertion -> 401 user_verification_required
+ * 10. Root signed by a passkey nobody enrolled -> 401 root_key_not_enrolled
  */
 
 import assert from "node:assert/strict";
@@ -85,6 +86,7 @@ assert.equal(child.ok, true, "attenuation must succeed");
 const edgeFetch = createEdgeAgentGuard({
   expectedRpId: RP_ID,
   expectedWebAuthnOrigin: WEBAUTHN_ORIGIN,
+  enrolledRootKeys: [passkey.publicKeyJwk],
   expectedRequestOrigin: API_ORIGIN,
   requiredBrowserOrigin: "app.bank.example",
   replayStore: createMemoryReplayStore(),
@@ -232,5 +234,17 @@ const uvZeroJson = await uvZeroRes.json();
 assert.equal(uvZeroRes.status, 401);
 assert.equal(uvZeroJson.code, "user_verification_required");
 console.log("[PASS] Tampered UV=0 WebAuthn assertion -> 401 user_verification_required");
+
+// 10. A valid root from a stranger's passkey, with the right RP ID and origin -> 401 root_key_not_enrolled
+const stranger = await createSoftAuthenticator({ rpId: RP_ID, origin: WEBAUTHN_ORIGIN });
+const strangerRoot = await stranger.signRootProof(rootProof.root.request);
+const signedStranger = await signHttpRequest({ method: "GET", url: accountsUrl }, strangerRoot, orchestratorKp.privateKey, {
+  iat: NOW,
+  jti: "jti-stranger-7",
+});
+const strangerRes = await edgeFetch(new Request(accountsUrl, { method: "GET", headers: signedStranger.headers }));
+assert.equal(strangerRes.status, 401);
+assert.equal((await strangerRes.json()).code, "root_key_not_enrolled");
+console.log("[PASS] Self-signed root from an unenrolled passkey -> 401 root_key_not_enrolled");
 
 console.log("ALL EDGE AGENT AUTH CHECKS PASSED.");

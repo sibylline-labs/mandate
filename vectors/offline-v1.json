@@ -48,7 +48,15 @@
         "now": 1760000000,
         "expectedRpId": "mandate.example",
         "expectedOrigin": "https://mandate.example",
-        "requiredScope": "mandate:work:admin?work_ref=github:acme/repo/pull/1"
+        "requiredScope": "mandate:work:admin?work_ref=github:acme/repo/pull/1",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "K-QYC2umBbLqUKDpt_k_wolc07DnTyVQqogu9KsFFz4",
+            "y": "or5tHdMUyZTxPWjCIrqyjVAmdYPYhxGBepvQwUTI_Wo"
+          }
+        ]
       },
       "expect": {
         "ok": true,
@@ -104,7 +112,15 @@
         "now": 1760000000,
         "expectedRpId": "mandate.example",
         "expectedOrigin": "https://mandate.example",
-        "requiredScope": "mandate:gate:skip?gate=plan-review&work_ref=github:acme/repo/pull/7"
+        "requiredScope": "mandate:gate:skip?gate=plan-review&work_ref=github:acme/repo/pull/7",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "K-QYC2umBbLqUKDpt_k_wolc07DnTyVQqogu9KsFFz4",
+            "y": "or5tHdMUyZTxPWjCIrqyjVAmdYPYhxGBepvQwUTI_Wo"
+          }
+        ]
       },
       "expect": {
         "ok": true,
@@ -160,7 +176,15 @@
       "options": {
         "now": 1760000000,
         "expectedRpId": "mandate.example",
-        "requiredScope": "mandate:file:write?max_bytes=512&path=path:src/core/scope/narrows.ts"
+        "requiredScope": "mandate:file:write?max_bytes=512&path=path:src/core/scope/narrows.ts",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "K-QYC2umBbLqUKDpt_k_wolc07DnTyVQqogu9KsFFz4",
+            "y": "or5tHdMUyZTxPWjCIrqyjVAmdYPYhxGBepvQwUTI_Wo"
+          }
+        ]
       },
       "expect": {
         "ok": true,
@@ -205,7 +229,15 @@
       "options": {
         "now": 1760000000,
         "expectedRpId": "mandate.example",
-        "requiredScope": "mandate:exec:run?argv_sha256=6622718a50ed6939925a475ba1f3d14d48de6488811c2c4da00f5943484d54a0"
+        "requiredScope": "mandate:exec:run?argv_sha256=6622718a50ed6939925a475ba1f3d14d48de6488811c2c4da00f5943484d54a0",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "K-QYC2umBbLqUKDpt_k_wolc07DnTyVQqogu9KsFFz4",
+            "y": "or5tHdMUyZTxPWjCIrqyjVAmdYPYhxGBepvQwUTI_Wo"
+          }
+        ]
       },
       "expect": {
         "ok": true,
@@ -257,7 +289,15 @@
       },
       "options": {
         "now": 1760000000,
-        "expectedRpId": "mandate.example"
+        "expectedRpId": "mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "K-QYC2umBbLqUKDpt_k_wolc07DnTyVQqogu9KsFFz4",
+            "y": "or5tHdMUyZTxPWjCIrqyjVAmdYPYhxGBepvQwUTI_Wo"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -309,7 +349,15 @@
       },
       "options": {
         "now": 1760000000,
-        "expectedRpId": "mandate.example"
+        "expectedRpId": "mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "K-QYC2umBbLqUKDpt_k_wolc07DnTyVQqogu9KsFFz4",
+            "y": "or5tHdMUyZTxPWjCIrqyjVAmdYPYhxGBepvQwUTI_Wo"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -361,7 +409,15 @@
       },
       "options": {
         "now": 1760000000,
-        "expectedRpId": "mandate.example"
+        "expectedRpId": "mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "K-QYC2umBbLqUKDpt_k_wolc07DnTyVQqogu9KsFFz4",
+            "y": "or5tHdMUyZTxPWjCIrqyjVAmdYPYhxGBepvQwUTI_Wo"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -413,7 +469,15 @@
       },
       "options": {
         "now": 1760000000,
-        "expectedRpId": "mandate.example"
+        "expectedRpId": "mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "K-QYC2umBbLqUKDpt_k_wolc07DnTyVQqogu9KsFFz4",
+            "y": "or5tHdMUyZTxPWjCIrqyjVAmdYPYhxGBepvQwUTI_Wo"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -465,7 +529,15 @@
       },
       "options": {
         "now": 1760000000,
-        "expectedRpId": "mandate.example"
+        "expectedRpId": "mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "K-QYC2umBbLqUKDpt_k_wolc07DnTyVQqogu9KsFFz4",
+            "y": "or5tHdMUyZTxPWjCIrqyjVAmdYPYhxGBepvQwUTI_Wo"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -518,7 +590,15 @@
       "options": {
         "now": 1760000000,
         "expectedRpId": "mandate.example",
-        "expectedOrigin": "https://mandate.example"
+        "expectedOrigin": "https://mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "K-QYC2umBbLqUKDpt_k_wolc07DnTyVQqogu9KsFFz4",
+            "y": "or5tHdMUyZTxPWjCIrqyjVAmdYPYhxGBepvQwUTI_Wo"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -570,7 +650,15 @@
       },
       "options": {
         "now": 1760000000,
-        "expectedRpId": "mandate.example"
+        "expectedRpId": "mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "K-QYC2umBbLqUKDpt_k_wolc07DnTyVQqogu9KsFFz4",
+            "y": "or5tHdMUyZTxPWjCIrqyjVAmdYPYhxGBepvQwUTI_Wo"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -622,7 +710,15 @@
       },
       "options": {
         "now": 1760003600,
-        "expectedRpId": "mandate.example"
+        "expectedRpId": "mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "K-QYC2umBbLqUKDpt_k_wolc07DnTyVQqogu9KsFFz4",
+            "y": "or5tHdMUyZTxPWjCIrqyjVAmdYPYhxGBepvQwUTI_Wo"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -677,7 +773,15 @@
       },
       "options": {
         "now": 1760000600,
-        "expectedRpId": "mandate.example"
+        "expectedRpId": "mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "K-QYC2umBbLqUKDpt_k_wolc07DnTyVQqogu9KsFFz4",
+            "y": "or5tHdMUyZTxPWjCIrqyjVAmdYPYhxGBepvQwUTI_Wo"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -731,7 +835,15 @@
       },
       "options": {
         "now": 1760000000,
-        "expectedRpId": "mandate.example"
+        "expectedRpId": "mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "K-QYC2umBbLqUKDpt_k_wolc07DnTyVQqogu9KsFFz4",
+            "y": "or5tHdMUyZTxPWjCIrqyjVAmdYPYhxGBepvQwUTI_Wo"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -785,7 +897,15 @@
       },
       "options": {
         "now": 1760000000,
-        "expectedRpId": "mandate.example"
+        "expectedRpId": "mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "K-QYC2umBbLqUKDpt_k_wolc07DnTyVQqogu9KsFFz4",
+            "y": "or5tHdMUyZTxPWjCIrqyjVAmdYPYhxGBepvQwUTI_Wo"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -839,7 +959,15 @@
       },
       "options": {
         "now": 1760000000,
-        "expectedRpId": "mandate.example"
+        "expectedRpId": "mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "K-QYC2umBbLqUKDpt_k_wolc07DnTyVQqogu9KsFFz4",
+            "y": "or5tHdMUyZTxPWjCIrqyjVAmdYPYhxGBepvQwUTI_Wo"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -893,7 +1021,15 @@
       },
       "options": {
         "now": 1760000000,
-        "expectedRpId": "mandate.example"
+        "expectedRpId": "mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "K-QYC2umBbLqUKDpt_k_wolc07DnTyVQqogu9KsFFz4",
+            "y": "or5tHdMUyZTxPWjCIrqyjVAmdYPYhxGBepvQwUTI_Wo"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -949,7 +1085,15 @@
       },
       "options": {
         "now": 1760000000,
-        "expectedRpId": "mandate.example"
+        "expectedRpId": "mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "K-QYC2umBbLqUKDpt_k_wolc07DnTyVQqogu9KsFFz4",
+            "y": "or5tHdMUyZTxPWjCIrqyjVAmdYPYhxGBepvQwUTI_Wo"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -1003,7 +1147,15 @@
       },
       "options": {
         "now": 1760000000,
-        "expectedRpId": "mandate.example"
+        "expectedRpId": "mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "K-QYC2umBbLqUKDpt_k_wolc07DnTyVQqogu9KsFFz4",
+            "y": "or5tHdMUyZTxPWjCIrqyjVAmdYPYhxGBepvQwUTI_Wo"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -1057,7 +1209,15 @@
       },
       "options": {
         "now": 1760000000,
-        "expectedRpId": "mandate.example"
+        "expectedRpId": "mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "K-QYC2umBbLqUKDpt_k_wolc07DnTyVQqogu9KsFFz4",
+            "y": "or5tHdMUyZTxPWjCIrqyjVAmdYPYhxGBepvQwUTI_Wo"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -1111,7 +1271,15 @@
       },
       "options": {
         "now": 1760000000,
-        "expectedRpId": "mandate.example"
+        "expectedRpId": "mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "K-QYC2umBbLqUKDpt_k_wolc07DnTyVQqogu9KsFFz4",
+            "y": "or5tHdMUyZTxPWjCIrqyjVAmdYPYhxGBepvQwUTI_Wo"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -1155,7 +1323,15 @@
       },
       "options": {
         "now": 1760000000,
-        "expectedRpId": "mandate.example"
+        "expectedRpId": "mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "K-QYC2umBbLqUKDpt_k_wolc07DnTyVQqogu9KsFFz4",
+            "y": "or5tHdMUyZTxPWjCIrqyjVAmdYPYhxGBepvQwUTI_Wo"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -1210,7 +1386,15 @@
       "options": {
         "now": 1760000000,
         "expectedRpId": "mandate.example",
-        "requiredScope": "mandate:gate:skip?gate=final-gates&work_ref=github:acme/repo/pull/7"
+        "requiredScope": "mandate:gate:skip?gate=final-gates&work_ref=github:acme/repo/pull/7",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "K-QYC2umBbLqUKDpt_k_wolc07DnTyVQqogu9KsFFz4",
+            "y": "or5tHdMUyZTxPWjCIrqyjVAmdYPYhxGBepvQwUTI_Wo"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -1256,11 +1440,366 @@
       },
       "options": {
         "now": 1760000000,
-        "expectedRpId": "mandate.example"
+        "expectedRpId": "mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "K-QYC2umBbLqUKDpt_k_wolc07DnTyVQqogu9KsFFz4",
+            "y": "or5tHdMUyZTxPWjCIrqyjVAmdYPYhxGBepvQwUTI_Wo"
+          }
+        ]
       },
       "expect": {
         "ok": false,
         "code": "missing_cnf_jwk"
+      }
+    },
+    {
+      "id": "root_key_not_enrolled",
+      "proof": {
+        "version": "mandate-proof@1",
+        "root": {
+          "request": {
+            "request_id": "01J00000000000000000000101",
+            "iat": 1759999970,
+            "exp": 1760003600,
+            "max_depth": 2,
+            "max_uses": 10,
+            "scopes": [
+              "mandate:role:tpm@2?work_ref=github:acme/repo"
+            ],
+            "principal": {
+              "_tag": "member",
+              "member_id": "mem_01J00000000000000000000001"
+            },
+            "cnf": {
+              "jwk": {
+                "kty": "EC",
+                "crv": "P-256",
+                "x": "oHoHem5uMV1eX0ZJxzvOfvMGEz-m5RB9H1vfYYKNgFA",
+                "y": "wtaF3XEqFEIUqbpNgVsqvv5ICtxEYWt6Tbs2CmP8bkM"
+              }
+            }
+          },
+          "public_key_jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "K-QYC2umBbLqUKDpt_k_wolc07DnTyVQqogu9KsFFz4",
+            "y": "or5tHdMUyZTxPWjCIrqyjVAmdYPYhxGBepvQwUTI_Wo"
+          },
+          "webauthn": {
+            "rpId": "mandate.example",
+            "credentialId": "cred-vector-root-1",
+            "authenticatorData": "Tlxc65dW-v3cbiL_8ahhFQMM0k3cJRKXn4Lk1axvKYMFAAAAAQ",
+            "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiQWNKRlNoS2VHYXhldk44b3ZUVlh2ZmJydF8zY3ZTUTZkSWFiSzVGRTBiUSIsIm9yaWdpbiI6Imh0dHBzOi8vbWFuZGF0ZS5leGFtcGxlIn0",
+            "signature": "MEUCIGbmBchDsfh6_kGv42H_8Dm-WtFrnhANiUkTqFIU4wnoAiEA9ooDEdUFkrusHN0b0sJ7lkp09jl7ACnDY3KK-Y6yIW4"
+          }
+        },
+        "links": []
+      },
+      "options": {
+        "now": 1760000000,
+        "expectedRpId": "mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "oHoHem5uMV1eX0ZJxzvOfvMGEz-m5RB9H1vfYYKNgFA",
+            "y": "wtaF3XEqFEIUqbpNgVsqvv5ICtxEYWt6Tbs2CmP8bkM"
+          }
+        ]
+      },
+      "expect": {
+        "ok": false,
+        "code": "root_key_not_enrolled"
+      }
+    },
+    {
+      "id": "root_key_not_enrolled_delegated",
+      "proof": {
+        "version": "mandate-proof@1",
+        "root": {
+          "request": {
+            "request_id": "01J00000000000000000000101",
+            "iat": 1759999970,
+            "exp": 1760003600,
+            "max_depth": 2,
+            "max_uses": 10,
+            "scopes": [
+              "mandate:role:tpm@2?work_ref=github:acme/repo"
+            ],
+            "principal": {
+              "_tag": "member",
+              "member_id": "mem_01J00000000000000000000001"
+            },
+            "cnf": {
+              "jwk": {
+                "kty": "EC",
+                "crv": "P-256",
+                "x": "oHoHem5uMV1eX0ZJxzvOfvMGEz-m5RB9H1vfYYKNgFA",
+                "y": "wtaF3XEqFEIUqbpNgVsqvv5ICtxEYWt6Tbs2CmP8bkM"
+              }
+            }
+          },
+          "public_key_jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "K-QYC2umBbLqUKDpt_k_wolc07DnTyVQqogu9KsFFz4",
+            "y": "or5tHdMUyZTxPWjCIrqyjVAmdYPYhxGBepvQwUTI_Wo"
+          },
+          "webauthn": {
+            "rpId": "mandate.example",
+            "credentialId": "cred-vector-root-1",
+            "authenticatorData": "Tlxc65dW-v3cbiL_8ahhFQMM0k3cJRKXn4Lk1axvKYMFAAAAAQ",
+            "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiQWNKRlNoS2VHYXhldk44b3ZUVlh2ZmJydF8zY3ZTUTZkSWFiSzVGRTBiUSIsIm9yaWdpbiI6Imh0dHBzOi8vbWFuZGF0ZS5leGFtcGxlIn0",
+            "signature": "MEUCIGbmBchDsfh6_kGv42H_8Dm-WtFrnhANiUkTqFIU4wnoAiEA9ooDEdUFkrusHN0b0sJ7lkp09jl7ACnDY3KK-Y6yIW4"
+          }
+        },
+        "links": [
+          "eyJhbGciOiJFUzI1NiIsInR5cCI6Im1hbmRhdGUtbGluaytqd3MifQ.eyJjbmYiOnsiandrIjp7ImNydiI6IlAtMjU2Iiwia3R5IjoiRUMiLCJ4Ijoick15dlZVRmdfTGRvS04yM1VKYnNySDFLTnlCQmFSRFpCMEJ5ZGRBVTNvRSIsInkiOiJKZWNNal9CVktmQm01T21hYjhqMVRXZGJJUVFKRmJnclozYW5wVVVmT3ZJIn19LCJleHAiOjE3NjAwMDE4MDAsImlhdCI6MTc2MDAwMDAwMCwibWF4X2RlcHRoIjoxLCJtYXhfdXNlcyI6MywicGFyZW50X2RpZ2VzdCI6IkFjSkZTaEtlR2F4ZXZOOG92VFZYdmZicnRfM2N2U1E2ZElhYks1RkUwYlEiLCJzY29wZXMiOlsibWFuZGF0ZTpnYXRlOnNraXA_Z2F0ZT1wbGFuLXJldmlldyZ3b3JrX3JlZj1naXRodWI6YWNtZS9yZXBvL3B1bGwvNyJdfQ.M8f9k_RXNPfNdvfEzxDWK_aUBim4jCv9s6-HGSCOvmjepynRg03WLyqD2BgFTvVBboBd3Qf7ShPXu83Yckds_w"
+        ]
+      },
+      "options": {
+        "now": 1760000000,
+        "expectedRpId": "mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "oHoHem5uMV1eX0ZJxzvOfvMGEz-m5RB9H1vfYYKNgFA",
+            "y": "wtaF3XEqFEIUqbpNgVsqvv5ICtxEYWt6Tbs2CmP8bkM"
+          }
+        ]
+      },
+      "expect": {
+        "ok": false,
+        "code": "root_key_not_enrolled"
+      }
+    },
+    {
+      "id": "root_key_no_enrolled_keys_configured",
+      "proof": {
+        "version": "mandate-proof@1",
+        "root": {
+          "request": {
+            "request_id": "01J00000000000000000000101",
+            "iat": 1759999970,
+            "exp": 1760003600,
+            "max_depth": 2,
+            "max_uses": 10,
+            "scopes": [
+              "mandate:role:tpm@2?work_ref=github:acme/repo"
+            ],
+            "principal": {
+              "_tag": "member",
+              "member_id": "mem_01J00000000000000000000001"
+            },
+            "cnf": {
+              "jwk": {
+                "kty": "EC",
+                "crv": "P-256",
+                "x": "oHoHem5uMV1eX0ZJxzvOfvMGEz-m5RB9H1vfYYKNgFA",
+                "y": "wtaF3XEqFEIUqbpNgVsqvv5ICtxEYWt6Tbs2CmP8bkM"
+              }
+            }
+          },
+          "public_key_jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "K-QYC2umBbLqUKDpt_k_wolc07DnTyVQqogu9KsFFz4",
+            "y": "or5tHdMUyZTxPWjCIrqyjVAmdYPYhxGBepvQwUTI_Wo"
+          },
+          "webauthn": {
+            "rpId": "mandate.example",
+            "credentialId": "cred-vector-root-1",
+            "authenticatorData": "Tlxc65dW-v3cbiL_8ahhFQMM0k3cJRKXn4Lk1axvKYMFAAAAAQ",
+            "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiQWNKRlNoS2VHYXhldk44b3ZUVlh2ZmJydF8zY3ZTUTZkSWFiSzVGRTBiUSIsIm9yaWdpbiI6Imh0dHBzOi8vbWFuZGF0ZS5leGFtcGxlIn0",
+            "signature": "MEUCIGbmBchDsfh6_kGv42H_8Dm-WtFrnhANiUkTqFIU4wnoAiEA9ooDEdUFkrusHN0b0sJ7lkp09jl7ACnDY3KK-Y6yIW4"
+          }
+        },
+        "links": []
+      },
+      "options": {
+        "now": 1760000000,
+        "expectedRpId": "mandate.example"
+      },
+      "expect": {
+        "ok": false,
+        "code": "root_key_not_enrolled"
+      }
+    },
+    {
+      "id": "root_key_empty_enrolled_list_beats_opt_out",
+      "proof": {
+        "version": "mandate-proof@1",
+        "root": {
+          "request": {
+            "request_id": "01J00000000000000000000101",
+            "iat": 1759999970,
+            "exp": 1760003600,
+            "max_depth": 2,
+            "max_uses": 10,
+            "scopes": [
+              "mandate:role:tpm@2?work_ref=github:acme/repo"
+            ],
+            "principal": {
+              "_tag": "member",
+              "member_id": "mem_01J00000000000000000000001"
+            },
+            "cnf": {
+              "jwk": {
+                "kty": "EC",
+                "crv": "P-256",
+                "x": "oHoHem5uMV1eX0ZJxzvOfvMGEz-m5RB9H1vfYYKNgFA",
+                "y": "wtaF3XEqFEIUqbpNgVsqvv5ICtxEYWt6Tbs2CmP8bkM"
+              }
+            }
+          },
+          "public_key_jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "K-QYC2umBbLqUKDpt_k_wolc07DnTyVQqogu9KsFFz4",
+            "y": "or5tHdMUyZTxPWjCIrqyjVAmdYPYhxGBepvQwUTI_Wo"
+          },
+          "webauthn": {
+            "rpId": "mandate.example",
+            "credentialId": "cred-vector-root-1",
+            "authenticatorData": "Tlxc65dW-v3cbiL_8ahhFQMM0k3cJRKXn4Lk1axvKYMFAAAAAQ",
+            "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiQWNKRlNoS2VHYXhldk44b3ZUVlh2ZmJydF8zY3ZTUTZkSWFiSzVGRTBiUSIsIm9yaWdpbiI6Imh0dHBzOi8vbWFuZGF0ZS5leGFtcGxlIn0",
+            "signature": "MEUCIGbmBchDsfh6_kGv42H_8Dm-WtFrnhANiUkTqFIU4wnoAiEA9ooDEdUFkrusHN0b0sJ7lkp09jl7ACnDY3KK-Y6yIW4"
+          }
+        },
+        "links": []
+      },
+      "options": {
+        "now": 1760000000,
+        "expectedRpId": "mandate.example",
+        "enrolledRootKeys": [],
+        "allowUnenrolledRoot": true
+      },
+      "expect": {
+        "ok": false,
+        "code": "root_key_not_enrolled"
+      }
+    },
+    {
+      "id": "valid_enrolled_key_among_several",
+      "proof": {
+        "version": "mandate-proof@1",
+        "root": {
+          "request": {
+            "request_id": "01J00000000000000000000101",
+            "iat": 1759999970,
+            "exp": 1760003600,
+            "max_depth": 2,
+            "max_uses": 10,
+            "scopes": [
+              "mandate:role:tpm@2?work_ref=github:acme/repo"
+            ],
+            "principal": {
+              "_tag": "member",
+              "member_id": "mem_01J00000000000000000000001"
+            },
+            "cnf": {
+              "jwk": {
+                "kty": "EC",
+                "crv": "P-256",
+                "x": "oHoHem5uMV1eX0ZJxzvOfvMGEz-m5RB9H1vfYYKNgFA",
+                "y": "wtaF3XEqFEIUqbpNgVsqvv5ICtxEYWt6Tbs2CmP8bkM"
+              }
+            }
+          },
+          "public_key_jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "K-QYC2umBbLqUKDpt_k_wolc07DnTyVQqogu9KsFFz4",
+            "y": "or5tHdMUyZTxPWjCIrqyjVAmdYPYhxGBepvQwUTI_Wo"
+          },
+          "webauthn": {
+            "rpId": "mandate.example",
+            "credentialId": "cred-vector-root-1",
+            "authenticatorData": "Tlxc65dW-v3cbiL_8ahhFQMM0k3cJRKXn4Lk1axvKYMFAAAAAQ",
+            "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiQWNKRlNoS2VHYXhldk44b3ZUVlh2ZmJydF8zY3ZTUTZkSWFiSzVGRTBiUSIsIm9yaWdpbiI6Imh0dHBzOi8vbWFuZGF0ZS5leGFtcGxlIn0",
+            "signature": "MEUCIGbmBchDsfh6_kGv42H_8Dm-WtFrnhANiUkTqFIU4wnoAiEA9ooDEdUFkrusHN0b0sJ7lkp09jl7ACnDY3KK-Y6yIW4"
+          }
+        },
+        "links": []
+      },
+      "options": {
+        "now": 1760000000,
+        "expectedRpId": "mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "oHoHem5uMV1eX0ZJxzvOfvMGEz-m5RB9H1vfYYKNgFA",
+            "y": "wtaF3XEqFEIUqbpNgVsqvv5ICtxEYWt6Tbs2CmP8bkM"
+          },
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "K-QYC2umBbLqUKDpt_k_wolc07DnTyVQqogu9KsFFz4",
+            "y": "or5tHdMUyZTxPWjCIrqyjVAmdYPYhxGBepvQwUTI_Wo"
+          }
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "depth": 0
+      }
+    },
+    {
+      "id": "valid_unenrolled_root_opted_out",
+      "proof": {
+        "version": "mandate-proof@1",
+        "root": {
+          "request": {
+            "request_id": "01J00000000000000000000101",
+            "iat": 1759999970,
+            "exp": 1760003600,
+            "max_depth": 2,
+            "max_uses": 10,
+            "scopes": [
+              "mandate:role:tpm@2?work_ref=github:acme/repo"
+            ],
+            "principal": {
+              "_tag": "member",
+              "member_id": "mem_01J00000000000000000000001"
+            },
+            "cnf": {
+              "jwk": {
+                "kty": "EC",
+                "crv": "P-256",
+                "x": "oHoHem5uMV1eX0ZJxzvOfvMGEz-m5RB9H1vfYYKNgFA",
+                "y": "wtaF3XEqFEIUqbpNgVsqvv5ICtxEYWt6Tbs2CmP8bkM"
+              }
+            }
+          },
+          "public_key_jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "K-QYC2umBbLqUKDpt_k_wolc07DnTyVQqogu9KsFFz4",
+            "y": "or5tHdMUyZTxPWjCIrqyjVAmdYPYhxGBepvQwUTI_Wo"
+          },
+          "webauthn": {
+            "rpId": "mandate.example",
+            "credentialId": "cred-vector-root-1",
+            "authenticatorData": "Tlxc65dW-v3cbiL_8ahhFQMM0k3cJRKXn4Lk1axvKYMFAAAAAQ",
+            "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiQWNKRlNoS2VHYXhldk44b3ZUVlh2ZmJydF8zY3ZTUTZkSWFiSzVGRTBiUSIsIm9yaWdpbiI6Imh0dHBzOi8vbWFuZGF0ZS5leGFtcGxlIn0",
+            "signature": "MEUCIGbmBchDsfh6_kGv42H_8Dm-WtFrnhANiUkTqFIU4wnoAiEA9ooDEdUFkrusHN0b0sJ7lkp09jl7ACnDY3KK-Y6yIW4"
+          }
+        },
+        "links": []
+      },
+      "options": {
+        "now": 1760000000,
+        "expectedRpId": "mandate.example",
+        "allowUnenrolledRoot": true
+      },
+      "expect": {
+        "ok": true,
+        "depth": 0
       }
     }
   ]

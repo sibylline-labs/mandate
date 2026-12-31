@@ -25,11 +25,13 @@ const mandate = createMcpMandateMiddleware({
     }
     return null;
   },
-  offline: { expectedRpId: "example.com" },
+  offline: { expectedRpId: "example.com", enrolledRootKeys },
   signUrl: ({ scope }) => `https://signer.example.com/sign?scope=${encodeURIComponent(scope)}`,
 });
 
 const guardedFetch = mandate.wrapFetchHandler(upstreamMcpHandler);
 ```
+
+`offline.enrolledRootKeys` lists the P-256 public JWKs of the passkeys your users enrolled, or is a function that looks them up per root. A root signed by any other key is refused with `root_key_not_enrolled` and charges no use. **With no keys configured, every offline proof is refused.** `offline.allowUnenrolledRoot: true` accepts any passkey instead, so anyone who can call a tool can grant themselves any scope: use it only for demos. Versions up to 0.4 accepted any passkey, so set `enrolledRootKeys` when you upgrade.
 
 Full specification and examples: https://github.com/sibylline-labs/mandate

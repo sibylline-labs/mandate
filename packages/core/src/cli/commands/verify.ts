@@ -14,6 +14,7 @@ import {
 } from "../../core/index.js";
 import { boolFlag, intFlag, parseCliArgs, strFlag } from "../args.js";
 import { printError, readJsonFile, type CliIo } from "../format.js";
+import { readRootKeyPolicy, ROOT_KEY_FLAGS, ROOT_KEY_USAGE } from "../root-keys.js";
 
 const VERIFY_FLAGS = {
   scope: { type: "string" },
@@ -22,6 +23,7 @@ const VERIFY_FLAGS = {
   now: { type: "string" },
   jwks: { type: "string" },
   "org-id": { type: "string" },
+  ...ROOT_KEY_FLAGS,
   issuer: { type: "string" },
   "allow-insecure-http": { type: "boolean" },
   json: { type: "boolean" },
@@ -56,7 +58,7 @@ export async function runVerify(argv: ReadonlyArray<string>, io: CliIo): Promise
   const json = boolFlag(parsed, "json");
   const file = parsed.positionals[0];
   if (!file) {
-    io.stderr("Usage: mandate verify <proof-or-stamp.json> [--scope <scope>] [--rp-id <rpId>] [--origin <origin>] [--now <epoch>] [--jwks <file|url>] [--json]");
+    io.stderr(`Usage: mandate verify <proof-or-stamp.json> ${ROOT_KEY_USAGE} [--scope <scope>] [--rp-id <rpId>] [--origin <origin>] [--now <epoch>] [--jwks <file|url>] [--json]`);
     return 2;
   }
 
@@ -73,8 +75,21 @@ export async function runVerify(argv: ReadonlyArray<string>, io: CliIo): Promise
   }
   const doc = loaded.data;
 
+  const rootKeys = readRootKeyPolicy(parsed);
+  if (!rootKeys.ok) {
+    printError(io, "invalid_public_key", rootKeys.error, json);
+    return 2;
+  }
+
   const jwksSource = strFlag(parsed, "jwks");
-  if (jwksSource !== undefined || (isRecord(doc) && typeof doc.attestation === "string" && doc.version === undefined)) {
+  const isStamp = jwksSource !== undefined || (isRecord(doc) && typeof doc.attestation === "string" && doc.version === undefined);
+  const isLegacy = isRecord(doc) && doc.version === MANDATE_LEGACY_PROOF_VERSION;
+  if ((isStamp || isLegacy) && rootKeys.policy.enrolledRootKeys !== undefined) {
+    printError(io, "invalid_structure", `--enrolled-key applies only to ${MANDATE_OFFLINE_PROOF_VERSION} documents`, json);
+    return 2;
+  }
+
+  if (isStamp) {
     const jwksLoaded =
       jwksSource === undefined ? { ok: true as const, data: null } : await loadJwks(jwksSource, boolFlag(parsed, "allow-insecure-http"));
     if (!jwksLoaded.ok) {
@@ -97,7 +112,7 @@ export async function runVerify(argv: ReadonlyArray<string>, io: CliIo): Promise
     return check.verified ? 0 : 1;
   }
 
-  if (isRecord(doc) && doc.version === MANDATE_LEGACY_PROOF_VERSION) {
+  if (isLegacy) {
     const rpId = strFlag(parsed, "rp-id");
     const origin = strFlag(parsed, "origin");
     const res = await verifyAttestationBundle(doc, {
@@ -120,6 +135,7 @@ export async function runVerify(argv: ReadonlyArray<string>, io: CliIo): Promise
     ...(origin !== undefined ? { expectedOrigin: origin } : {}),
     ...(now !== undefined ? { now } : {}),
     ...(scope !== undefined ? { requiredScope: scope } : {}),
+    ...rootKeys.policy,
   });
 
   if (json) {

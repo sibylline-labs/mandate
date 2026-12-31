@@ -25,6 +25,8 @@ npm start
 6. **Fail-closed tamper check**: A 1-byte signature mutation returns `invalid_signature` with `sign_url: null` and never reaches upstream.
 7. **Tier 2 online spend**: Sending an `mnd_` bearer handle in `X-Mandate` spends atomically via `createMemoryAuthority`, verifies the JWKS `MandateStamp`, strips `X-Mandate` before upstream, refuses a second spend (`exhausted`), and never echoes the bearer handle.
 
+The gateway accepts roots only from the passkeys passed as `enrolledRootKeys`. With none, it refuses every offline proof (`root_key_not_enrolled`).
+
 ## Wire Formats Supported
 
 - **MCP `_meta`**: `params._meta.mandate` (Tier 1 proof JSON object or Tier 2 `mnd_` handle string)

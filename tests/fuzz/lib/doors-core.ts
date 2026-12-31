@@ -302,7 +302,7 @@ export async function validatorDoors(o: Oracle): Promise<void> {
 
 export async function delegationDoors(o: Oracle): Promise<void> {
   const [holder, leaf, next] = (await newKeys(3)) as [Key, Key, Key];
-  const opts = { now: NOW, expectedRpId: RP_ID, expectedOrigin: ORIGIN };
+  const opts = { now: NOW, expectedRpId: RP_ID, expectedOrigin: ORIGIN, allowUnenrolledRoot: true };
   const base = rootRequest({ scopes: [TOOL], max_depth: 2, max_uses: 5, cnf: { jwk: leaf.jwk } });
   const proof = await forgeRoot(holder, base);
   const priv = await m.exportPrivateJwk(leaf.privateKey).catch(() => null);
@@ -393,7 +393,8 @@ export async function execDoors(o: Oracle): Promise<void> {
       o.same(`exec ${name} exit`, exit, wantExit);
       o.same(`exec ${name} effect`, effects(), wantCode === "ran" && argv === command ? "a; echo $HOME" : "");
     };
-    const offline = ["--proof", proof, "--rp-id", RP_ID, "--origin", ORIGIN, "--now", String(NOW)];
+    const anyKey = "--allow-unenrolled-root";
+    const offline = ["--proof", proof, anyKey, "--rp-id", RP_ID, "--origin", ORIGIN, "--now", String(NOW)];
     const pin = `mandate:exec:run?argv_sha256=${digest}`;
     await go("pinned", 0, "ran", [...offline, "--scope", pin]);
     await go("placeholder", 0, "ran", [...offline, "--scope", "mandate:exec:run?argv_sha256={argv_sha256}"]);
@@ -402,10 +403,27 @@ export async function execDoors(o: Oracle): Promise<void> {
     await go("arguments joined", 1, "argv_sha256_mismatch", [...offline, "--scope", pin], [command.join(" ")]);
     await go("uncovered command", 1, "not_covered", [...offline, "--scope", "mandate:exec:run"], ["/bin/sh", "-c", `echo x > ${ran}`]);
     await go("malformed scope", 1, "scope_unregistered", [...offline, "--scope", "nope"]);
-    await go("another relying party", 1, "rp_id_mismatch", [...offline.slice(0, 2), "--rp-id", "evil.test", "--now", String(NOW), "--scope", pin]);
-    await go("another origin", 1, "origin_mismatch", [...offline.slice(0, 2), "--origin", "https://evil.test", "--now", String(NOW), "--scope", pin]);
-    await go("expired", 1, "expired", ["--proof", proof, "--scope", pin, "--now", String(NOW + 3600)]);
+    await go("another relying party", 1, "rp_id_mismatch", [...offline.slice(0, 3), "--rp-id", "evil.test", "--now", String(NOW), "--scope", pin]);
+    await go("another origin", 1, "origin_mismatch", [...offline.slice(0, 3), "--origin", "https://evil.test", "--now", String(NOW), "--scope", pin]);
+    await go("expired", 1, "expired", ["--proof", proof, anyKey, "--scope", pin, "--now", String(NOW + 3600)]);
     await go("bad clock", 2, "invalid_structure", ["--proof", proof, "--scope", pin, "--now", "1e9"]);
+    // The root's passkey must be named, or any passkey explicitly allowed.
+    const [stranger] = (await newKeys(1)) as [Key];
+    const keyFile = (name: string, data: unknown): string => { const path = join(dir, name); writeFileSync(path, JSON.stringify(data)); return path; };
+    const mine = keyFile("mine.json", holder.jwk);
+    const theirs = keyFile("theirs.json", [stranger.jwk]);
+    const keyed = (...flags: ReadonlyArray<string>): ReadonlyArray<string> => ["--proof", proof, "--now", String(NOW), "--scope", pin, ...flags];
+    await go("no enrolled key", 1, "root_key_not_enrolled", keyed());
+    await go("another enrolled key", 1, "root_key_not_enrolled", keyed("--enrolled-key", theirs));
+    await go("the enrolled key", 0, "ran", keyed("--enrolled-key", mine));
+    await go("one of two key files", 0, "ran", keyed("--enrolled-key", theirs, "--enrolled-key", mine));
+    await go("both key flags", 2, "invalid_public_key", keyed("--enrolled-key", mine, anyKey));
+    await go("no key file", 2, "invalid_public_key", keyed("--enrolled-key", join(dir, "none")));
+    const said: Array<string> = [];
+    await runCli(["exec", ...keyed("--enrolled-key", join(dir, "none")), "--", ...command], { stdout: () => {}, stderr: (l) => void said.push(l), env: {} });
+    o.same("exec names the unreadable key file", said.join("").includes("ENOENT"), true);
+    await go("a key file without a key", 2, "invalid_public_key", keyed("--enrolled-key", keyFile("bad.json", [holder.jwk, { kty: "RSA" }])));
+    await go("an enrolled key for the Authority", 2, "invalid_structure", ["--authority", "https://a.test", "--scope", pin, "--enrolled-key", mine], command, { MANDATE_HANDLE: "mnd_x" });
     await go("no proof file", 2, "invalid_format", ["--proof", join(dir, "none"), "--scope", pin, "--now", "1"]);
     await go("both sources", 2, "invalid_structure", ["--proof", proof, "--authority", "https://a.test", "--scope", pin]);
     await go("no source", 2, "invalid_structure", ["--scope", pin]);

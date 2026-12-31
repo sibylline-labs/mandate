@@ -44,7 +44,7 @@ async function readBody(req) {
   return Buffer.concat(chunks);
 }
 
-export async function startMcpGateway({ expectedRpId, expectedOrigin, authority, signUrlBase }) {
+export async function startMcpGateway({ expectedRpId, expectedOrigin, enrolledRootKeys, authority, signUrlBase }) {
   const upstreamLog = [];
 
   async function upstreamHandler(request) {
@@ -94,7 +94,7 @@ export async function startMcpGateway({ expectedRpId, expectedOrigin, authority,
   const middleware = createMcpMandateMiddleware({
     registry: GATEWAY_REGISTRY,
     scopeMapper: mapToolToScope,
-    offline: { expectedRpId, expectedOrigin },
+    offline: { expectedRpId, expectedOrigin, enrolledRootKeys: enrolledRootKeys ?? [] },
     online: { authority, verifyStamp: { enabled: true }, defaultSession: "session:mcp-client-1" },
     signUrl: ({ scope }) => `${signUrlBase}?scope=${encodeURIComponent(scope)}`,
   });

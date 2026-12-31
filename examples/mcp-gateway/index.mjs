@@ -60,6 +60,7 @@ async function main() {
   const gateway = await startMcpGateway({
     expectedRpId: RP_ID,
     expectedOrigin: ORIGIN,
+    enrolledRootKeys: [passkey.publicKeyJwk],
     authority,
     signUrlBase: SIGN_URL_BASE,
   });

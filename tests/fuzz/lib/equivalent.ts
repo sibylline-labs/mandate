@@ -476,10 +476,9 @@ const GROUPS: ReadonlyArray<readonly [reason: string, ids: ReadonlyArray<string>
     ],
   ],
   [
-    "Verifying the proof has already refused a scope or a root key that does not decode.",
+    "Verifying the proof has already refused a scope that does not decode.",
     [
       "packages/payments/src/card-verify.ts explainUncovered check-off `decoded === null`",
-      "packages/payments/src/card-verify.ts verifyCardAuthorization check-off `rootKey === null`",
     ],
   ],
   [

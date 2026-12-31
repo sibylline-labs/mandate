@@ -21,7 +21,7 @@ export async function unknownConstraint({ passkey, agent }: World): Promise<Scen
   const asOpenMandate = viCheckConstraints(constraints, GIFT_CARDS, { isOpenMandate: true });
 
   const scope = `mandate:payments:spend?currency=GBP&max=${CAP}&no_gift_cards=true`;
-  const code = await verifySpend(await passkey.signRootProof(rootRequest([scope], agent)), GIFT_CARDS);
+  const code = await verifySpend({ passkey }, await passkey.signRootProof(rootRequest([scope], agent)), GIFT_CARDS);
 
   return {
     id: "unknown-constraint",
@@ -76,7 +76,7 @@ export async function unguardedSigning({ passkey, agent }: World): Promise<Scena
   const provider = ap2CheckAmountRange(CAP, SIGNED);
 
   const root = await passkey.signRootProof(rootRequest([spend(CAP)], agent));
-  const attenuated = await attenuateOfflineProof(root, agent.keys.privateKey, { scopes: [spend(SIGNED)] }, offlineOptions);
+  const attenuated = await attenuateOfflineProof(root, agent.keys.privateKey, { scopes: [spend(SIGNED)] }, offlineOptions({ passkey }));
   const attenuatedCode = attenuated.ok ? "ok" : attenuated.code;
   const forged = await signCompactEs256Jws(
     {
@@ -90,7 +90,7 @@ export async function unguardedSigning({ passkey, agent }: World): Promise<Scena
     agent.keys.privateKey,
     { typ: "mandate-link+jws" },
   );
-  const forgedCode = await verifySpend({ ...root, links: [forged] }, SIGNED);
+  const forgedCode = await verifySpend({ passkey }, { ...root, links: [forged] }, SIGNED);
 
   return {
     id: "unguarded-signing",

@@ -18,7 +18,7 @@ describe("golden vectors (Bun runtime)", () => {
       httpPop: load("http-pop.json"),
     });
     expect(summary.failures).toEqual([]);
-    expect(summary.total).toBe(72);
+    expect(summary.total).toBe(80);
     expect(summary.passed).toBe(summary.total);
     expect(summary.strictWire).toBe(39);
   });

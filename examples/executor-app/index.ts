@@ -54,7 +54,7 @@ function createMandateOperations(runtime: DemoRuntimeState, baseConfig: Resolved
     async (ctx: MandateAppMutationContext, input) => {
       const updated = ctx.sql.transaction((tx) => {
         const current =
-          readPersistedConfig(tx) ?? resolveAccountFallbackConfig(baseConfig, ctx.app.accounts.mandateAuthority);
+          readPersistedConfig(tx, ctx.app.accounts.mandateAuthority) ?? resolveAccountFallbackConfig(baseConfig, ctx.app.accounts.mandateAuthority);
         const next: ResolvedDemoAppConfig = {
           ...current,
           ...(input.authorityUrl !== undefined ? { authorityUrl: input.authorityUrl.trim() || null } : {}),
@@ -235,10 +235,11 @@ export function createMandateDemoApp(initialConfig?: MandateDemoAppConfig) {
   let lastAccountKey: string | null = null;
   return defineApp(mandateAppRequirements, async (ctx) => {
     const accountPatch = extractAccountConfig(ctx.app.accounts.mandateAuthority);
-    const accountKey = accountPatch === null ? null : JSON.stringify(accountPatch);
+    const linkedConfig = resolveAccountFallbackConfig(baseConfig, ctx.app.accounts.mandateAuthority);
+    const accountKey = accountPatch === null ? null : JSON.stringify([accountPatch, linkedConfig.enrolledRootKeys]);
     if (accountKey !== lastAccountKey) {
       lastAccountKey = accountKey;
-      runtime.syncConfig(resolveAccountFallbackConfig(baseConfig, ctx.app.accounts.mandateAuthority));
+      runtime.syncConfig(linkedConfig);
     }
     return { tools: guardedTools };
   });

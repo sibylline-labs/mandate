@@ -18,7 +18,7 @@ test("golden vectors pass 100% in Node.js runtime", async () => {
     httpPop: load("http-pop.json"),
   });
   assert.deepEqual(summary.failures, []);
-  assert.equal(summary.total, 72);
+  assert.equal(summary.total, 80);
   assert.equal(summary.passed, summary.total);
   assert.equal(summary.strictWire, 39);
 });
