@@ -156,7 +156,26 @@ const { stamp, jwks } = golden("stamp-v1.json") as { stamp: Json; jwks: Json };
 cases.push({ id: "stamp_granted_use_keys", kind: "stamp", stamp: { ...stamp, _tag: "granted", used_at: NOW }, jwks, expect: accepted });
 cases.push({ id: "stamp_unknown_key", kind: "stamp", stamp: { ...stamp, nbf: NOW }, jwks, expect: refused("malformed") });
 
-// 6. A bounded replay store never forgets an unexpired nonce
+// 6. The signed use attestation: its token type, and claims it does not declare. Every token is validly signed.
+const { attestation: _signed, id: mandate_id, ...bound } = stamp;
+const issuerJwks = { keys: [{ ...agentJwk, kid: "strict-wire-issuer" }] };
+const useHeader = { alg: "ES256", kid: "strict-wire-issuer", typ: "mandate-use+jws" };
+const { typ: _typ, ...untyped } = useHeader;
+const required = { ...bound, mandate_id, iat: NOW };
+const use = { ...required, iss: `https://${RP_ID}`, org_id: "org_01J00000000000000000000901" };
+const useCases: ReadonlyArray<readonly [string, Json, Json, Json]> = [
+  ["attestation_declared_claims", useHeader, use, accepted],
+  ["attestation_optional_claims_absent", useHeader, required, accepted],
+  ["attestation_unknown_nbf", useHeader, { ...use, nbf: NOW + 300 }, refused("malformed")],
+  ["attestation_unknown_aud", useHeader, { ...use, aud: "api.example.com" }, refused("malformed")],
+  ["attestation_typ_of_another_class", { ...useHeader, typ: "mandate-card-receipt+jws" }, use, refused("malformed")],
+  ["attestation_typ_missing", untyped, use, refused("malformed")],
+];
+for (const [id, header, payload, expect] of useCases) {
+  cases.push({ id, kind: "stamp", stamp: { ...stamp, attestation: await signJws(header, payload) }, jwks: issuerJwks, expect });
+}
+
+// 7. A bounded replay store never forgets an unexpired nonce
 cases.push({
   id: "replay_store_full_refuses",
   kind: "replay",

@@ -238,9 +238,16 @@ export async function stampDoors(o: Oracle): Promise<void> {
   await check("another kid", "unknown_key", { ...fields, attestation: await signed({}, { ...header, kid: "k9" }) });
   await check("unusable key", "unknown_key", good, { keys: [{ ...key.jwk, kid: "k1", d: key.jwk.x }] });
   await check("off-curve key", "unknown_key", good, { keys: [{ ...key.jwk, kid: "k1", y: key.jwk.x }] });
-  await check("no kid", "malformed", { ...fields, attestation: await signed({}, { alg: "ES256" }) });
-  await check("empty kid", "malformed", { ...fields, attestation: await signed({}, { alg: "ES256", kid: "" }) });
-  await check("alg none", "malformed", { ...fields, attestation: await signed({}, { alg: "none", kid: "k1" }) });
+  await check("no kid", "malformed", { ...fields, attestation: await signed({}, { ...header, kid: undefined }) });
+  await check("empty kid", "malformed", { ...fields, attestation: await signed({}, { ...header, kid: "" }) });
+  await check("alg none", "malformed", { ...fields, attestation: await signed({}, { ...header, alg: "none" }) });
+  for (const typ of ["mandate-card-receipt+jws", "mandate-link+jws", "MANDATE-USE+JWS", "JWT", undefined]) {
+    await check(`typ ${typ ?? "missing"}`, "malformed", { ...fields, attestation: await signed({}, { ...header, typ }) });
+  }
+  for (const claim of [{ nbf: NOW + 60 }, { exp: NOW - 60 }, { aud: "x" }]) {
+    await check(`undeclared ${Object.keys(claim)[0]}`, "malformed", { ...fields, attestation: await signed(claim) });
+  }
+  await check("undeclared claim, signed by another key", "bad_signature", { ...fields, attestation: await signed({ aud: "x" }, header, other) });
   await check("payload is not json", "malformed", { ...fields, attestation: `${good.attestation.split(".")[0]}.AAAA.AAAA` });
   await check("not a stamp", "malformed", { ...good, id: "x" });
   await check("short signature", "bad_signature", { ...fields, attestation: `${good.attestation.slice(0, good.attestation.lastIndexOf("."))}.${m.base64UrlEncode(new Uint8Array(63).fill(1))}` });

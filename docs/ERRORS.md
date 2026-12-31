@@ -215,8 +215,8 @@ The issuer JWKS document was missing, `null`, or could not be fetched.
 **Fix:** Ensure `/.well-known/jwks.json` is reachable and returns a valid JWK set.
 
 ### `malformed`
-The stamp carries an undeclared key, or its compact JWS attestation is not a well-formed ES256 token with a `kid` header.
-**Fix:** Verify the stamp JSON and attestation field were not corrupted.
+The stamp carries an undeclared key, or its attestation is not a well-formed compact ES256 JWS with a `kid` header and `typ: "mandate-use+jws"`, or the signed payload carries a claim other than `use_id`, `mandate_id`, `root_id`, `scope`, `chain_digest`, `iat`, `iss`, and `org_id`.
+**Fix:** Verify the stamp JSON and attestation field were not corrupted. If you run the issuer, sign attestations with that `typ` and only those claims.
 
 ### `unknown_key`
 No EC P-256 ES256 key in the JWKS matches the attestation JWS `kid`.

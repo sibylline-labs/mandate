@@ -167,7 +167,8 @@ export async function middlewareDoors(o: Oracle): Promise<void> {
 
   // Only an unknown key is worth a second fetch of the key set.
   const grant = { _tag: "granted", id: "01J00000000000000000000001", use_id: "01J00000000000000000000001", root_id: "01J00000000000000000000001", scope: TOOL, chain_digest: "a".repeat(43), attestation: "", used_at: NOW } as const;
-  const attestation = await forgeJws(holder, { alg: "ES256", kid: "k" }, { ...grant, mandate_id: grant.id });
+  const { use_id, root_id, scope, chain_digest } = grant;
+  const attestation = await forgeJws(holder, { alg: "ES256", kid: "k", typ: "mandate-use+jws" }, { use_id, mandate_id: grant.id, root_id, scope, chain_digest, iat: NOW });
   const [other] = (await newKeys(1)) as [Key];
   for (const [name, jwk, want, fetches] of [["bad signature", other.jwk, "bad_signature", 1], ["unknown key", null, "unknown_key", 2]] as const) {
     let count = 0;

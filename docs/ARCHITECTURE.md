@@ -103,6 +103,8 @@ To prevent bearer replay of a stolen `mandate-proof@1` bundle across HTTP reques
 
 Online authorities issue bearer handles (`mnd_<orgUlid>_<43-char-secret>`) and one-time claim tokens (`mct_<43-char-secret>`), storing only SHA-256 hashes. Spending a use returns a `MandateStamp` containing a compact ES256 JWS (`typ: "mandate-use+jws"`) verifiable against `/.well-known/jwks.json` via `verifyMandateStamp()`.
 
+The signed payload is a closed set: `use_id`, `mandate_id`, `root_id`, `scope`, `chain_digest`, `iat`, and optionally `iss` and `org_id`. `verifyMandateStamp()` refuses any other claim as `malformed`, because it may be a constraint the issuer relied on. An issuer can start signing a new claim only once the verifiers that read its stamps run a release that declares it.
+
 ### Spend Holds
 
 `max_uses` counts purchases; a spend hold bounds their total. For a scope whose registry entry has an integer `max` parameter, every hop of the delegation line keeps `settled + active holds <= max`, in integer minor units.
