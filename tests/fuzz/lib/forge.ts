@@ -12,6 +12,7 @@ import {
   rootRequestDigest,
   sha256,
   sha256Base64Url,
+  sha256Hex,
   utf8Encode,
   type MandateOfflineProof,
   type MandateRootRequest,
@@ -118,6 +119,20 @@ export async function forgeRoot(holder: Key, request: unknown, parts: Partial<{ 
     },
     links: [],
   };
+}
+
+/** An object nested `levels` deep, counting itself. */
+export function nested(levels: number): Record<string, unknown> {
+  let value: Record<string, unknown> = {};
+  for (let i = 1; i < levels; i += 1) value = { a: value };
+  return value;
+}
+
+/** Sign a `mandate-offline-proof@1` root over `payload`, whatever the authenticator saw. */
+export async function forgeLegacyRoot(holder: Key, payload: unknown, parts: Partial<{ flags: number; origin: string }> = {}) {
+  const text = canonicalJson(payload);
+  const assertion = await forgeAssertion(holder, { authData: await authDataFor(RP_ID, parts.flags ?? 5), clientData: clientDataFor(await sha256Base64Url(text), parts.origin) });
+  return { payload, statement_sha256: await sha256Hex(text), public_key_jwk: holder.jwk, webauthn: { credentialId: "Yw", rpId: RP_ID, ...assertion } };
 }
 
 export const LINK_HEADER = { alg: "ES256", typ: "mandate-link+jws" } as const;

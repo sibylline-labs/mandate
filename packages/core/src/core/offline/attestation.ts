@@ -10,6 +10,7 @@ import {
   verifyWebAuthnAssertion,
 } from "../crypto/index.js";
 import { hasOnlyKeys, PUBLIC_JWK_KEYS } from "../claims/closed.js";
+import { exceedsJsonDepth } from "../encoding/canonical-json.js";
 import { base64UrlEncode, canonicalJson, hexEncode } from "../encoding/index.js";
 import type { OfflineErrorCode } from "../errors/index.js";
 import { BUNDLE_KEYS, CHILD_KEYS, LEGACY_ROOT_KEYS, OFFLINE_WEBAUTHN_KEYS } from "./keys.js";
@@ -21,6 +22,9 @@ import {
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** Levels of nesting a legacy root may use, itself included. */
+const MAX_ROOT_DEPTH = 256;
 
 export interface VerifyAttestationOptions {
   readonly expectedRpId?: string;
@@ -58,6 +62,10 @@ export async function verifyAttestationBundle(
     (isP256PublicJwk(root.public_key_jwk) && !hasOnlyKeys(root.public_key_jwk, PUBLIC_JWK_KEYS))
   ) {
     return fail("root.structure", "invalid_structure", "Undeclared key on the bundle, root, or root.webauthn");
+  }
+
+  if (exceedsJsonDepth(root, MAX_ROOT_DEPTH)) {
+    return fail("root.structure", "invalid_structure", `Root nests more than ${MAX_ROOT_DEPTH} levels deep`);
   }
 
   const computedHash = await sha256(canonicalJson(root.payload));

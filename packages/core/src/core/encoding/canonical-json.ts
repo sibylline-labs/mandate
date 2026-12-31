@@ -21,5 +21,16 @@ export function canonicalJson(value: unknown): string {
   return `{${entries.join(",")}}`;
 }
 
+/**
+ * Return `true` when objects and arrays in `value` nest more than `limit` levels deep.
+ *
+ * `canonicalJson` recurses once per level, so a verifier calls this first on untrusted input.
+ * It recurses at most `limit` times itself.
+ */
+export function exceedsJsonDepth(value: unknown, limit: number): boolean {
+  if (value === null || typeof value !== "object") return false;
+  return limit === 0 || Object.values(value).some((item) => exceedsJsonDepth(item, limit - 1));
+}
+
 /** Alias preserving compatibility with existing Mandate consumers. */
 export const mandateCanonicalJson = canonicalJson;
