@@ -42,4 +42,4 @@ bun run stress:dos --inject leak
 
 ## Continuous integration
 
-`.github/workflows/adversarial-soak.yml` runs the smoke and mutation jobs on pull requests. Nightly, on a version tag, and on dispatch it also runs 12 million ledger seeds over 64 shards, and checks from the attestations that no shard skipped any.
+`.github/workflows/adversarial-soak.yml` runs the smoke and mutation jobs on pull requests. Nightly, before a release, and on dispatch it also runs 12 million ledger seeds over 64 shards, and checks from the attestations that no shard skipped any.
