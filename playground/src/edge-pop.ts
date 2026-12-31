@@ -13,6 +13,7 @@ import {
   MANDATE_PROOF_HEADER,
   signHttpRequest,
   verifyHttpRequest,
+  type HttpRequestLike,
   type MandateOfflineProof,
   type MemoryReplayStore,
   type SignedHttpRequest,
@@ -31,6 +32,8 @@ export interface EdgePopRunContext {
   readonly proof: MandateOfflineProof;
   readonly holder: EphemeralHolderKey;
   readonly rpId: string;
+  /** Exact WebAuthn origin the root passkey assertion must have been signed on. */
+  readonly origin: string;
   readonly targetUrl: string;
   readonly altPathUrl: string;
 }
@@ -73,6 +76,14 @@ export class EdgePopController {
     this.lastAccepted = null;
   }
 
+  private verify(request: HttpRequestLike, ctx: EdgePopRunContext): Promise<VerifyHttpRequestResult> {
+    return verifyHttpRequest(request, {
+      expectedRpId: ctx.rpId,
+      expectedWebAuthnOrigin: ctx.origin,
+      replayStore: this.replayStore,
+    });
+  }
+
   async run(scenario: EdgePopScenario, ctx: EdgePopRunContext): Promise<EdgePopOutcome> {
     if (scenario === "authorized-get") {
       const signed = await signHttpRequest(
@@ -81,9 +92,9 @@ export class EdgePopController {
         ctx.holder.privateKey,
       );
       const t0 = performance.now();
-      const result = await verifyHttpRequest(
+      const result = await this.verify(
         { method: "GET", url: ctx.targetUrl, headers: signed.headers },
-        { expectedRpId: ctx.rpId, replayStore: this.replayStore },
+        ctx,
       );
       const elapsedMs = performance.now() - t0;
       if (result.ok) {
@@ -106,9 +117,9 @@ export class EdgePopController {
         ctx.holder.privateKey,
       );
       const t0 = performance.now();
-      const result = await verifyHttpRequest(
+      const result = await this.verify(
         { method: "GET", url: ctx.altPathUrl, headers: signed.headers },
-        { expectedRpId: ctx.rpId, replayStore: this.replayStore },
+        ctx,
       );
       return {
         scenario,
@@ -127,9 +138,9 @@ export class EdgePopController {
         ctx.holder.privateKey,
       );
       const t0 = performance.now();
-      const result = await verifyHttpRequest(
+      const result = await this.verify(
         { method: "GET", url: ctx.targetUrl, headers: { [MANDATE_PROOF_HEADER]: signed.proofHeader } },
-        { expectedRpId: ctx.rpId, replayStore: this.replayStore },
+        ctx,
       );
       return {
         scenario,
@@ -149,7 +160,7 @@ export class EdgePopController {
       );
       const mutatedPop = flipPopSignatureByte(signed.pop);
       const t0 = performance.now();
-      const result = await verifyHttpRequest(
+      const result = await this.verify(
         {
           method: "GET",
           url: ctx.targetUrl,
@@ -158,7 +169,7 @@ export class EdgePopController {
             [MANDATE_POP_HEADER]: mutatedPop,
           },
         },
-        { expectedRpId: ctx.rpId, replayStore: this.replayStore },
+        ctx,
       );
       return {
         scenario,
@@ -182,9 +193,9 @@ export class EdgePopController {
       throw new Error("Sign a proof covering the Edge URL first to test jti replay.");
     }
     const t0 = performance.now();
-    const result = await verifyHttpRequest(
+    const result = await this.verify(
       { method: "GET", url: replayTarget.url, headers: replayTarget.signed.headers },
-      { expectedRpId: ctx.rpId, replayStore: this.replayStore },
+      ctx,
     );
     return {
       scenario,
