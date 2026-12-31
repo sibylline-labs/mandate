@@ -7,6 +7,7 @@ package.json                        # Root Bun/npm workspace scripts & devDepend
 eris.config.ts                      # CI gates and source paths, read as text
 pragma.ts                           # Architecture rules; each packages/*/pragma.ts declares its package
 REVIEW.md                           # Review criteria for pull requests
+.claude/surfaces.yml                # Security-critical paths a pull request is checked against
 packages/core/
 ├── package.json                    # @sibylline-labs/mandate ("dependencies": {})
 ├── tsconfig.json                   # Full package ESM build -> dist/ (.js + .d.ts)
@@ -182,6 +183,6 @@ scripts/
 ├── generate-vectors.ts             # deterministic golden vector generator
 └── test-workerd.ts                 # bundles all packages into workerd (zero nodejs_compat) + a Durable Object spend-hold race
 tests/                              # Bun unit/integration/CLI/OpenAPI/package tests, seeded spend schedules and the strict-wire vector generator (support/), Node/Bun runners, e2e/{clean-room-examples,executor-live,playground-webauthn}.test.ts
-docs/                               # ARCHITECTURE.md, THREAT-MODEL.md, ERRORS.md, dev/LAYOUT.md, openapi/mandate-v1.yaml
+docs/                               # ARCHITECTURE.md, THREAT-MODEL.md, ERRORS.md, dev/LAYOUT.md, dev/surfaces/ (defect classes per surface), openapi/mandate-v1.yaml
 .github/workflows/                  # ci.yml (cross-runtime PR gates) & release.yml (OIDC npm publish)
 ```
