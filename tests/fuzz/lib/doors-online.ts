@@ -31,9 +31,9 @@ export async function onlineGateDoors(o: Oracle): Promise<void> {
   const digest = async (nodes: ReadonlyArray<Claims>): Promise<string> => m.mandateChainDigest(await Promise.all(nodes.map((n) => m.mandateNodeDigest(n))));
   const grantFor = async (nodes: ReadonlyArray<Claims>, over: Partial<m.MandateUseGranted> = {}): Promise<m.MandateUseGranted> => {
     const leaf = nodes.at(-1)!;
-    const fields = { id: leaf.id, use_id: ulid(9), root_id: nodes[0]!.id, scope: leaf.scopes[0]!, chain_digest: await digest(nodes) };
-    const attestation = await forgeJws(issuer, { alg: "ES256", kid: "k", typ: "mandate-use+jws" }, { ...fields, mandate_id: fields.id, iss: "https://a.test", org_id: "org_1" });
-    return { _tag: "granted", ...fields, attestation, used_at: NOW, ...over };
+    const shared = { use_id: ulid(9), root_id: nodes[0]!.id, scope: leaf.scopes[0]!, chain_digest: await digest(nodes) };
+    const attestation = await forgeJws(issuer, { alg: "ES256", kid: "k", typ: "mandate-use+jws" }, { ...shared, mandate_id: leaf.id, iat: NOW, iss: "https://a.test", org_id: "org_1" });
+    return { _tag: "granted", id: leaf.id, ...shared, attestation, used_at: NOW, ...over };
   };
   let uses = 0;
   type Use = () => unknown;
