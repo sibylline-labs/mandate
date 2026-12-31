@@ -420,7 +420,7 @@ export async function execDoors(o: Oracle): Promise<void> {
     await go("both key flags", 2, "invalid_public_key", keyed("--enrolled-key", mine, anyKey));
     await go("no key file", 2, "invalid_public_key", keyed("--enrolled-key", join(dir, "none")));
     const said: Array<string> = [];
-    await runCli(["exec", ...keyed("--enrolled-key", join(dir, "none")), "--", "true"], { stdout: () => {}, stderr: (l) => void said.push(l), env: {} });
+    await runCli(["exec", ...keyed("--enrolled-key", join(dir, "none")), "--", ...command], { stdout: () => {}, stderr: (l) => void said.push(l), env: {} });
     o.same("exec names the unreadable key file", said.join("").includes("ENOENT"), true);
     await go("a key file without a key", 2, "invalid_public_key", keyed("--enrolled-key", keyFile("bad.json", [holder.jwk, { kty: "RSA" }])));
     await go("an enrolled key for the Authority", 2, "invalid_structure", ["--authority", "https://a.test", "--scope", pin, "--enrolled-key", mine], command, { MANDATE_HANDLE: "mnd_x" });
