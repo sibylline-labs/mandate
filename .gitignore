@@ -3,7 +3,9 @@ dist/
 packages/*/dist/
 playground/dist/
 .cloudflare/
-.claude/
+# Only the surface registry is tracked; the rest of .claude/ is local state.
+.claude/*
+!.claude/surfaces.yml
 data/scratch/
 data/workerd-test/
 *.tgz

@@ -1,0 +1,75 @@
+# Tier-1 surfaces for the per-PR surface-conformance check. A change that touches
+# one of these paths is graded against its surface before it merges.
+
+surfaces:
+  crypto-and-wire:
+    paths:
+      - packages/core/src/core/crypto/**
+      - packages/core/src/core/claims/**
+      - packages/core/src/core/offline/**
+      - packages/core/src/core/http/**
+      - packages/core/src/core/encoding/**
+      - packages/core/src/core/online/**
+    class_taxonomy: docs/dev/surfaces/crypto-and-wire.md
+    one_way_unlock:
+      merge:
+        - adversarial-review
+    description: |
+      Every byte a verifier trusts: ES256 and WebAuthn checks, strict DER,
+      base64url and canonical JSON, wire claim validation, the offline chain
+      verifier, HTTP proof-of-possession with its replay store, and online stamp
+      verification. A lenient parse or a skipped check accepts a forged, replayed
+      or widened mandate.
+
+  scope-lattice:
+    paths:
+      - packages/core/src/core/scope/**
+    class_taxonomy: docs/dev/surfaces/scope-lattice.md
+    one_way_unlock:
+      merge:
+        - adversarial-review
+    description: |
+      The scope grammar, the verb registries, and the narrows() partial order that
+      decides whether a child mandate stays inside its parent. A wrong answer lets
+      a delegate widen its own authority with valid signatures.
+
+  spend-ledger:
+    paths:
+      - packages/core/src/core/spend/**
+      - packages/payments/src/**
+    class_taxonomy: docs/dev/surfaces/spend-ledger.md
+    one_way_unlock:
+      merge:
+        - adversarial-review
+    description: |
+      Cumulative spend holds and the payment rails that charge them: the hold
+      planner, ledger and stores, the payment gate, and card authorization. A
+      race, a missed cap or an early release spends money past a signed limit.
+
+  middleware-auth:
+    paths:
+      - packages/mcp/src/**
+      - packages/executor/src/**
+    class_taxonomy: docs/dev/surfaces/middleware-auth.md
+    one_way_unlock:
+      merge:
+        - adversarial-review
+    description: |
+      The MCP and Executor middleware in front of a tool call: credential
+      extraction and stripping, verification, approvals and use counting. A path
+      that skips verification runs the tool unauthorized, and a leaked handle is
+      a live credential.
+
+  playground-and-lab:
+    paths:
+      - playground/src/**
+      - packages/lab/src/**
+    class_taxonomy: docs/dev/surfaces/playground-and-lab.md
+    one_way_unlock:
+      merge:
+        - adversarial-review
+    description: |
+      Public demonstrations of the security claims: passkey signing and tamper
+      checks in the playground, and the comparison scenarios in the lab. A defect
+      signs something the person was not shown, or publishes a claim the packages
+      do not hold.

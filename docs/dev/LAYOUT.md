@@ -7,6 +7,7 @@ package.json                        # Root Bun/npm workspace scripts & devDepend
 eris.config.ts                      # CI gates and source paths, read as text
 pragma.ts                           # Architecture rules; each packages/*/pragma.ts declares its package
 REVIEW.md                           # Review criteria for pull requests
+.claude/surfaces.yml                # Security-critical paths a pull request is checked against
 packages/core/
 ├── package.json                    # @sibylline-labs/mandate ("dependencies": {})
 ├── tsconfig.json                   # Full package ESM build -> dist/ (.js + .d.ts)
@@ -190,6 +191,6 @@ tests/fuzz/                         # Seeded adversarial suite against packages/
 ├── lib/                            # generators, reference models, mutants, shrinker and attestations
 ├── runtime/                        # code run inside Node, workerd and Chromium
 └── wycheproof/                     # vendored Project Wycheproof vectors
-docs/                               # ARCHITECTURE.md, THREAT-MODEL.md, ERRORS.md, dev/LAYOUT.md, openapi/mandate-v1.yaml
+docs/                               # ARCHITECTURE.md, THREAT-MODEL.md, ERRORS.md, dev/LAYOUT.md, dev/surfaces/ (defect classes per surface), openapi/mandate-v1.yaml
 .github/workflows/                  # ci.yml (cross-runtime PR gates), adversarial-soak.yml (PR smoke; full soak nightly and before a release) & release.yml (OIDC npm publish, after the soak)
 ```
