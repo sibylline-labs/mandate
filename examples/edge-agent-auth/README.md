@@ -14,6 +14,7 @@ Standalone zero-dependency Fetch / Cloudflare Worker edge verifier demonstrating
    - PoP replayed on another path -> `401 pop_request_mismatch`
    - Out-of-scope write (`POST /v1/transfers`) or path (`GET /v1/admin/keys`) -> `403 not_covered`
    - Tampered `UV=0` assertion -> `401 user_verification_required`
+   - Valid root signed by a passkey nobody enrolled -> `401 root_key_not_enrolled`
 
 ## Run Locally (`< 10 seconds`, Node >= 20)
 
@@ -34,5 +35,7 @@ npx cf auth login
 npx cf deploy --dry-run   # build and check without uploading
 npx cf deploy
 ```
+
+The default export has no enrolled passkeys, so it refuses every request. Export `createEdgeAgentGuard({ enrolledRootKeys, ... })` with the public JWKs your users enrolled, or a function that looks them up, before you send it traffic.
 
 For multi-POP production replay prevention, pass a Durable Object or KV-backed `ReplayStore` into `createEdgeAgentGuard({ replayStore })`.

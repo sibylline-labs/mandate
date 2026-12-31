@@ -33,6 +33,10 @@ Verification floor:
 4. When `rpId` is pinned, `authenticatorData[0..32]` must equal `SHA-256(UTF-8(rpId))`.
 5. The ECDSA P-256 signature (ASN.1 DER converted strictly to 64-byte IEEE P1363; raw P1363 only with `allowRawP1363: true`) must verify over `authenticatorData || SHA-256(clientDataJSON)`.
 
+### Enrolled Root Keys
+
+The proof carries the root's public key, so the checks above prove that some passkey signed, not whose. `verifyOfflineProof` then compares that key's `x` and `y` with `enrolledRootKeys`: a list of P-256 public JWKs, or a function that returns them for one root. It does this before it reads links, expiry, or scope, and refuses with `root_key_not_enrolled`. With no keys configured it refuses every root, unless the caller sets `allowUnenrolledRoot: true` ([threat model, section 3.8](THREAT-MODEL.md#38-self-signed-roots)).
+
 ## 3. Scope Grammar & `narrows()` Lattice
 
 ### Grammar
@@ -102,6 +106,8 @@ To prevent bearer replay of a stolen `mandate-proof@1` bundle across HTTP reques
 ## 7. Tier 2 Online Authority & `MandateStamp`
 
 Online authorities issue bearer handles (`mnd_<orgUlid>_<43-char-secret>`) and one-time claim tokens (`mct_<43-char-secret>`), storing only SHA-256 hashes. Spending a use returns a `MandateStamp` containing a compact ES256 JWS (`typ: "mandate-use+jws"`) verifiable against `/.well-known/jwks.json` via `verifyMandateStamp()`.
+
+The signed payload is a closed set: `use_id`, `mandate_id`, `root_id`, `scope`, `chain_digest`, `iat`, and optionally `iss` and `org_id`. `verifyMandateStamp()` refuses any other claim as `malformed`, because it may be a constraint the issuer relied on. An issuer can start signing a new claim only once the verifiers that read its stamps run a release that declares it.
 
 ### Spend Holds
 

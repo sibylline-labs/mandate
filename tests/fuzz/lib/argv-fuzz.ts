@@ -39,7 +39,7 @@ export async function fuzzExec(rec: Recorder, start: number, count: number): Pro
     const proof = join(dir, `${seed}.json`);
     writeFileSync(proof, JSON.stringify(await forgeRoot(holder, rootRequest({ scopes: [`mandate:exec:run?argv_sha256=${digest}`] }))));
     const run = async (argv: ReadonlyArray<string>, scope: string): Promise<{ readonly out: string; readonly exit: number }> => {
-      const proc = Bun.spawn(["node", BIN, "exec", "--proof", proof, "--rp-id", RP_ID, "--origin", ORIGIN, "--now", String(NOW), "--scope", scope, "--", ...program, ...argv], { stdout: "pipe", stderr: "pipe" });
+      const proc = Bun.spawn(["node", BIN, "exec", "--proof", proof, "--rp-id", RP_ID, "--origin", ORIGIN, "--allow-unenrolled-root", "--now", String(NOW), "--scope", scope, "--", ...program, ...argv], { stdout: "pipe", stderr: "pipe" });
       const [out, exit] = await Promise.all([new Response(proc.stdout).text(), proc.exited]);
       return { out, exit };
     };

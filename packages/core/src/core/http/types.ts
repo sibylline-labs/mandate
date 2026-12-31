@@ -10,6 +10,7 @@ import type { VerifyHttpErrorCode } from "../errors/index.js";
 import type {
   EffectiveLeafTerms,
   MandateOfflineLinkPayload,
+  RootKeyPolicy,
   VerifyCheck,
 } from "../offline/index.js";
 import type { MandateNarrowsCtx } from "../scope/index.js";
@@ -106,7 +107,7 @@ export interface SignedHttpRequest {
   readonly chainDigest: string;
 }
 
-export interface VerifyHttpRequestOptions extends MandateNarrowsCtx {
+export interface VerifyHttpRequestOptions extends MandateNarrowsCtx, RootKeyPolicy {
   /** Expected WebAuthn relying-party ID for the root passkey assertion. */
   readonly expectedRpId?: string;
   /** Expected WebAuthn ceremony origin (`clientData.origin`) for the root assertion. */

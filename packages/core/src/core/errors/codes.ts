@@ -75,6 +75,7 @@ export const OFFLINE_ERROR_CODES = [
   "direct_root_only",
   "scope_unregistered",
   "missing_cnf_jwk",
+  "root_key_not_enrolled",
   "argv_sha256_mismatch",
 ] as const;
 export type OfflineErrorCode = (typeof OFFLINE_ERROR_CODES)[number];

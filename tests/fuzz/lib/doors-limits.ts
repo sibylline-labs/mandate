@@ -12,7 +12,7 @@ import type { Oracle } from "./oracle.js";
 
 const TOOL = "mandate:tool:call?tool=pay";
 const HANDLE = m.formatMandateHandle("01J00000000000000000000001", "Q".repeat(43));
-const OFFLINE = { expectedRpId: RP_ID, expectedOrigin: ORIGIN };
+const OFFLINE = { expectedRpId: RP_ID, expectedOrigin: ORIGIN, allowUnenrolledRoot: true };
 
 type Try = (proof: unknown, now?: number) => Promise<string>;
 
@@ -78,6 +78,10 @@ export async function offlineUseDoors(o: Oracle): Promise<void> {
     await see("a mandate still live after pruning", "ok", c(roots[1], NOW + 9));
     await see("two hops need two counters", "offline_use_capacity tamper", make({ maxLocalUseEntries: 1 })(middle.proof));
     await see("two hops in two counters", "ok", make({ maxLocalUseEntries: 2 })(middle.proof));
+    // Only the configured passkeys may sign a root, and a refused one takes no counter.
+    const keyed = make({ enrolledRootKeys: [holder.jwk], maxLocalUseEntries: 1 });
+    await see("a root from another passkey", "root_key_not_enrolled tamper", keyed(await forgeRoot(sub, request())));
+    await see("an enrolled root", "ok", keyed(root));
     await see("a limit that is not a number", "offline_use_capacity tamper", make({ maxLocalUseEntries: Number.NaN })(root));
   }
 }
@@ -167,7 +171,8 @@ export async function middlewareDoors(o: Oracle): Promise<void> {
 
   // Only an unknown key is worth a second fetch of the key set.
   const grant = { _tag: "granted", id: "01J00000000000000000000001", use_id: "01J00000000000000000000001", root_id: "01J00000000000000000000001", scope: TOOL, chain_digest: "a".repeat(43), attestation: "", used_at: NOW } as const;
-  const attestation = await forgeJws(holder, { alg: "ES256", kid: "k" }, { ...grant, mandate_id: grant.id });
+  const { use_id, root_id, scope, chain_digest } = grant;
+  const attestation = await forgeJws(holder, { alg: "ES256", kid: "k", typ: "mandate-use+jws" }, { use_id, mandate_id: grant.id, root_id, scope, chain_digest, iat: NOW });
   const [other] = (await newKeys(1)) as [Key];
   for (const [name, jwk, want, fetches] of [["bad signature", other.jwk, "bad_signature", 1], ["unknown key", null, "unknown_key", 2]] as const) {
     let count = 0;
@@ -260,7 +265,7 @@ export async function execLimitDoors(o: Oracle): Promise<void> {
       const exit = await runCli(["exec", ...args], { stdout: (l) => void lines.push(l), stderr: (l) => void lines.push(l), env: {} });
       return `${exit} ${/"code": "([a-z0-9_]+)"/.exec(lines.join("\n"))?.[1] ?? (lines.length === 0 ? "ran" : "usage")}`;
     };
-    const base = ["--proof", proof, "--now", String(NOW), "--json"];
+    const base = ["--proof", proof, "--allow-unenrolled-root", "--now", String(NOW), "--json"];
     o.same("exec with an unknown flag", await run(["--nope", "--", "true"]), "2 usage");
     o.same("exec under a verb with no command pin", await run([...base, "--scope", TOOL, "--", "true"]), "0 ran");
     o.same("exec passes on the exit code", await run([...base, "--scope", TOOL, "--", "false"]), "1 ran");

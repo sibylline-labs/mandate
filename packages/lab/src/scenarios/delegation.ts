@@ -32,14 +32,14 @@ export async function multiHopDelegation({ passkey, user, agent, subAgent }: Wor
     root,
     agent.keys.privateKey,
     { scopes: [spend(TASK_LIMIT)], cnf: { jwk: subAgent.jwk } },
-    offlineOptions,
+    offlineOptions({ passkey }),
   );
   if (!hop1.ok) throw new LabError("lab_scenario_failed", `Mandate refused a valid first hop: ${hop1.code}`);
-  const hop2 = await attenuateOfflineProof(hop1.proof, subAgent.keys.privateKey, { scopes: [spend(TASK_SPEND)] }, offlineOptions);
+  const hop2 = await attenuateOfflineProof(hop1.proof, subAgent.keys.privateKey, { scopes: [spend(TASK_SPEND)] }, offlineOptions({ passkey }));
   if (!hop2.ok) throw new LabError("lab_scenario_failed", `Mandate refused a valid second hop: ${hop2.code}`);
-  const inTask = await verifySpend(hop2.proof, TASK_SPEND);
-  const overreach = await verifySpend(hop1.proof, OVERREACH);
-  const widened = await attenuateOfflineProof(hop1.proof, subAgent.keys.privateKey, { scopes: [spend(OVERREACH)] }, offlineOptions);
+  const inTask = await verifySpend({ passkey }, hop2.proof, TASK_SPEND);
+  const overreach = await verifySpend({ passkey }, hop1.proof, OVERREACH);
+  const widened = await attenuateOfflineProof(hop1.proof, subAgent.keys.privateKey, { scopes: [spend(OVERREACH)] }, offlineOptions({ passkey }));
   const widenedCode = widened.ok ? "ok" : widened.code;
 
   return {

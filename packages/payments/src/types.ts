@@ -37,7 +37,6 @@ export type PaymentErrorCode = (typeof PAYMENT_ERROR_CODES)[number];
 export const CARD_DECLINE_CODES = [
   "invalid_authorization_request",
   "unsupported_transaction",
-  "root_key_not_enrolled",
   "currency_not_allowed",
   "merchant_not_allowed",
   "mcc_not_allowed",

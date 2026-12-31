@@ -253,7 +253,7 @@ describe("Crossmint & AgentCard Mandate adapters — multi-hop caps, PoP, idempo
     });
     const mock = createMockCrossmintRail({ verifyUserJwt: (jwt: string) => rs256.verifyUserJwt(jwt, "buyer-test-1") });
     const gate = createPaymentMandateGate({
-      offline: { expectedRpId: RP_ID, expectedOrigin: WEBAUTHN_ORIGIN },
+      offline: { expectedRpId: RP_ID, expectedOrigin: WEBAUTHN_ORIGIN, enrolledRootKeys: [passkey.publicKeyJwk] },
       expectedRequestOrigin: PROXY_ORIGIN,
       requirePop: true,
       now: () => now,
@@ -450,7 +450,7 @@ describe("Crossmint & AgentCard Mandate adapters — multi-hop caps, PoP, idempo
 
     const idemStore = createMemoryIdempotencyStore(() => now);
     const gate = createPaymentMandateGate({
-      offline: { expectedRpId: RP_ID, expectedOrigin: WEBAUTHN_ORIGIN },
+      offline: { expectedRpId: RP_ID, expectedOrigin: WEBAUTHN_ORIGIN, enrolledRootKeys: [passkey.publicKeyJwk] },
       idempotencyStore: idemStore,
       now: () => now,
     });
@@ -623,7 +623,7 @@ describe("Crossmint & AgentCard Mandate adapters — multi-hop caps, PoP, idempo
 
     const mock = createMockAgentCardRail();
     const gate = createPaymentMandateGate({
-      offline: { expectedRpId: RP_ID, expectedOrigin: WEBAUTHN_ORIGIN },
+      offline: { expectedRpId: RP_ID, expectedOrigin: WEBAUTHN_ORIGIN, enrolledRootKeys: [passkey.publicKeyJwk] },
       expectedRequestOrigin: PROXY_ORIGIN,
       requirePop: true,
       now: () => now,
@@ -936,7 +936,7 @@ describe("AgentCard /api/v2 OpenAPI parity", () => {
       initialWalletCents: 5000,
     });
     const gate = createPaymentMandateGate({
-      offline: { expectedRpId: RP_ID, expectedOrigin: WEBAUTHN_ORIGIN },
+      offline: { expectedRpId: RP_ID, expectedOrigin: WEBAUTHN_ORIGIN, enrolledRootKeys: [passkey.publicKeyJwk] },
       now: () => now,
     });
     const agentCard = createAgentCardPaymentAdapter({
@@ -1026,7 +1026,7 @@ describe("AgentCard /api/v2 OpenAPI parity", () => {
       expect(inflight.upstreamCode).toBe("idempotency_key_in_flight");
     }
 
-    const otherGate = createPaymentMandateGate({ offline: { expectedRpId: RP_ID, expectedOrigin: WEBAUTHN_ORIGIN }, now: () => now });
+    const otherGate = createPaymentMandateGate({ offline: { expectedRpId: RP_ID, expectedOrigin: WEBAUTHN_ORIGIN, enrolledRootKeys: [passkey.publicKeyJwk] }, now: () => now });
     const otherAdapter = createAgentCardPaymentAdapter({ gate: otherGate, accessToken: "tok_other", fetch: mock.fetch });
     const reused422 = await otherAdapter.issueCard({
       credential: { kind: "offline", proof: rootProof },
@@ -1105,7 +1105,7 @@ describe("Offline sub-agent delegation shares its parent's spend cap and max_use
     if (!sub.ok) throw new Error("expected sub-agent link");
     const mock = createMockAgentCardRail();
     const gate = createPaymentMandateGate({
-      offline: { expectedRpId: RP_ID, expectedOrigin: WEBAUTHN_ORIGIN },
+      offline: { expectedRpId: RP_ID, expectedOrigin: WEBAUTHN_ORIGIN, enrolledRootKeys: [passkey.publicKeyJwk] },
       expectedRequestOrigin: PROXY_ORIGIN,
       requirePop: true,
       now: () => now,

@@ -31,18 +31,25 @@ export function switchPlaygroundTab(tab: "ceremony" | "verifier"): void {
 export async function runStandaloneVerify(): Promise<void> {
   const raw = byId<HTMLTextAreaElement>("standalone-input").value.trim();
   const rpId = byId<HTMLInputElement>("standalone-rpid").value.trim();
+  const origin = byId<HTMLInputElement>("standalone-origin").value.trim();
   const scope = byId<HTMLInputElement>("standalone-scope").value.trim();
+  const pins = {
+    ...(rpId ? { expectedRpId: rpId } : {}),
+    ...(origin ? { expectedOrigin: origin } : {}),
+  };
   const out = byId("standalone-output");
   try {
     const parsed = JSON.parse(raw) as { version?: unknown };
     const t0 = performance.now();
     if (parsed.version === MANDATE_LEGACY_PROOF_VERSION) {
-      const legacy = await verifyAttestationBundle(parsed, { ...(rpId ? { expectedRpId: rpId } : {}) });
+      const legacy = await verifyAttestationBundle(parsed, pins);
       out.innerHTML = renderLegacyResultHtml(legacy, performance.now() - t0);
       return;
     }
     const res = await verifyOfflineProof(parsed, {
-      ...(rpId ? { expectedRpId: rpId } : {}),
+      ...pins,
+      // This tab only explains a pasted proof and grants nothing, so it accepts any passkey and its check list says so.
+      allowUnenrolledRoot: true,
       ...(scope ? { requiredScope: scope } : {}),
     });
     out.innerHTML = renderVerifyResultHtml(res, performance.now() - t0, null)
@@ -53,9 +60,10 @@ export async function runStandaloneVerify(): Promise<void> {
 }
 
 /** Populate the standalone verifier tab from an exported proof bundle and verify immediately. */
-export function openInStandaloneVerifier(proofJson: string, rpId: string, requiredScope: string): void {
+export function openInStandaloneVerifier(proofJson: string, rpId: string, origin: string, requiredScope: string): void {
   byId<HTMLTextAreaElement>("standalone-input").value = proofJson;
   byId<HTMLInputElement>("standalone-rpid").value = rpId;
+  byId<HTMLInputElement>("standalone-origin").value = origin;
   byId<HTMLInputElement>("standalone-scope").value = requiredScope;
   switchPlaygroundTab("verifier");
   void runStandaloneVerify();

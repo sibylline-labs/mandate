@@ -61,6 +61,10 @@ describe("mandate CLI", () => {
       const rootPath = join(dir, "root.json");
       const keyPath = join(dir, "agent-key.jwk.json");
       const childPath = join(dir, "child.json");
+      const enrolledPath = join(dir, "enrolled.json");
+      const strangerPath = join(dir, "stranger.json");
+      writeFileSync(enrolledPath, JSON.stringify(auth.publicKeyJwk));
+      writeFileSync(strangerPath, JSON.stringify([agentPub]));
       writeFileSync(rootPath, JSON.stringify(rootProof, null, 2));
       writeFileSync(keyPath, JSON.stringify(agentPriv, null, 2));
 
@@ -97,6 +101,8 @@ describe("mandate CLI", () => {
         childPath,
         "--rp-id",
         "cli.example",
+        "--enrolled-key",
+        enrolledPath,
         "--now",
         String(NOW),
         "--scope",
@@ -106,7 +112,7 @@ describe("mandate CLI", () => {
       expect(verOk.status).toBe(0);
       expect((JSON.parse(verOk.stdout) as { ok: boolean }).ok).toBe(true);
 
-      const verBadRp = await runNodeCli(["verify", childPath, "--rp-id", "wrong.example", "--now", String(NOW)]);
+      const verBadRp = await runNodeCli(["verify", childPath, "--enrolled-key", enrolledPath, "--rp-id", "wrong.example", "--now", String(NOW)]);
       expect(verBadRp.status).toBe(1);
 
       // 4. exec succeeds when command matches pinned argv_sha256
@@ -116,6 +122,8 @@ describe("mandate CLI", () => {
         childPath,
         "--rp-id",
         "cli.example",
+        "--enrolled-key",
+        enrolledPath,
         "--now",
         String(NOW),
         "--scope",
@@ -134,6 +142,8 @@ describe("mandate CLI", () => {
         childPath,
         "--rp-id",
         "cli.example",
+        "--enrolled-key",
+        enrolledPath,
         "--now",
         String(NOW),
         "--scope",
@@ -145,6 +155,27 @@ describe("mandate CLI", () => {
       ]);
       expect(execTampered.status).toBe(1);
       expect(() => readFileSync(markerPath)).toThrow();
+
+      // 5b. neither command trusts a root key until it is named: by a key file, a list of keys, or the explicit opt-out
+      const gated = (flags: ReadonlyArray<string>) => [
+        ["verify", childPath, "--now", String(NOW), ...flags],
+        ["exec", "--proof", childPath, "--now", String(NOW), "--scope", "mandate:exec:run", ...flags, "--", ...cmdArgv],
+      ];
+      const outcomes: ReadonlyArray<readonly [ReadonlyArray<string>, number, string]> = [
+        [[], 1, "root_key_not_enrolled"],
+        [["--enrolled-key", strangerPath], 1, "root_key_not_enrolled"],
+        [["--enrolled-key", strangerPath, "--enrolled-key", enrolledPath], 0, ""],
+        [["--allow-unenrolled-root"], 0, ""],
+        [["--allow-unenrolled-root", "--enrolled-key", enrolledPath], 2, "not both"],
+        [["--enrolled-key", keyPath], 2, "no private d"],
+        [["--enrolled-key", join(dir, "absent.json")], 2, "invalid_public_key"],
+      ];
+      for (const [flags, status, message] of outcomes) {
+        for (const res of await Promise.all(gated(flags).map((args) => runNodeCli(args)))) {
+          expect(res.status).toBe(status);
+          expect(res.stderr).toContain(message);
+        }
+      }
 
       // 6. Tier 2 online exec over real loopback HTTP using --handle-env (never argv)
       const authority = createMemoryAuthority({ now: () => NOW });

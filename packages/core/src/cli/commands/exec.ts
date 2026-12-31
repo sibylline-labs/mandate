@@ -19,6 +19,7 @@ import {
 } from "../../core/index.js";
 import { boolFlag, intFlag, parseCliArgs, strFlag } from "../args.js";
 import { printError, readJsonFile, type CliIo } from "../format.js";
+import { readRootKeyPolicy, ROOT_KEY_FLAGS, ROOT_KEY_USAGE } from "../root-keys.js";
 
 const EXEC_FLAGS = {
   proof: { type: "string" },
@@ -31,6 +32,7 @@ const EXEC_FLAGS = {
   origin: { type: "string" },
   now: { type: "string" },
   "allow-insecure-http": { type: "boolean" },
+  ...ROOT_KEY_FLAGS,
   json: { type: "boolean" },
 } as const;
 
@@ -80,7 +82,7 @@ export async function runExec(argv: ReadonlyArray<string>, io: CliIo): Promise<n
 
   if (!scopeRaw || cmdArgv.length === 0) {
     io.stderr(
-      "Usage: mandate exec (--proof <file> | --authority <url> --handle-env <ENV> --session <id>) --scope <scope> -- <cmd> [args...]",
+      `Usage: mandate exec (--proof <file> ${ROOT_KEY_USAGE} | --authority <url> --handle-env <ENV> --session <id>) --scope <scope> -- <cmd> [args...]`,
     );
     return 2;
   }
@@ -95,6 +97,16 @@ export async function runExec(argv: ReadonlyArray<string>, io: CliIo): Promise<n
   const authorityUrl = strFlag(parsed, "authority");
   if ((proofPath === undefined) === (authorityUrl === undefined)) {
     printError(io, "invalid_structure", "Specify exactly one of --proof <file> or --authority <url>", json);
+    return 2;
+  }
+
+  const rootKeys = readRootKeyPolicy(parsed);
+  if (!rootKeys.ok) {
+    printError(io, "invalid_public_key", rootKeys.error, json);
+    return 2;
+  }
+  if (proofPath === undefined && rootKeys.policy.enrolledRootKeys !== undefined) {
+    printError(io, "invalid_structure", "--enrolled-key applies only to --proof; the Authority checks its own passkeys", json);
     return 2;
   }
 
@@ -116,6 +128,7 @@ export async function runExec(argv: ReadonlyArray<string>, io: CliIo): Promise<n
       ...(rpId !== undefined ? { expectedRpId: rpId } : {}),
       ...(origin !== undefined ? { expectedOrigin: origin } : {}),
       ...(now !== undefined ? { now } : {}),
+      ...rootKeys.policy,
     });
     if (!res.ok) {
       printError(io, res.code, res.detail, json);

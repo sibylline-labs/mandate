@@ -218,12 +218,6 @@ const GROUPS: ReadonlyArray<readonly [reason: string, ids: ReadonlyArray<string>
     "An empty segment fails the character check that follows.",
     [
       "packages/core/src/core/scope/grammar.ts parseScope guard-off `query.length === 0`",
-      "packages/core/src/core/scope/ref.ts parseRef check-off `raw.length === 0`",
-      "packages/core/src/core/scope/ref.ts safeSegments check-off `part.length === 0`",
-      "packages/core/src/core/scope/ref.ts safeSegments check-off `raw.endsWith(\"/\")`",
-      "packages/core/src/core/scope/ref.ts safeSegments check-off `raw.length === 0`",
-      "packages/core/src/core/scope/ref.ts safeSegments check-off `raw.startsWith(\"/\")`",
-      "packages/core/src/core/scope/ref.ts safeSegments guard-off `raw.length === 0 || raw.startsWith(\"/\") || raw.endsWith(\"/\")`",
     ],
   ],
   [
@@ -242,7 +236,7 @@ const GROUPS: ReadonlyArray<readonly [reason: string, ids: ReadonlyArray<string>
   [
     "Differs only for two identical literals, where either choice is the same string.",
     [
-      "packages/core/src/core/scope/narrows.ts coveringScope boundary `parent.literal < best`",
+      "packages/core/src/core/scope/narrows.ts leastCovering boundary `literal < best`",
       "packages/core/src/core/spend/plan.ts spendCapsOf boundary `a.scope < b.scope`",
       "packages/core/src/core/spend/plan.ts spendCapsOf boundary `scope < best.scope`",
     ],
@@ -250,14 +244,16 @@ const GROUPS: ReadonlyArray<readonly [reason: string, ids: ReadonlyArray<string>
   [
     "The operand only decides cases that the comparison after it refuses as well.",
     [
-      "packages/core/src/core/scope/narrows.ts covers check-off `childRef === undefined`",
-      "packages/core/src/core/scope/narrows.ts decodeRegisteredScope check-off `parts === null`",
-      "packages/core/src/core/scope/narrows.ts decodeRegisteredScope check-off `version === null`",
+      "packages/core/src/core/scope/narrows.ts refCovers check-off `p !== undefined`",
+      "packages/core/src/core/scope/narrows.ts decodeInto check-off `version === null`",
       "packages/core/src/core/scope/narrows.ts valueOk check-off `Number.isSafeInteger(n)`",
-      "packages/core/src/core/scope/ref.ts refContains check-off `c.segments !== undefined`",
-      "packages/core/src/core/scope/ref.ts refContains check-off `p.segments !== undefined`",
-      "packages/core/src/core/scope/ref.ts segmentPrefixContains boundary `parent.length > child.length`",
-      "packages/core/src/core/scope/ref.ts segmentPrefixContains guard-off `parent.length > child.length`",
+    ],
+  ],
+  [
+    "A shortcut: the full comparison after it gives the same answer.",
+    [
+      "packages/core/src/core/scope/narrows.ts within guard-off `child === parent`",
+      "packages/core/src/core/scope/ref.ts refContains guard-off `oracle === undefined && parent !== child && !extendsBySegment(parent, child)`",
     ],
   ],
   [
@@ -480,10 +476,9 @@ const GROUPS: ReadonlyArray<readonly [reason: string, ids: ReadonlyArray<string>
     ],
   ],
   [
-    "Verifying the proof has already refused a scope or a root key that does not decode.",
+    "Verifying the proof has already refused a scope that does not decode.",
     [
       "packages/payments/src/card-verify.ts explainUncovered check-off `decoded === null`",
-      "packages/payments/src/card-verify.ts verifyCardAuthorization check-off `rootKey === null`",
     ],
   ],
   [

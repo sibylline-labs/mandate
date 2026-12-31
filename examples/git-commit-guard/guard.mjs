@@ -39,6 +39,7 @@ async function main() {
   const repo = process.env.MANDATE_REPO;
   const rpId = process.env.MANDATE_RP_ID ?? "git.example";
   const origin = process.env.MANDATE_ORIGIN;
+  const enrolledKeysPath = process.env.MANDATE_ENROLLED_KEYS;
 
   if (!proofPath) {
     console.error("FAIL  missing_mandate  — set MANDATE_PROOF to a verified mandate-proof@1 JSON file");
@@ -46,6 +47,20 @@ async function main() {
   }
   if (!repo) {
     console.error("FAIL  invalid_structure  — set MANDATE_REPO (for example github:acme/payments)");
+    process.exit(1);
+  }
+
+  if (!enrolledKeysPath) {
+    console.error("FAIL  root_key_not_enrolled  — set MANDATE_ENROLLED_KEYS to a JSON list of the public JWKs allowed to approve pushes");
+    process.exit(1);
+  }
+
+  let enrolledRootKeys;
+  try {
+    enrolledRootKeys = JSON.parse(readFileSync(enrolledKeysPath, "utf8"));
+  } catch (err) {
+    const name = err instanceof Error ? err.name : "Error";
+    console.error(`FAIL  root_key_not_enrolled  — unable to read MANDATE_ENROLLED_KEYS (${name})`);
     process.exit(1);
   }
 
@@ -70,6 +85,7 @@ async function main() {
       expectedRpId: rpId,
       ...(origin ? { expectedOrigin: origin } : {}),
       requiredScope,
+      enrolledRootKeys,
     });
     if (!result.ok) {
       console.error(`FAIL  ${result.code}  — push to ${repo} (${branch}) blocked: ${result.detail}`);

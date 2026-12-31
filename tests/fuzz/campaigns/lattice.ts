@@ -1,5 +1,6 @@
 /** `fuzz:lattice`: scope containment, scope grammar, displayed text, canonical JSON, and ref boundaries. */
 
+import { isDeepStrictEqual } from "node:util";
 import {
   canonicalJson,
   canonicalScope,
@@ -140,15 +141,29 @@ function canonical(rec: Recorder, rng: Rng, seed: number): void {
 
 const REFS = [
   "linear:initiative/a", "linear:project/a", "linear:ABC-1", "github:a", "github:a/b", "github:a/b/pull/1", "github:a/bc", "url:a.test", "url:a.test/a", "url:a.test/ab",
-  "url:a.test:80", "url:aa.test", "path:a", "path:a/b", "path:ab", "card:1/a", "card:1/ab", "drive:a",
+  "url:a.test:80", "url:aa.test", "path:a", "path:a/b", "path:ab", "card:1", "card:1/a", "card:1/ab", "drive:a",
 ];
 const BAD_REFS = [
   "path:a/../b", "path:./a", "path:/a", "path:a/", "path:a//b", "path:", "url:a.test/", "url:A.test", "url:a.test/..", "url:user@a.test", "url:-a.test", "url:a..test",
   "github:", "github:a/b/c", "github:a/b/pull/0", "github:a/b/pull/1/2", "github:-a", "linear:abc-1", "linear:ABC-0", "card:a/../b", "card:", ":a", "Path:a", "path:a%2fb", "path:a\\b", "", "path",
 ];
 
+const NOT_TEXT: ReadonlyArray<unknown> = [undefined, null, 5, {}, ["path:a"]];
+
+/** What `parseRef` owes for a valid literal, derived from the literal alone. */
+function refShape(literal: string): unknown {
+  const [provider, id] = [literal.slice(0, literal.indexOf(":")), literal.slice(literal.indexOf(":") + 1)];
+  const parts = id.split("/");
+  if (provider === "linear") return { literal, provider, kind: parts.length === 1 ? "item" : parts[0], id: parts.at(-1) };
+  if (provider === "github") return { literal, provider, kind: ["owner", "repo", "", "resource"][parts.length - 1], id, segments: parts };
+  if (provider === "url" || provider === "path") return { literal, provider, kind: "prefix", id, segments: parts };
+  return { literal, provider, kind: "custom", id };
+}
+
 function refs(rec: Recorder, rng: Rng, seed: number): void {
-  const [p, c] = [rng.pick(REFS), rng.pick([...REFS, ...BAD_REFS])];
+  const p = rng.pick([...REFS, ...REFS, ...BAD_REFS]);
+  // Two refs picked apart are seldom related, so a third of the pairs share a prefix.
+  const c = rng.pick(rng.chance(0.3) ? [p, ...REFS.filter((r) => r.startsWith(p))] : [...REFS, ...BAD_REFS]);
   const calls: Array<string> = [];
   const oracles: ReadonlyArray<readonly [string, MandateRefOracle]> = [
     ["yes", (a, b) => (calls.push(`${a.provider}>${b.provider}`), true)],
@@ -157,17 +172,20 @@ function refs(rec: Recorder, rng: Rng, seed: number): void {
   ];
   const own = refContains(p, c);
   const providerOf = (r: string): string => r.slice(0, r.indexOf(":"));
-  const structural = p === c || (/^(path|url|github):/.test(p) && REFS.includes(c) && c.startsWith(`${p}/`));
+  const structural = REFS.includes(p) && REFS.includes(c) && (p === c || (/^(path|url|github):/.test(p) && c.startsWith(`${p}/`)));
   rec.check(own === structural, "ref-boundary", seed, () => `${p} contains ${c}: got ${own}`);
   for (const [name, oracle] of oracles) {
     const got = refContains(p, c, oracle);
-    const may = parseRef(c) !== null && providerOf(p) === providerOf(c);
+    const may = REFS.includes(p) && REFS.includes(c) && providerOf(p) === providerOf(c);
     rec.check(!got || own || (name === "yes" && may), "oracle-contained", seed, () => `${name} oracle made ${p} contain ${c}`);
   }
   // A Linear item or project can never contain something of a higher rank, whatever the oracle says.
   if (p === "linear:ABC-1" && c !== p) rec.check(!refContains(p, c, () => true) || c.startsWith("linear:ABC"), "oracle-rank", seed, () => `${p} contains ${c}`);
   rec.check(calls.every((x) => x.split(">")[0] === x.split(">")[1]), "oracle-same-provider", seed, () => calls.join());
   if (!REFS.includes(c)) rec.check(parseRef(c) === null, "bad-ref-refused", seed, () => c);
+  else rec.check(isDeepStrictEqual(parseRef(c), refShape(c)), "ref-shape", seed, () => JSON.stringify(parseRef(c)));
+  const junk = rng.pick(NOT_TEXT);
+  rec.check(parseRef(junk) === null && !refContains(junk, c) && !refContains(p, junk) && !refContains(junk, junk, () => true), "non-text-ref-refused", seed, () => String(junk));
 }
 
 export async function runLattice({ range }: CampaignOptions): Promise<CampaignResult> {

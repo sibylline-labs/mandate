@@ -5,6 +5,7 @@ import {
   exportPublicJwk,
   generateP256KeyPair,
   MANDATE_OFFLINE_PROOF_VERSION,
+  p1363ToDer,
   rootRequestDigest,
   sha256,
   utf8Encode,
@@ -53,9 +54,11 @@ async function createSyntheticVerifiedProof(
   signedData.set(authData, 0);
   signedData.set(clientDataHash, authData.length);
 
-  const sig = new Uint8Array(
+  const rawSig = new Uint8Array(
     await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, passkeyPair.privateKey, signedData),
   );
+  const derSig = p1363ToDer(rawSig);
+  if (derSig === null) throw new Error("Failed to DER-encode the attack lab signature");
 
   const proof: MandateOfflineProof = {
     version: MANDATE_OFFLINE_PROOF_VERSION,
@@ -67,7 +70,7 @@ async function createSyntheticVerifiedProof(
         credentialId: "attack_lab_ephemeral",
         authenticatorData: base64UrlEncode(authData),
         clientDataJSON: base64UrlEncode(clientDataBytes),
-        signature: base64UrlEncode(sig),
+        signature: base64UrlEncode(derSig),
       },
     },
     links: [],
@@ -77,6 +80,8 @@ async function createSyntheticVerifiedProof(
 }
 
 export async function runRealAttackSimulations(sql: SqlTransaction, cfg: RuntimeConfig) {
+  /** Each case plays the enrolled user, so the attack itself must fail, not an unknown passkey. */
+  const signedBy = (proof: MandateOfflineProof) => ({ enrolledRootKeys: [proof.root.public_key_jwk] });
   const verifyOpts = {
     registry: MANDATE_PAY_REGISTRY,
     refContains: briefRefContains,
@@ -132,6 +137,7 @@ export async function runRealAttackSimulations(sql: SqlTransaction, cfg: Runtime
   const crossTopicRes = travelChild.ok
     ? await verifyOfflineProof(travelChild.proof, {
         ...verifyOpts,
+        ...signedBy(compoundRoot.proof),
         requiredScope: "mandate:brief:read?topic=topic:finance/payroll-q4",
       })
     : { ok: false as const, code: travelChild.code, detail: travelChild.detail };
@@ -167,6 +173,7 @@ export async function runRealAttackSimulations(sql: SqlTransaction, cfg: Runtime
   };
   const tamperRes = await verifyOfflineProof(tamperedProof, {
     ...verifyOpts,
+    ...signedBy(compoundRoot.proof),
     requiredScope: "mandate:payments:spend?currency=GBP&max=500",
   });
   const case3 = {
@@ -191,7 +198,7 @@ export async function runRealAttackSimulations(sql: SqlTransaction, cfg: Runtime
   const memoryGate = createPaymentMandateGate({
     registry: MANDATE_PAY_REGISTRY,
     refContains: briefRefContains,
-    offline: { expectedRpId: cfg.rpId, expectedOrigin: cfg.displayOrigin },
+    offline: { expectedRpId: cfg.rpId, expectedOrigin: cfg.displayOrigin, ...signedBy(compoundRoot.proof) },
   });
   const firstDraw = await memoryGate.authorize({
     rail: "crossmint",

@@ -8,7 +8,7 @@ import type { Oracle } from "./oracle.js";
 import { FUZZ_REGISTRY } from "./scope-model.js";
 
 const TOOL = "mandate:tool:call?tool=pay";
-const OPTIONS = { now: NOW, expectedRpId: RP_ID, expectedOrigin: ORIGIN };
+const OPTIONS = { now: NOW, expectedRpId: RP_ID, expectedOrigin: ORIGIN, allowUnenrolledRoot: true };
 const json = (v: unknown): string => JSON.stringify(v)?.slice(0, 70) ?? String(v);
 
 export async function encodingDoors(o: Oracle): Promise<void> {
@@ -108,6 +108,40 @@ export async function assertionDoors(o: Oracle): Promise<void> {
   await check("rpId only on the assertion", "ok", { rpId: RP_ID }, { expectedRpId: undefined });
   await check("wrong rpId on the assertion", "rp_id_mismatch", { rpId: "evil.test" }, { expectedRpId: undefined });
   await check("pinned rpId beats the assertion's", "ok", { rpId: "evil.test" });
+}
+
+/** Whose passkey may sign a root, over the offline and HTTP verifiers. */
+export async function rootKeyDoors(o: Oracle): Promise<void> {
+  const [holder, other, leaf] = (await newKeys(3)) as [Key, Key, Key];
+  const proof = await forgeRoot(holder, rootRequest({ scopes: [TOOL], cnf: { jwk: leaf.jwk } }));
+  const { credentialId } = proof.root.webauthn;
+  const signed = await m.signHttpRequest({ method: "GET", url: "https://api.example/a" }, proof, leaf.privateKey, { iat: NOW, jti: "k" });
+  const pins = { now: NOW, expectedRpId: RP_ID };
+  const refused = "root_key_not_enrolled";
+  const policies: Readonly<Record<string, readonly [string, unknown]>> = {
+    "unset": [refused, {}],
+    "opted out": ["ok", { allowUnenrolledRoot: true }],
+    "opted out with text": [refused, { allowUnenrolledRoot: "true" }],
+    "enrolled": ["ok", { enrolledRootKeys: [holder.jwk] }],
+    "enrolled second": ["ok", { enrolledRootKeys: [other.jwk, holder.jwk] }],
+    "not enrolled": [refused, { enrolledRootKeys: [other.jwk] }],
+    "keys win over the opt-out": [refused, { enrolledRootKeys: [other.jwk], allowUnenrolledRoot: true }],
+    "no keys": [refused, { enrolledRootKeys: [] }],
+    "same x, other y": [refused, { enrolledRootKeys: [{ ...holder.jwk, y: other.jwk.y }] }],
+    "other x, same y": [refused, { enrolledRootKeys: [{ ...holder.jwk, x: other.jwk.x }] }],
+    "malformed key first": ["ok", { enrolledRootKeys: [null, holder.jwk] }],
+    "a private key": [refused, { enrolledRootKeys: [{ ...holder.jwk, d: holder.jwk.x }] }],
+    "not a list": [refused, { enrolledRootKeys: "any" }],
+    "null": [refused, { enrolledRootKeys: null }],
+    "lookup": ["ok", { enrolledRootKeys: async (r: m.RootKeyLookup) => (r.credentialId === credentialId && r.principal._tag === proof.root.request.principal._tag ? [holder.jwk] : []) }],
+    "failed lookup": [refused, { enrolledRootKeys: () => { throw new Error("down"); } }],
+  };
+  for (const [name, [want, policy]] of Object.entries(policies)) {
+    const offline = await m.verifyOfflineProof(proof, { ...pins, requiredScope: TOOL, ...(policy as m.RootKeyPolicy) });
+    o.code(`root key ${name}`, offline.ok ? "ok" : offline.code, want);
+    const http = await m.verifyHttpRequest({ method: "GET", url: "https://api.example/a", headers: signed.headers }, { ...pins, scopeMapper: () => TOOL, ...(policy as m.RootKeyPolicy) });
+    o.code(`root key over http ${name}`, http.ok ? "ok" : http.code, want);
+  }
 }
 
 export async function proofDoors(o: Oracle): Promise<void> {
@@ -365,7 +399,7 @@ export async function lifecycleDoors(o: Oracle): Promise<void> {
     m.isMandatePrincipal({ ...signer, ...extra }), m.isMandatePrincipal({ _tag: "session", session_id: "s", ...extra }), m.isWebAuthnAssertion({ credential_id: "a", client_data_json: "a", authenticator_data: "a", signature: "a", ...extra }),
   ], Array(9).fill(false));
   const set = async (keys: unknown): Promise<unknown> => {
-    const r = await m.verifyMandateStamp({ ...stamp, attestation: await forgeJws(key, { alg: "ES256", kid: "k" }, { ...stamp, mandate_id: ulid }) }, { keys });
+    const r = await m.verifyMandateStamp({ ...stamp, attestation: await forgeJws(key, { alg: "ES256", kid: "k", typ: "mandate-use+jws" }, { use_id: ulid, mandate_id: ulid, root_id: ulid, scope: TOOL, chain_digest: digest, iat: NOW }) }, { keys });
     return r.verified ? "verified" : r.reason;
   };
   o.same("key sets with junk entries", [await set(5), await set([null, 5, { ...jwk, kid: "k" }]), await set([null])], ["unknown_key", "verified", "unknown_key"]);

@@ -3,13 +3,11 @@
 import {
   canonicalJson,
   decodeRegisteredScope,
-  normalizeP256PublicJwk,
   refContains,
   sha256Base64Url,
   spendCapsOf,
   verifyOfflineProof,
   type MandateNarrowsCtx,
-  type P256PublicJwk,
 } from "@sibylline-labs/mandate";
 import { parseCardRequest } from "./card-request.js";
 import type {
@@ -32,13 +30,6 @@ const DECLINE_DETAIL = {
 } as const;
 
 type CoverageCode = keyof typeof DECLINE_DETAIL;
-
-function isEnrolled(rootKey: P256PublicJwk, enrolled: ReadonlyArray<P256PublicJwk>): boolean {
-  return enrolled.some((raw) => {
-    const key = normalizeP256PublicJwk(raw);
-    return key !== null && key.x === rootKey.x && key.y === rootKey.y;
-  });
-}
 
 /** Name why no leaf scope covers the purchase, using the scope that came closest. */
 function explainUncovered(
@@ -89,15 +80,11 @@ export async function verifyCardAuthorization(
     ...ctx,
     expectedRpId: options.expectedRpId,
     expectedOrigin: options.expectedOrigin,
+    // Always a list, so a missing one refuses and nothing falls back to accepting any passkey.
+    enrolledRootKeys: input.enrolledPasskeys ?? [],
     ...(options.now !== undefined ? { now: options.now() } : {}),
   });
   if (!verified.ok) return fail(verified.code, verified.detail);
-
-  // The proof carries its own root key, so a valid signature alone proves nothing about the holder.
-  const rootKey = normalizeP256PublicJwk((input.proof as { root: { public_key_jwk: unknown } }).root.public_key_jwk);
-  if (rootKey === null || !isEnrolled(rootKey, input.enrolledPasskeys)) {
-    return fail("root_key_not_enrolled", "Mandate was not signed by a passkey enrolled for this card");
-  }
 
   const scope = buildPaymentScope({
     maxCents: request.amountCents,

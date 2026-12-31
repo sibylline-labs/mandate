@@ -40,7 +40,7 @@ describe("Tier 1 offline proofs and attenuation", () => {
       cnf: { jwk: agentPub },
     });
 
-    const rootOk = await verifyOfflineProof(rootProof, { now: NOW, expectedRpId: "example.com" });
+    const rootOk = await verifyOfflineProof(rootProof, { now: NOW, expectedRpId: "example.com", enrolledRootKeys: [auth.publicKeyJwk] });
     expect(rootOk.ok).toBe(true);
 
     // Hop 1: narrow role@2 -> gate:skip on pull/7, shorter exp, max_depth 1, max_uses 3
@@ -76,6 +76,7 @@ describe("Tier 1 offline proofs and attenuation", () => {
 
     const leafOk = await verifyOfflineProof(hop2.proof, {
       now: NOW,
+      enrolledRootKeys: [auth.publicKeyJwk],
       expectedRpId: "example.com",
       expectedOrigin: "https://example.com",
       requiredScope: "mandate:gate:skip?gate=plan-review&work_ref=github:acme/repo/pull/7",
@@ -89,23 +90,24 @@ describe("Tier 1 offline proofs and attenuation", () => {
     // Negative 1: tampered root payload -> challenge_mismatch
     const tampered = structuredClone(hop2.proof);
     (tampered.root.request as { max_uses: number }).max_uses = 99;
-    const r1 = await verifyOfflineProof(tampered, { now: NOW });
+    const r1 = await verifyOfflineProof(tampered, { now: NOW, enrolledRootKeys: [auth.publicKeyJwk] });
     expect(r1.ok).toBe(false);
     if (!r1.ok) expect(r1.code).toBe("challenge_mismatch");
 
     // Negative 2: wrong rpId -> rp_id_mismatch
-    const r2 = await verifyOfflineProof(hop2.proof, { now: NOW, expectedRpId: "other.example" });
+    const r2 = await verifyOfflineProof(hop2.proof, { now: NOW, expectedRpId: "other.example", enrolledRootKeys: [auth.publicKeyJwk] });
     expect(r2.ok).toBe(false);
     if (!r2.ok) expect(r2.code).toBe("rp_id_mismatch");
 
     // Negative 3: expired leaf -> expired
-    const r3 = await verifyOfflineProof(hop2.proof, { now: NOW + 600 });
+    const r3 = await verifyOfflineProof(hop2.proof, { now: NOW + 600, enrolledRootKeys: [auth.publicKeyJwk] });
     expect(r3.ok).toBe(false);
     if (!r3.ok) expect(r3.code).toBe("expired");
 
     // Negative 4: uncovered scope -> not_covered
     const r4 = await verifyOfflineProof(hop2.proof, {
       now: NOW,
+      enrolledRootKeys: [auth.publicKeyJwk],
       requiredScope: "mandate:gate:skip?gate=final-gates&work_ref=github:acme/repo/pull/7",
     });
     expect(r4.ok).toBe(false);
@@ -137,7 +139,7 @@ describe("Tier 1 offline proofs and attenuation", () => {
       scopes: ["mandate:secret:read?env=prod&key=API_KEY&sha256=deadbeef"],
       principal: { _tag: "member", member_id: "mem_01J00000000000000000000000" },
     });
-    const r6 = await verifyOfflineProof(badDirectRoot, { now: NOW });
+    const r6 = await verifyOfflineProof(badDirectRoot, { now: NOW, enrolledRootKeys: [auth.publicKeyJwk] });
     expect(r6.ok).toBe(false);
     if (!r6.ok) expect(r6.code).toBe("direct_root_only");
 
@@ -146,7 +148,7 @@ describe("Tier 1 offline proofs and attenuation", () => {
       ...hop2.proof,
       links: [...hop2.proof.links, hop2.proof.links[0]!],
     };
-    const r7 = await verifyOfflineProof(extraLink, { now: NOW });
+    const r7 = await verifyOfflineProof(extraLink, { now: NOW, enrolledRootKeys: [auth.publicKeyJwk] });
     expect(r7.ok).toBe(false);
     if (!r7.ok) expect(r7.code).toBe("depth_exceeded");
   });

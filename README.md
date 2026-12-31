@@ -63,6 +63,21 @@ Zero third-party runtime dependencies across all published packages (`"dependenc
 
 ## Quickstart
 
+### Enrol the passkeys you trust
+
+A proof carries its own root public key, so a valid signature does not say whose it is. Every offline verifier needs `enrolledRootKeys`: the P-256 public JWKs of the passkeys your users enrolled, or a function that looks them up.
+
+```ts
+const enrolledRootKeys = [{ kty: "EC", crv: "P-256", x: "...", y: "..." }];
+
+// Or look them up. `principal` is signed; `credentialId` is not, so use it only to find keys.
+const lookup = async ({ credentialId, principal }) => directory.passkeysFor(principal, credentialId);
+```
+
+- A root signed by any other key is refused with `root_key_not_enrolled`, and so is every chain delegated from it.
+- With no keys configured, **every root is refused**. `allowUnenrolledRoot: true` accepts any passkey: anyone can then sign themselves any scope, so use it only where the result grants nothing, such as a demo or a proof viewer.
+- **Upgrading from 0.4 or earlier**: those versions accepted any passkey. Add `enrolledRootKeys` to `verifyOfflineProof`, `verifyHttpRequest`, and the `offline` options of the MCP, Executor, and payment packages, and `--enrolled-key` to `mandate verify` and `mandate exec`.
+
 ### Edge HTTP Request Proof-of-Possession (`< 1 ms`, Cloudflare Workers / Fetch)
 
 ```ts
@@ -90,6 +105,7 @@ const replayStore = createMemoryReplayStore();
 const res = await verifyHttpRequest(req, {
   expectedRpId: "bank.example",
   expectedRequestOrigin: "https://api.bank.example",
+  enrolledRootKeys, // public JWKs of the passkeys your users enrolled
   registry: CORE_MANDATE_REGISTRY,
   replayStore,
 });
@@ -118,6 +134,7 @@ describeMandateScope(child, CORE_MANDATE_REGISTRY); // "Let a browser agent read
 
 const result = await verifyOfflineProof(proofJson, {
   expectedRpId: "bank.example",
+  enrolledRootKeys,
   registry: CORE_MANDATE_REGISTRY,
   requiredScope: child,
 });
@@ -133,14 +150,14 @@ if (!result.ok) throw new Error(`Denied: ${result.code} — ${result.detail}`);
 npx @sibylline-labs/mandate inspect proof.json
 
 # Verify an offline proof against an expected scope and RP ID
-npx @sibylline-labs/mandate verify proof.json --rp-id example.com --scope "mandate:work:admin?work_ref=github:acme/repo"
+npx @sibylline-labs/mandate verify proof.json --enrolled-key passkey.jwk.json --rp-id example.com --scope "mandate:work:admin?work_ref=github:acme/repo"
 
 # Attenuate a proof to a narrower child bundle
 npx @sibylline-labs/mandate attenuate --proof parent.json --key agent-key.jwk.json \
   --scope "mandate:exec:run?argv_sha256=<sha256>" --exp 1900000000 --out child.json
 
 # Gate command execution with canonical argv_sha256 pinning
-npx @sibylline-labs/mandate exec --proof child.json --scope "mandate:exec:run" -- git status --short
+npx @sibylline-labs/mandate exec --proof child.json --enrolled-key passkey.jwk.json --scope "mandate:exec:run" -- git status --short
 ```
 
 ### Executor Approval Middleware (`@sibylline-labs/mandate-executor`)
@@ -150,7 +167,7 @@ import { defineApp, router } from "apps";
 import { createMandateVerifier, withMandateApprovals } from "@sibylline-labs/mandate-executor";
 
 const verifier = createMandateVerifier({
-  offline: { expectedRpId: "example.com" },
+  offline: { expectedRpId: "example.com", enrolledRootKeys },
   signUrl: ({ scope }) => `https://signer.example.com/sign?scope=${encodeURIComponent(scope)}`,
 });
 
@@ -174,7 +191,7 @@ const mandate = createMcpMandateMiddleware({
   scopeMapper: (toolName, args) => (toolName === "issue_refund"
     ? `mandate:refund:issue?amount_cents=${Number(args.amountCents)}&currencies=USD`
     : null),
-  offline: { expectedRpId: "example.com" },
+  offline: { expectedRpId: "example.com", enrolledRootKeys },
   signUrl: ({ scope }) => `https://signer.example.com/sign?scope=${encodeURIComponent(scope)}`,
 });
 
@@ -194,7 +211,7 @@ if (!check.verified) {
 
 ## Golden Test Vectors
 
-72 language-agnostic JSON test vectors live in [`vectors/`](vectors/) (`offline-v1.json`, `narrows-v1.json`, `stamp-v1.json`, `legacy-attestation-v1.json`, and `http-pop.json`) so implementations in Go, Rust, Python, Swift, or Java can prove wire-level interoperability. The same suite runs in CI across **Node.js (20/22/24)**, **Bun**, and **Cloudflare `workerd`** (zero `nodejs_compat`).
+80 language-agnostic JSON test vectors live in [`vectors/`](vectors/) (`offline-v1.json`, `narrows-v1.json`, `stamp-v1.json`, `legacy-attestation-v1.json`, and `http-pop.json`) so implementations in Go, Rust, Python, Swift, or Java can prove wire-level interoperability. The same suite runs in CI across **Node.js (20/22/24)**, **Bun**, and **Cloudflare `workerd`** (zero `nodejs_compat`).
 
 ## Documentation
 
