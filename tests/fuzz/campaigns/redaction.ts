@@ -114,7 +114,7 @@ function coreDoors(rng: Rng, s: Secrets, holder: Key, proof: unknown, key: P256P
   let cursor = planted;
   for (const step of path.slice(0, -1)) cursor = cursor[step] as Record<string, unknown>;
   cursor[path.at(-1)!] = s.handle;
-  const options = { now: NOW, expectedRpId: RP_ID, expectedOrigin: ORIGIN };
+  const options = { now: NOW, expectedRpId: RP_ID, expectedOrigin: ORIGIN, allowUnenrolledRoot: true };
   // A refused bundle also returns the checks that passed before it.
   const attest = async (pinned: { expectedRpId: string; expectedOrigin?: string }): Promise<unknown> => {
     const root = await forgeLegacyRoot(holder, { a: 1 }, { origin: `https://site.example/${rng.pick([s.handle, s.claim])}` });
@@ -152,6 +152,7 @@ function middlewareDoors(rng: Rng, s: Secrets, proof: unknown): Array<Door> {
   const mcp = createMcpMandateMiddleware({
     scopeMapper: mapper,
     now: () => NOW,
+    offline: { allowUnenrolledRoot: true },
     online: rng.chance(0.5) ? { authority } : { client: { baseUrl: "https://authority.example", bearerToken: s.api, fetch: broken(rng, s) } },
     signUrl: `https://sign.example/?h=${s.handle}`,
     responseMode: rng.pick(["tool_error", "jsonrpc_error"]),
@@ -160,7 +161,7 @@ function middlewareDoors(rng: Rng, s: Secrets, proof: unknown): Array<Door> {
   const credential = rng.pick<unknown>([s.handle, { handle: s.handle }, { handle: `${s.handle}x` }, { token: s.handle }, ` ${s.handle} `, { proof, handle: s.handle }, `{"handle":"${s.handle}"`, { handle: s.handle, session: s.claim }]);
   const call = { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "pay", arguments: {}, _meta: { mandate: credential } } };
   const handler = mcp.wrapFetchHandler(async (req) => new Response(JSON.stringify({ headers: [...req.headers] })));
-  const verifier = createMandateVerifier({ now: () => NOW, online: { authority }, signUrl: () => `https://sign.example/${s.claim}` });
+  const verifier = createMandateVerifier({ now: () => NOW, offline: { allowUnenrolledRoot: true }, online: { authority }, signUrl: () => `https://sign.example/${s.claim}` });
   return [
     ["mcp json-rpc", async () => [await mcp.handleJsonRpc(call, async () => null), seen]],
     ["mcp header", async () => (await handler(new Request("https://mcp.example/", { method: "POST", headers: { "x-mandate": s.handle }, body: JSON.stringify({ ...call, params: { name: "pay" } }) }))).text()],

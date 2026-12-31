@@ -9,12 +9,13 @@ import {
   attenuateOfflineProof,
   verifyOfflineProof,
   type MandateOfflineProof,
+  type P256PublicJwk,
   type VerifyOfflineProofResult,
 } from "@sibylline-labs/mandate";
 import { EdgePopController, renderEdgePopResultHtml, type EdgePopScenario } from "./edge-pop.js";
 import { applyPresetToDom, PLAYGROUND_PRESETS, presetById } from "./presets.js";
 import { renderNarrowsPreview, renderVerifyResultHtml, renderWysiwysHtml } from "./render.js";
-import { enrolSimulatedKey } from "./simulated-key.js";
+import { enrolSimulatedKey, pageOrigin } from "./simulated-key.js";
 import { applyTamper, type TamperKind } from "./tamper.js";
 import {
   copyProofBundle,
@@ -63,6 +64,9 @@ const state: {
 const edgePop = new EdgePopController();
 const defaultRpId = (): string => window.location.hostname || "localhost";
 const currentRpId = (): string => $<HTMLInputElement>("rp-id").value.trim() || defaultRpId();
+const currentOrigin = (): string => pageOrigin(currentRpId());
+/** The passkey enrolled in Step 01 is the only one whose mandates this page accepts. */
+const enrolledKeys = (): ReadonlyArray<P256PublicJwk> => (state.passkey ? [state.passkey.publicKeyJwk] : []);
 const errMsg = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
 async function refreshWysiwys(): Promise<void> {
@@ -123,6 +127,8 @@ async function verifyAndRenderActive(): Promise<void> {
   const t0 = performance.now();
   const result = await verifyOfflineProof(state.activeProof, {
     expectedRpId: currentRpId(),
+    expectedOrigin: currentOrigin(),
+    enrolledRootKeys: enrolledKeys(),
     ...(probeScope ? { requiredScope: probeScope } : {}),
   });
   if (state.tamperNote === null) state.lastVerified = result;
@@ -196,7 +202,7 @@ async function handleAttenuate(): Promise<void> {
         exp: Math.floor(Date.now() / 1000) + childTtl,
         cnf: { jwk: nextHolder.publicJwk },
       },
-      { expectedRpId: currentRpId() },
+      { expectedRpId: currentRpId(), expectedOrigin: currentOrigin() },
     );
     if (!result.ok) return setStatus("attenuate-status", `Refused (${result.code}): ${result.detail}`, "err");
     state.validProof = result.proof;
@@ -232,6 +238,8 @@ async function handleEdgePop(scenario: EdgePopScenario): Promise<void> {
       proof: state.validProof,
       holder: state.activeHolder,
       rpId: currentRpId(),
+      origin: currentOrigin(),
+      enrolledRootKeys: enrolledKeys(),
       targetUrl: $<HTMLInputElement>("edge-url").value.trim() || preset.edgeUrl,
       altPathUrl: preset.edgeAltPathUrl,
     });
@@ -269,7 +277,7 @@ function wireEvents(): void {
   $("btn-verify-raw").addEventListener("click", async () => { try { state.activeProof = JSON.parse($<HTMLTextAreaElement>("proof-json").value) as MandateOfflineProof; state.tamperNote = "Verifying custom edited JSON"; await verifyAndRenderActive(); } catch (err) { setStatus("tamper-status", errMsg(err), "err"); } });
   $("btn-download").addEventListener("click", () => { if (!state.validProof) return; downloadProofBundle(state.validProof); setStatus("export-status", "Downloaded mandate-proof.json."); });
   $("btn-copy-json").addEventListener("click", async () => { if (!state.validProof) return; setStatus("export-status", `Copied proof bundle (${await copyProofBundle(state.validProof)} bytes).`); });
-  $("btn-send-verifier").addEventListener("click", () => { if (!state.validProof) return; openInStandaloneVerifier(JSON.stringify(state.validProof, null, 2), currentRpId(), $<HTMLInputElement>("probe-scope").value.trim()); });
+  $("btn-send-verifier").addEventListener("click", () => { if (!state.validProof) return; openInStandaloneVerifier(JSON.stringify(state.validProof, null, 2), currentRpId(), currentOrigin(), $<HTMLInputElement>("probe-scope").value.trim()); });
   $("btn-standalone-verify").addEventListener("click", () => void runStandaloneVerify());
   $("tab-ceremony").addEventListener("click", () => switchPlaygroundTab("ceremony"));
   $("tab-verifier").addEventListener("click", () => switchPlaygroundTab("verifier"));

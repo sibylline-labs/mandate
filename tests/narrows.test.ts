@@ -74,6 +74,20 @@ describe("narrows() 6-type lattice and describeMandateScope", () => {
     expect(narrows([p1, p2], "mandate:pay:transfer?amount=300&currency=USD&tier=high", { registry: TEST_REGISTRY })).toBe(false);
   });
 
+  // admits: algorithmic: decoding once per scope pair is quadratic and missed the 10 ms card budget; pull request runs only print latency, and no type or lint sees a call count.
+  test("narrowsAll decodes each scope once, however many pairs it compares", () => {
+    let decodes = 0;
+    const registry = new Proxy(TEST_REGISTRY, {
+      get(target, verb, receiver) {
+        decodes += 1;
+        return Reflect.get(target, verb, receiver);
+      },
+    });
+    const scopes = Array.from({ length: 16 }, (_, i) => `mandate:pay:transfer?amount=${100 + i}&currency=USD`);
+    expect(narrowsAll(scopes, scopes, { registry })).toBe(true);
+    expect(decodes).toBe(32);
+  });
+
   // admits: algorithmic: role@N delegation expands only to monotone role-eligible verbs bounded by work_ref containment, across mandate: and sr:us:mandate: schemes.
   test("role:tpm@2 covers gate:skip and gate:waive_evidence (and role:tpm@1) with dual-scheme interoperability", () => {
     const parent = ["sr:us:mandate:role:tpm@2?work_ref=github:acme/repo"];

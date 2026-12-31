@@ -28,6 +28,7 @@ type Subject = (clock: Clock, maxLocalUseEntries?: number) => Call;
 const offlineOptions = (maxLocalUseEntries?: number) => ({
   expectedRpId: RP_ID,
   expectedOrigin: ORIGIN,
+  enrolledRootKeys: [authenticator.publicKeyJwk],
   ...(maxLocalUseEntries !== undefined ? { maxLocalUseEntries } : {}),
 });
 

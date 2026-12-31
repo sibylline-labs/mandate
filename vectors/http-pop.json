@@ -15,7 +15,15 @@
         "now": 1760000000,
         "expectedRpId": "mandate.example",
         "expectedWebAuthnOrigin": "https://mandate.example",
-        "expectedRequestOrigin": "https://api.bank.example"
+        "expectedRequestOrigin": "https://api.bank.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "s3Uj8kvz-dnvlUngmeCSaQA13WT91NRc-TR-1sN9Vtc",
+            "y": "qUP9DOnaLuDO6kKH7jgjL7fanlY0xQUT_XW6AZB3C8I"
+          }
+        ]
       },
       "expect": {
         "ok": true,
@@ -37,7 +45,15 @@
         "now": 1760000000,
         "expectedRpId": "mandate.example",
         "expectedWebAuthnOrigin": "https://mandate.example",
-        "expectedRequestOrigin": "https://api.bank.example"
+        "expectedRequestOrigin": "https://api.bank.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "s3Uj8kvz-dnvlUngmeCSaQA13WT91NRc-TR-1sN9Vtc",
+            "y": "qUP9DOnaLuDO6kKH7jgjL7fanlY0xQUT_XW6AZB3C8I"
+          }
+        ]
       },
       "expect": {
         "ok": true,
@@ -60,7 +76,15 @@
         "expectedRpId": "mandate.example",
         "expectedWebAuthnOrigin": "https://mandate.example",
         "expectedRequestOrigin": "https://api.bank.example",
-        "requiredCustomScope": "mandate:browser:act?ops=read&origin=app.bank.example"
+        "requiredCustomScope": "mandate:browser:act?ops=read&origin=app.bank.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "s3Uj8kvz-dnvlUngmeCSaQA13WT91NRc-TR-1sN9Vtc",
+            "y": "qUP9DOnaLuDO6kKH7jgjL7fanlY0xQUT_XW6AZB3C8I"
+          }
+        ]
       },
       "expect": {
         "ok": true,
@@ -78,7 +102,15 @@
         "now": 1760000000,
         "expectedRpId": "mandate.example",
         "expectedWebAuthnOrigin": "https://mandate.example",
-        "expectedRequestOrigin": "https://api.bank.example"
+        "expectedRequestOrigin": "https://api.bank.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "s3Uj8kvz-dnvlUngmeCSaQA13WT91NRc-TR-1sN9Vtc",
+            "y": "qUP9DOnaLuDO6kKH7jgjL7fanlY0xQUT_XW6AZB3C8I"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -98,7 +130,15 @@
         "now": 1760000000,
         "expectedRpId": "mandate.example",
         "expectedWebAuthnOrigin": "https://mandate.example",
-        "expectedRequestOrigin": "https://api.bank.example"
+        "expectedRequestOrigin": "https://api.bank.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "s3Uj8kvz-dnvlUngmeCSaQA13WT91NRc-TR-1sN9Vtc",
+            "y": "qUP9DOnaLuDO6kKH7jgjL7fanlY0xQUT_XW6AZB3C8I"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -119,7 +159,15 @@
         "now": 1760000000,
         "expectedRpId": "mandate.example",
         "expectedWebAuthnOrigin": "https://mandate.example",
-        "expectedRequestOrigin": "https://api.bank.example"
+        "expectedRequestOrigin": "https://api.bank.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "s3Uj8kvz-dnvlUngmeCSaQA13WT91NRc-TR-1sN9Vtc",
+            "y": "qUP9DOnaLuDO6kKH7jgjL7fanlY0xQUT_XW6AZB3C8I"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -140,7 +188,15 @@
         "now": 1760000000,
         "expectedRpId": "mandate.example",
         "expectedWebAuthnOrigin": "https://mandate.example",
-        "expectedRequestOrigin": "https://api.bank.example"
+        "expectedRequestOrigin": "https://api.bank.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "s3Uj8kvz-dnvlUngmeCSaQA13WT91NRc-TR-1sN9Vtc",
+            "y": "qUP9DOnaLuDO6kKH7jgjL7fanlY0xQUT_XW6AZB3C8I"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -161,7 +217,15 @@
         "now": 1760000000,
         "expectedRpId": "mandate.example",
         "expectedWebAuthnOrigin": "https://mandate.example",
-        "expectedRequestOrigin": "https://api.bank.example"
+        "expectedRequestOrigin": "https://api.bank.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "s3Uj8kvz-dnvlUngmeCSaQA13WT91NRc-TR-1sN9Vtc",
+            "y": "qUP9DOnaLuDO6kKH7jgjL7fanlY0xQUT_XW6AZB3C8I"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -182,7 +246,15 @@
         "now": 1760000000,
         "expectedRpId": "mandate.example",
         "expectedWebAuthnOrigin": "https://mandate.example",
-        "expectedRequestOrigin": "https://api.bank.example"
+        "expectedRequestOrigin": "https://api.bank.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "s3Uj8kvz-dnvlUngmeCSaQA13WT91NRc-TR-1sN9Vtc",
+            "y": "qUP9DOnaLuDO6kKH7jgjL7fanlY0xQUT_XW6AZB3C8I"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -203,7 +275,15 @@
         "now": 1760000000,
         "expectedRpId": "mandate.example",
         "expectedWebAuthnOrigin": "https://mandate.example",
-        "expectedRequestOrigin": "https://api.bank.example"
+        "expectedRequestOrigin": "https://api.bank.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "s3Uj8kvz-dnvlUngmeCSaQA13WT91NRc-TR-1sN9Vtc",
+            "y": "qUP9DOnaLuDO6kKH7jgjL7fanlY0xQUT_XW6AZB3C8I"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -224,7 +304,15 @@
         "now": 1760000000,
         "expectedRpId": "mandate.example",
         "expectedWebAuthnOrigin": "https://mandate.example",
-        "expectedRequestOrigin": "https://api.bank.example"
+        "expectedRequestOrigin": "https://api.bank.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "s3Uj8kvz-dnvlUngmeCSaQA13WT91NRc-TR-1sN9Vtc",
+            "y": "qUP9DOnaLuDO6kKH7jgjL7fanlY0xQUT_XW6AZB3C8I"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -245,7 +333,15 @@
         "now": 1760000000,
         "expectedRpId": "mandate.example",
         "expectedWebAuthnOrigin": "https://mandate.example",
-        "expectedRequestOrigin": "https://api.bank.example"
+        "expectedRequestOrigin": "https://api.bank.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "s3Uj8kvz-dnvlUngmeCSaQA13WT91NRc-TR-1sN9Vtc",
+            "y": "qUP9DOnaLuDO6kKH7jgjL7fanlY0xQUT_XW6AZB3C8I"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -266,7 +362,15 @@
         "now": 1760000000,
         "expectedRpId": "mandate.example",
         "expectedWebAuthnOrigin": "https://mandate.example",
-        "expectedRequestOrigin": "https://api.bank.example"
+        "expectedRequestOrigin": "https://api.bank.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "s3Uj8kvz-dnvlUngmeCSaQA13WT91NRc-TR-1sN9Vtc",
+            "y": "qUP9DOnaLuDO6kKH7jgjL7fanlY0xQUT_XW6AZB3C8I"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -286,7 +390,15 @@
       "options": {
         "now": 1760000000,
         "expectedRpId": "mandate.example",
-        "expectedWebAuthnOrigin": "https://mandate.example"
+        "expectedWebAuthnOrigin": "https://mandate.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "s3Uj8kvz-dnvlUngmeCSaQA13WT91NRc-TR-1sN9Vtc",
+            "y": "qUP9DOnaLuDO6kKH7jgjL7fanlY0xQUT_XW6AZB3C8I"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -308,7 +420,15 @@
         "now": 1760000000,
         "expectedRpId": "mandate.example",
         "expectedWebAuthnOrigin": "https://mandate.example",
-        "expectedRequestOrigin": "https://api.bank.example"
+        "expectedRequestOrigin": "https://api.bank.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "s3Uj8kvz-dnvlUngmeCSaQA13WT91NRc-TR-1sN9Vtc",
+            "y": "qUP9DOnaLuDO6kKH7jgjL7fanlY0xQUT_XW6AZB3C8I"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -330,7 +450,15 @@
         "now": 1760000000,
         "expectedRpId": "mandate.example",
         "expectedWebAuthnOrigin": "https://mandate.example",
-        "expectedRequestOrigin": "https://api.bank.example"
+        "expectedRequestOrigin": "https://api.bank.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "s3Uj8kvz-dnvlUngmeCSaQA13WT91NRc-TR-1sN9Vtc",
+            "y": "qUP9DOnaLuDO6kKH7jgjL7fanlY0xQUT_XW6AZB3C8I"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -351,7 +479,15 @@
         "now": 1760000056,
         "expectedRpId": "mandate.example",
         "expectedWebAuthnOrigin": "https://mandate.example",
-        "expectedRequestOrigin": "https://api.bank.example"
+        "expectedRequestOrigin": "https://api.bank.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "s3Uj8kvz-dnvlUngmeCSaQA13WT91NRc-TR-1sN9Vtc",
+            "y": "qUP9DOnaLuDO6kKH7jgjL7fanlY0xQUT_XW6AZB3C8I"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -372,7 +508,15 @@
         "now": 1759999964,
         "expectedRpId": "mandate.example",
         "expectedWebAuthnOrigin": "https://mandate.example",
-        "expectedRequestOrigin": "https://api.bank.example"
+        "expectedRequestOrigin": "https://api.bank.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "s3Uj8kvz-dnvlUngmeCSaQA13WT91NRc-TR-1sN9Vtc",
+            "y": "qUP9DOnaLuDO6kKH7jgjL7fanlY0xQUT_XW6AZB3C8I"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -394,7 +538,15 @@
         "now": 1760000000,
         "expectedRpId": "mandate.example",
         "expectedWebAuthnOrigin": "https://mandate.example",
-        "expectedRequestOrigin": "https://api.bank.example"
+        "expectedRequestOrigin": "https://api.bank.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "s3Uj8kvz-dnvlUngmeCSaQA13WT91NRc-TR-1sN9Vtc",
+            "y": "qUP9DOnaLuDO6kKH7jgjL7fanlY0xQUT_XW6AZB3C8I"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -415,7 +567,15 @@
         "now": 1760000000,
         "expectedRpId": "mandate.example",
         "expectedWebAuthnOrigin": "https://mandate.example",
-        "expectedRequestOrigin": "https://api.bank.example"
+        "expectedRequestOrigin": "https://api.bank.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "s3Uj8kvz-dnvlUngmeCSaQA13WT91NRc-TR-1sN9Vtc",
+            "y": "qUP9DOnaLuDO6kKH7jgjL7fanlY0xQUT_XW6AZB3C8I"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -436,7 +596,15 @@
         "now": 1760000000,
         "expectedRpId": "mandate.example",
         "expectedWebAuthnOrigin": "https://mandate.example",
-        "expectedRequestOrigin": "https://api.bank.example"
+        "expectedRequestOrigin": "https://api.bank.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "s3Uj8kvz-dnvlUngmeCSaQA13WT91NRc-TR-1sN9Vtc",
+            "y": "qUP9DOnaLuDO6kKH7jgjL7fanlY0xQUT_XW6AZB3C8I"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -457,7 +625,15 @@
         "now": 1760000000,
         "expectedRpId": "mandate.example",
         "expectedWebAuthnOrigin": "https://mandate.example",
-        "expectedRequestOrigin": "https://api.bank.example"
+        "expectedRequestOrigin": "https://api.bank.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "s3Uj8kvz-dnvlUngmeCSaQA13WT91NRc-TR-1sN9Vtc",
+            "y": "qUP9DOnaLuDO6kKH7jgjL7fanlY0xQUT_XW6AZB3C8I"
+          }
+        ]
       },
       "expect": {
         "ok": false,
@@ -478,11 +654,69 @@
         "now": 1760000000,
         "expectedRpId": "mandate.example",
         "expectedWebAuthnOrigin": "https://mandate.example",
-        "expectedRequestOrigin": "https://api.bank.example"
+        "expectedRequestOrigin": "https://api.bank.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "s3Uj8kvz-dnvlUngmeCSaQA13WT91NRc-TR-1sN9Vtc",
+            "y": "qUP9DOnaLuDO6kKH7jgjL7fanlY0xQUT_XW6AZB3C8I"
+          }
+        ]
       },
       "expect": {
         "ok": false,
         "code": "not_covered"
+      }
+    },
+    {
+      "id": "root_key_not_enrolled",
+      "request": {
+        "method": "GET",
+        "url": "https://api.bank.example/v1/accounts/acct_42?limit=10",
+        "headers": {
+          "X-Mandate-Proof": "eyJsaW5rcyI6W10sInJvb3QiOnsicHVibGljX2tleV9qd2siOnsiY3J2IjoiUC0yNTYiLCJrdHkiOiJFQyIsIngiOiJzM1VqOGt2ei1kbnZsVW5nbWVDU2FRQTEzV1Q5MU5SYy1UUi0xc045VnRjIiwieSI6InFVUDlET25hTHVETzZrS0g3amdqTDdmYW5sWTB4UVVUX1hXNkFaQjNDOEkifSwicmVxdWVzdCI6eyJjbmYiOnsiandrIjp7ImNydiI6IlAtMjU2Iiwia3R5IjoiRUMiLCJ4IjoiZVpCelViTHJTU0RXazBER0JRWS1UaDQtSDUzQV9MSGZwVHo5aDc0RHFJMCIsInkiOiJNcVZRVUliZFVRZVVNVGd3N2d4SF9rOW9LWmp3N0xYaWxjd3VfNk45OWNZIn19LCJleHAiOjE3NjAwMDM2MDAsImlhdCI6MTc1OTk5OTk3MCwibWF4X2RlcHRoIjoyLCJtYXhfdXNlcyI6MTAsInByaW5jaXBhbCI6eyJfdGFnIjoibWVtYmVyIiwibWVtYmVyX2lkIjoibWVtXzAxSjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIn0sInJlcXVlc3RfaWQiOiIwMUowMDAwMDAwMDAwMDAwMDAwMDAwMDMwMSIsInNjb3BlcyI6WyJtYW5kYXRlOmh0dHA6cmVxdWVzdD9tZXRob2RzPURFTEVURSxHRVQsUE9TVCZ0YXJnZXQ9dXJsOmFwaS5iYW5rLmV4YW1wbGUvdjEiLCJtYW5kYXRlOmJyb3dzZXI6YWN0P29wcz13cml0ZSZvcmlnaW49YXBwLmJhbmsuZXhhbXBsZSJdfSwid2ViYXV0aG4iOnsiYXV0aGVudGljYXRvckRhdGEiOiJUbHhjNjVkVy12M2NiaUxfOGFoaEZRTU0wazNjSlJLWG40TGsxYXh2S1lNRkFBQUFBUSIsImNsaWVudERhdGFKU09OIjoiZXlKMGVYQmxJam9pZDJWaVlYVjBhRzR1WjJWMElpd2lZMmhoYkd4bGJtZGxJam9pT1RkdlJrSjFZeTFHVERORVMwUjNWbmhUZG5kV1VVMVVSRk5NWVROa1ZTMXRjbXA2UmxsUVJsVjFWU0lzSW05eWFXZHBiaUk2SW1oMGRIQnpPaTh2YldGdVpHRjBaUzVsZUdGdGNHeGxJbjAiLCJjcmVkZW50aWFsSWQiOiJjcmVkLXZlY3Rvci1odHRwLTEiLCJycElkIjoibWFuZGF0ZS5leGFtcGxlIiwic2lnbmF0dXJlIjoiTUVVQ0lFWFZZQTdyY2NfRDhDNllxTy10ajJRTGNjVkgyX1BnX2phTnZfX2c3U3BLQWlFQTNrTFR3SU9PcWpfSWt1MFo5WFh3WHZqVzZQYzNvb1VyaG9aQWxhOC1FMncifX0sInZlcnNpb24iOiJtYW5kYXRlLXByb29mQDEifQ",
+          "X-Mandate-Pop": "eyJhbGciOiJFUzI1NiIsInR5cCI6Im1hbmRhdGUtcG9wK2p3cyJ9.eyJjaGFpbl9kaWdlc3QiOiJ4NV9sWDJudW5jdWh1T3VDSmZlNTdDTHROVDZCT2hRVE1uUnlnNzdoemhBIiwiaWF0IjoxNzU5OTk5OTk1LCJqdGkiOiIwMUowMDAwMDAwMDAwMDAwMDAwMDAwMDkwMSIsIm1ldGhvZCI6IkdFVCIsIm9yaWdpbiI6Imh0dHBzOi8vYXBpLmJhbmsuZXhhbXBsZSIsInBhdGgiOiIvdjEvYWNjb3VudHMvYWNjdF80MiIsInF1ZXJ5IjoibGltaXQ9MTAiLCJ2IjoxfQ.1BTOtuZLOa6VuzP6cOj-33rewyz8e7Tug7_qmglvwiwqiPds3QhlFwPBnN8ME_2BDXBJY1odXVhTZdPj--fKNQ"
+        }
+      },
+      "options": {
+        "now": 1760000000,
+        "expectedRpId": "mandate.example",
+        "expectedWebAuthnOrigin": "https://mandate.example",
+        "expectedRequestOrigin": "https://api.bank.example",
+        "enrolledRootKeys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "oHoHem5uMV1eX0ZJxzvOfvMGEz-m5RB9H1vfYYKNgFA",
+            "y": "wtaF3XEqFEIUqbpNgVsqvv5ICtxEYWt6Tbs2CmP8bkM"
+          }
+        ]
+      },
+      "expect": {
+        "ok": false,
+        "code": "root_key_not_enrolled"
+      }
+    },
+    {
+      "id": "root_key_no_enrolled_keys_configured",
+      "request": {
+        "method": "GET",
+        "url": "https://api.bank.example/v1/accounts/acct_42?limit=10",
+        "headers": {
+          "X-Mandate-Proof": "eyJsaW5rcyI6W10sInJvb3QiOnsicHVibGljX2tleV9qd2siOnsiY3J2IjoiUC0yNTYiLCJrdHkiOiJFQyIsIngiOiJzM1VqOGt2ei1kbnZsVW5nbWVDU2FRQTEzV1Q5MU5SYy1UUi0xc045VnRjIiwieSI6InFVUDlET25hTHVETzZrS0g3amdqTDdmYW5sWTB4UVVUX1hXNkFaQjNDOEkifSwicmVxdWVzdCI6eyJjbmYiOnsiandrIjp7ImNydiI6IlAtMjU2Iiwia3R5IjoiRUMiLCJ4IjoiZVpCelViTHJTU0RXazBER0JRWS1UaDQtSDUzQV9MSGZwVHo5aDc0RHFJMCIsInkiOiJNcVZRVUliZFVRZVVNVGd3N2d4SF9rOW9LWmp3N0xYaWxjd3VfNk45OWNZIn19LCJleHAiOjE3NjAwMDM2MDAsImlhdCI6MTc1OTk5OTk3MCwibWF4X2RlcHRoIjoyLCJtYXhfdXNlcyI6MTAsInByaW5jaXBhbCI6eyJfdGFnIjoibWVtYmVyIiwibWVtYmVyX2lkIjoibWVtXzAxSjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIn0sInJlcXVlc3RfaWQiOiIwMUowMDAwMDAwMDAwMDAwMDAwMDAwMDMwMSIsInNjb3BlcyI6WyJtYW5kYXRlOmh0dHA6cmVxdWVzdD9tZXRob2RzPURFTEVURSxHRVQsUE9TVCZ0YXJnZXQ9dXJsOmFwaS5iYW5rLmV4YW1wbGUvdjEiLCJtYW5kYXRlOmJyb3dzZXI6YWN0P29wcz13cml0ZSZvcmlnaW49YXBwLmJhbmsuZXhhbXBsZSJdfSwid2ViYXV0aG4iOnsiYXV0aGVudGljYXRvckRhdGEiOiJUbHhjNjVkVy12M2NiaUxfOGFoaEZRTU0wazNjSlJLWG40TGsxYXh2S1lNRkFBQUFBUSIsImNsaWVudERhdGFKU09OIjoiZXlKMGVYQmxJam9pZDJWaVlYVjBhRzR1WjJWMElpd2lZMmhoYkd4bGJtZGxJam9pT1RkdlJrSjFZeTFHVERORVMwUjNWbmhUZG5kV1VVMVVSRk5NWVROa1ZTMXRjbXA2UmxsUVJsVjFWU0lzSW05eWFXZHBiaUk2SW1oMGRIQnpPaTh2YldGdVpHRjBaUzVsZUdGdGNHeGxJbjAiLCJjcmVkZW50aWFsSWQiOiJjcmVkLXZlY3Rvci1odHRwLTEiLCJycElkIjoibWFuZGF0ZS5leGFtcGxlIiwic2lnbmF0dXJlIjoiTUVVQ0lFWFZZQTdyY2NfRDhDNllxTy10ajJRTGNjVkgyX1BnX2phTnZfX2c3U3BLQWlFQTNrTFR3SU9PcWpfSWt1MFo5WFh3WHZqVzZQYzNvb1VyaG9aQWxhOC1FMncifX0sInZlcnNpb24iOiJtYW5kYXRlLXByb29mQDEifQ",
+          "X-Mandate-Pop": "eyJhbGciOiJFUzI1NiIsInR5cCI6Im1hbmRhdGUtcG9wK2p3cyJ9.eyJjaGFpbl9kaWdlc3QiOiJ4NV9sWDJudW5jdWh1T3VDSmZlNTdDTHROVDZCT2hRVE1uUnlnNzdoemhBIiwiaWF0IjoxNzU5OTk5OTk1LCJqdGkiOiIwMUowMDAwMDAwMDAwMDAwMDAwMDAwMDkwMSIsIm1ldGhvZCI6IkdFVCIsIm9yaWdpbiI6Imh0dHBzOi8vYXBpLmJhbmsuZXhhbXBsZSIsInBhdGgiOiIvdjEvYWNjb3VudHMvYWNjdF80MiIsInF1ZXJ5IjoibGltaXQ9MTAiLCJ2IjoxfQ.1BTOtuZLOa6VuzP6cOj-33rewyz8e7Tug7_qmglvwiwqiPds3QhlFwPBnN8ME_2BDXBJY1odXVhTZdPj--fKNQ"
+        }
+      },
+      "options": {
+        "now": 1760000000,
+        "expectedRpId": "mandate.example",
+        "expectedWebAuthnOrigin": "https://mandate.example",
+        "expectedRequestOrigin": "https://api.bank.example"
+      },
+      "expect": {
+        "ok": false,
+        "code": "root_key_not_enrolled"
       }
     }
   ]

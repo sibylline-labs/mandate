@@ -1,3 +1,4 @@
+import { p1363ToDer } from "@sibylline-labs/mandate";
 import { safeDescribeScope } from "../scopes.js";
 
 export function toBase64Url(bytes: Uint8Array): string {
@@ -208,9 +209,11 @@ export async function signWithSimulatedKey(
   signedData.set(authData, 0);
   signedData.set(clientDataHash, authData.length);
 
-  const sig = new Uint8Array(
+  const rawSig = new Uint8Array(
     await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, simKey.privateKey, signedData),
   );
+  const derSig = p1363ToDer(rawSig);
+  if (derSig === null) throw new Error("Failed to DER-encode the simulated key signature");
 
   const bundle = {
     version: "mandate-proof@1",
@@ -222,7 +225,7 @@ export async function signWithSimulatedKey(
         credentialId: "sim_webcrypto_p256",
         authenticatorData: toBase64Url(authData),
         clientDataJSON: toBase64Url(clientDataBytes),
-        signature: toBase64Url(sig),
+        signature: toBase64Url(derSig),
       },
     },
     links: [],

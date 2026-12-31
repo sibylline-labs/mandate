@@ -14,6 +14,12 @@ import {
 } from "@sibylline-labs/mandate";
 import type { EnrolledPasskey, PreparedRoot } from "./webauthn.js";
 
+/** Page origin the browser writes into `clientDataJSON`, or `https://<rpId>` when the page has an opaque origin. */
+export function pageOrigin(rpId: string): string {
+  const origin = typeof window !== "undefined" ? window.location?.origin : undefined;
+  return origin && origin !== "null" ? origin : `https://${rpId}`;
+}
+
 /** Create an ephemeral in-memory P-256 software key for non-biometric demo use. */
 export async function enrolSimulatedKey(signerName: string, rpId: string): Promise<EnrolledPasskey> {
   const cleanName = signerName.trim() || "Operator";
@@ -55,15 +61,11 @@ export async function signPreparedRootSimulated(
   authData[32] = 0x05; // UP=1 (0x01) | UV=1 (0x04)
   authData[36] = 1; // signCount = 1
 
-  const origin =
-    typeof window !== "undefined" && window.location?.origin && window.location.origin !== "null"
-      ? window.location.origin
-      : `https://${passkey.rpId}`;
   const clientDataBytes = utf8Encode(
     JSON.stringify({
       type: "webauthn.get",
       challenge: prepared.digest,
-      origin,
+      origin: pageOrigin(passkey.rpId),
       crossOrigin: false,
     }),
   );

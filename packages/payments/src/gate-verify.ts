@@ -156,6 +156,8 @@ export async function verifyPaymentCredential(
   const verified = await verifyHttpRequest(credential.request, {
     ...(options.offline?.expectedRpId !== undefined ? { expectedRpId: options.offline.expectedRpId } : {}),
     ...(options.offline?.expectedOrigin !== undefined ? { expectedWebAuthnOrigin: options.offline.expectedOrigin } : {}),
+    ...(options.offline?.enrolledRootKeys !== undefined ? { enrolledRootKeys: options.offline.enrolledRootKeys } : {}),
+    ...(options.offline?.allowUnenrolledRoot !== undefined ? { allowUnenrolledRoot: options.offline.allowUnenrolledRoot } : {}),
     ...(options.expectedRequestOrigin !== undefined ? { expectedRequestOrigin: options.expectedRequestOrigin } : {}),
     ...(options.maxPopAgeSeconds !== undefined ? { maxPopAgeSeconds: options.maxPopAgeSeconds } : {}),
     ...(options.maxClockSkewSeconds !== undefined ? { maxClockSkewSeconds: options.maxClockSkewSeconds } : {}),

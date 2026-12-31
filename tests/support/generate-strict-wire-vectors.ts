@@ -52,7 +52,8 @@ async function signJws(header: Json, payload: Json): Promise<string> {
 }
 
 function offline(id: string, bundle: unknown, expect: Json, extra: Json = {}): void {
-  cases.push({ id, kind: "offline", proof: bundle, options: { ...options, ...extra }, expect });
+  const { kty, crv, x, y } = (bundle as MandateOfflineProof).root.public_key_jwk;
+  cases.push({ id, kind: "offline", proof: bundle, options: { ...options, ...extra, enrolledRootKeys: [{ kty, crv, x, y }] }, expect });
 }
 
 // 1. Signature encodings
@@ -127,7 +128,7 @@ const popCases: ReadonlyArray<readonly [string, Json, Json, Json]> = [
 ];
 for (const [id, header, payload, expect] of popCases) {
   const headers = { ...signed.headers, [MANDATE_POP_HEADER]: await signJws(header, payload) };
-  cases.push({ id, kind: "http", request: { method: "GET", url, headers }, options: { now: NOW, expectedRpId: RP_ID }, expect });
+  cases.push({ id, kind: "http", request: { method: "GET", url, headers }, options: { now: NOW, expectedRpId: RP_ID, enrolledRootKeys: [auth.publicKeyJwk] }, expect });
 }
 
 // 5. Undeclared keys on the compatibility bundle and the online stamp, from their valid golden cases
@@ -156,7 +157,26 @@ const { stamp, jwks } = golden("stamp-v1.json") as { stamp: Json; jwks: Json };
 cases.push({ id: "stamp_granted_use_keys", kind: "stamp", stamp: { ...stamp, _tag: "granted", used_at: NOW }, jwks, expect: accepted });
 cases.push({ id: "stamp_unknown_key", kind: "stamp", stamp: { ...stamp, nbf: NOW }, jwks, expect: refused("malformed") });
 
-// 6. A bounded replay store never forgets an unexpired nonce
+// 6. The signed use attestation: its token type, and claims it does not declare. Every token is validly signed.
+const { attestation: _signed, id: mandate_id, ...bound } = stamp;
+const issuerJwks = { keys: [{ ...agentJwk, kid: "strict-wire-issuer" }] };
+const useHeader = { alg: "ES256", kid: "strict-wire-issuer", typ: "mandate-use+jws" };
+const { typ: _typ, ...untyped } = useHeader;
+const required = { ...bound, mandate_id, iat: NOW };
+const use = { ...required, iss: `https://${RP_ID}`, org_id: "org_01J00000000000000000000901" };
+const useCases: ReadonlyArray<readonly [string, Json, Json, Json]> = [
+  ["attestation_declared_claims", useHeader, use, accepted],
+  ["attestation_optional_claims_absent", useHeader, required, accepted],
+  ["attestation_unknown_nbf", useHeader, { ...use, nbf: NOW + 300 }, refused("malformed")],
+  ["attestation_unknown_aud", useHeader, { ...use, aud: "api.example.com" }, refused("malformed")],
+  ["attestation_typ_of_another_class", { ...useHeader, typ: "mandate-card-receipt+jws" }, use, refused("malformed")],
+  ["attestation_typ_missing", untyped, use, refused("malformed")],
+];
+for (const [id, header, payload, expect] of useCases) {
+  cases.push({ id, kind: "stamp", stamp: { ...stamp, attestation: await signJws(header, payload) }, jwks: issuerJwks, expect });
+}
+
+// 7. A bounded replay store never forgets an unexpired nonce
 cases.push({
   id: "replay_store_full_refuses",
   kind: "replay",

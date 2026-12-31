@@ -33,6 +33,8 @@ import {
   verifyOfflineProof,
   type MandateOfflineProof,
   type MandateRegistry,
+  type P256PublicJwk,
+  type VerifyOfflineProofOptions,
 } from "../packages/core/src/index.js";
 import { createMemoryAuthority, createSoftAuthenticator } from "../packages/core/src/testing/index.js";
 
@@ -75,6 +77,14 @@ function flipSignatureTail(jws: string): string {
   parts[2] = flipSignatureByte(parts[2]!, 0);
   return parts.join(".");
 }
+
+/** The key as a deployer would have enrolled it: the four public members, whatever else the proof carries. */
+const enrolledKey = ({ kty, crv, x, y }: P256PublicJwk): P256PublicJwk => ({ kty, crv, x, y });
+
+const withEnrolledKey = <C extends { readonly options: object }>(cases: ReadonlyArray<C>, key: P256PublicJwk): Array<C> =>
+  cases.map((c) => ({ ...c, options: { ...c.options, enrolledRootKeys: [enrolledKey(key)] } }));
+
+const notEnrolled = { ok: false, code: "root_key_not_enrolled" };
 
 async function generateOfflineVectors() {
   const auth = await createSoftAuthenticator({ rpId: RP_ID, origin: ORIGIN, credentialId: "cred-vector-root-1" });
@@ -301,7 +311,7 @@ async function generateOfflineVectors() {
     { base: noCnfRoot },
   );
 
-  const cases = [
+  const signedCases = [
     {
       id: "valid_root_only_der",
       proof: rootBase,
@@ -351,6 +361,32 @@ async function generateOfflineVectors() {
       expect: { ok: false, code: "not_covered" },
     },
     { id: "missing_cnf_jwk_on_delegation", proof: missingCnfProof, options: { now: NOW, expectedRpId: RP_ID }, expect: { ok: false, code: "missing_cnf_jwk" } },
+  ];
+  const signedOnly = { now: NOW, expectedRpId: RP_ID };
+  const stranger = enrolledKey(agentPub);
+  const cases: ReadonlyArray<{
+    readonly id: string;
+    readonly proof: MandateOfflineProof;
+    readonly options: VerifyOfflineProofOptions;
+    readonly expect: { readonly ok: boolean; readonly code?: string; readonly depth?: number };
+  }> = [
+    ...withEnrolledKey(signedCases, auth.publicKeyJwk),
+    { id: "root_key_not_enrolled", proof: rootBase, options: { ...signedOnly, enrolledRootKeys: [stranger] }, expect: notEnrolled },
+    { id: "root_key_not_enrolled_delegated", proof: hop1Res.proof, options: { ...signedOnly, enrolledRootKeys: [stranger] }, expect: notEnrolled },
+    { id: "root_key_no_enrolled_keys_configured", proof: rootBase, options: signedOnly, expect: notEnrolled },
+    {
+      id: "root_key_empty_enrolled_list_beats_opt_out",
+      proof: rootBase,
+      options: { ...signedOnly, enrolledRootKeys: [], allowUnenrolledRoot: true },
+      expect: notEnrolled,
+    },
+    {
+      id: "valid_enrolled_key_among_several",
+      proof: rootBase,
+      options: { ...signedOnly, enrolledRootKeys: [stranger, enrolledKey(auth.publicKeyJwk)] },
+      expect: { ok: true, depth: 0 },
+    },
+    { id: "valid_unenrolled_root_opted_out", proof: rootBase, options: { ...signedOnly, allowUnenrolledRoot: true }, expect: { ok: true, depth: 0 } },
   ];
 
   // Self-verify every generated case before saving
@@ -665,7 +701,7 @@ async function generateHttpPopVectors() {
   );
 
   const baseOpts = { now: NOW, expectedRpId: RP_ID, expectedWebAuthnOrigin: ORIGIN, expectedRequestOrigin: "https://api.bank.example" };
-  const cases = [
+  const signedCases = [
     {
       id: "valid_root_get_pop",
       request: { method: "GET", url: getUrl, headers: signedRootGet.headers },
@@ -821,6 +857,13 @@ async function generateHttpPopVectors() {
       options: baseOpts,
       expect: { ok: false, code: "not_covered" },
     },
+  ];
+  const signedGet = { method: "GET", url: getUrl, headers: signedRootGet.headers };
+  const stranger = enrolledKey(await exportPublicJwk(attacker.publicKey));
+  const cases: Array<(typeof signedCases)[number]> = [
+    ...withEnrolledKey(signedCases, auth.publicKeyJwk),
+    ...withEnrolledKey([{ id: "root_key_not_enrolled", request: signedGet, options: baseOpts, expect: notEnrolled }], stranger),
+    { id: "root_key_no_enrolled_keys_configured", request: signedGet, options: baseOpts, expect: notEnrolled },
   ];
 
   // Self-verify every HTTP PoP case before saving

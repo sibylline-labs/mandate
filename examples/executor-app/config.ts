@@ -15,6 +15,7 @@ import {
   type SqlReader,
   type SqlTransaction,
 } from "apps";
+import type { P256PublicJwk, RootKeyPolicy } from "@sibylline-labs/mandate";
 
 export interface MandateDemoAppConfig {
   readonly authorityUrl?: string | null;
@@ -32,8 +33,13 @@ export interface ResolvedDemoAppConfig {
   allowInsecureHttp: boolean;
   defaultSession: string;
   signUrlTemplate: string | null;
+  /** JSON list of passkey public JWKs from the linked account, or `null` in the unlinked demo. Never set by a tool call. */
+  enrolledRootKeys: string | null;
   updatedAt: number;
 }
+
+/** Enrol nobody: what a linked account means until it names its passkeys. */
+const NO_ENROLLED_KEYS = "[]";
 
 export const DEFAULT_DEMO_CONFIG: MandateDemoAppConfig = {
   authorityUrl: null,
@@ -65,6 +71,13 @@ export const mandateAuthorityProvider = defineProvider({
             title: "Expected Origin",
             description:
               "Optional exact WebAuthn origin (for example, `https://app.example.com`). Leave blank to derive the HTTPS origin from Expected RP ID.",
+          }).optional(),
+        ),
+        enrolledRootKeys: plain(
+          string({
+            title: "Enrolled Passkeys (JSON)",
+            description:
+              "JSON list of the P-256 public JWKs allowed to sign offline Mandates. While it is blank, every offline Mandate is refused.",
           }).optional(),
         ),
         authorityUrl: plain(
@@ -106,8 +119,36 @@ export function resolveDemoConfig(input: MandateDemoAppConfig = {}): ResolvedDem
     allowInsecureHttp: input.allowInsecureHttp ?? DEFAULT_DEMO_CONFIG.allowInsecureHttp ?? false,
     defaultSession: input.defaultSession ?? DEFAULT_DEMO_CONFIG.defaultSession ?? "executor:mandate-demo",
     signUrlTemplate: input.signUrlTemplate ?? DEFAULT_DEMO_CONFIG.signUrlTemplate ?? null,
+    enrolledRootKeys: null,
     updatedAt: 0,
   };
+}
+
+/** The enrolled passkeys always come from the linked account, so `mandate.configure` cannot enrol one. */
+export function withAccountKeys(
+  cfg: ResolvedDemoAppConfig,
+  accounts: readonly MandateAuthorityAccount[],
+): ResolvedDemoAppConfig {
+  const linked = accounts[0];
+  return {
+    ...cfg,
+    enrolledRootKeys: linked === undefined ? null : (normalizeOptionalString(linked.fields.enrolledRootKeys) ?? NO_ENROLLED_KEYS),
+  };
+}
+
+/**
+ * Whose passkeys may sign a mandate root. The unlinked demo has no enrolment step: the visitor makes a passkey
+ * in the browser and approves demo refunds with it, so it accepts any passkey. A linked account must name its keys.
+ */
+export function rootKeyPolicy(cfg: ResolvedDemoAppConfig): RootKeyPolicy {
+  if (cfg.enrolledRootKeys === null) return { allowUnenrolledRoot: true };
+  let keys: unknown;
+  try {
+    keys = JSON.parse(cfg.enrolledRootKeys);
+  } catch {
+    keys = [];
+  }
+  return { enrolledRootKeys: keys as ReadonlyArray<P256PublicJwk> };
 }
 
 function normalizeOptionalString(value: string | null | undefined): string | null {
@@ -137,7 +178,7 @@ export function resolveAccountFallbackConfig(
   const accountPatch = extractAccountConfig(accounts);
   if (accountPatch === null) return baseConfig;
   return {
-    ...baseConfig,
+    ...withAccountKeys(baseConfig, accounts),
     ...(accountPatch.expectedRpId ? { expectedRpId: accountPatch.expectedRpId } : {}),
     expectedOrigin: accountPatch.expectedOrigin ?? null,
     authorityUrl: accountPatch.authorityUrl ?? null,
@@ -152,7 +193,8 @@ export function configsEqual(a: ResolvedDemoAppConfig, b: ResolvedDemoAppConfig)
     a.expectedOrigin === b.expectedOrigin &&
     a.allowInsecureHttp === b.allowInsecureHttp &&
     a.defaultSession === b.defaultSession &&
-    a.signUrlTemplate === b.signUrlTemplate
+    a.signUrlTemplate === b.signUrlTemplate &&
+    a.enrolledRootKeys === b.enrolledRootKeys
   );
 }
 
@@ -167,7 +209,10 @@ interface MandateConfigRow {
   updated_at: number;
 }
 
-export function readPersistedConfig(sql: SqlReader): ResolvedDemoAppConfig | null {
+export function readPersistedConfig(
+  sql: SqlReader,
+  accounts: readonly MandateAuthorityAccount[],
+): ResolvedDemoAppConfig | null {
   const row = sql
     .exec<MandateConfigRow>(
       `SELECT authority_url, expected_rp_id, expected_origin, allow_insecure_http, default_session, sign_url_template, updated_at
@@ -176,15 +221,17 @@ export function readPersistedConfig(sql: SqlReader): ResolvedDemoAppConfig | nul
     )
     .toArray()[0];
   if (row === undefined) return null;
-  return {
+  const persisted: ResolvedDemoAppConfig = {
     authorityUrl: row.authority_url,
     expectedRpId: row.expected_rp_id,
     expectedOrigin: row.expected_origin,
     allowInsecureHttp: row.allow_insecure_http !== 0,
     defaultSession: row.default_session,
     signUrlTemplate: row.sign_url_template,
+    enrolledRootKeys: NO_ENROLLED_KEYS,
     updatedAt: row.updated_at,
   };
+  return withAccountKeys(persisted, accounts);
 }
 
 export function writePersistedConfig(tx: SqlTransaction, cfg: ResolvedDemoAppConfig): void {

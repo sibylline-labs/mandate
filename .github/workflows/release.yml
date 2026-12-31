@@ -127,9 +127,15 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  # Every publish below waits for this: npm-middleware and github-release need npm.
+  soak:
+    name: adversarial soak before publish
+    needs: plan
+    uses: ./.github/workflows/adversarial-soak.yml
+
   npm:
     name: publish @sibylline-labs/mandate (OIDC)
-    needs: [plan, verify]
+    needs: [plan, verify, soak]
     runs-on: ubuntu-latest
     permissions:
       contents: read

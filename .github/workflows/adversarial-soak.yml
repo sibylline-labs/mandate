@@ -1,15 +1,17 @@
 name: adversarial-soak
 
 # Seeded attacks on the compiled packages (see scripts/fuzz.ts).
-#   pull request             a smoke run of every campaign, and every security mutant
-#   nightly, dispatch, tag   the same, plus 12M ledger seeds over 64 shards, latency budgets, and a longer soak
+#   pull request                 a smoke run of every campaign, and every security mutant
+#   nightly, dispatch, release   the same, plus 12M ledger seeds over 64 shards, latency budgets, and a longer soak
 # Every shard uploads its dst-attestation@1 files. A failed one holds the seed and the command that reproduces it,
 # and `coverage` fails unless the 64 shards together ran every seed.
+#
+# release.yml calls this workflow before it publishes, so a version tag needs no trigger here.
+# The run number picks the block of seeds. In a called run that is the release workflow's run number, so a release
+# may repeat a block that an earlier soak covered.
 
 on:
   pull_request:
-  push:
-    tags: ["v*"]
   schedule:
     - cron: "17 2 * * *"
   workflow_call:
@@ -20,7 +22,7 @@ on:
         type: string
         default: "12000000"
       seed:
-        description: "First seed (default: the next block no run has covered)"
+        description: "First seed (default: the block for this run number)"
         type: string
         default: ""
 

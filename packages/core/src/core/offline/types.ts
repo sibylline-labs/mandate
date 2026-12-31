@@ -7,6 +7,7 @@ import type { MandateCnf, MandatePrincipal, MandateRootRequest } from "../claims
 import type { P256PublicJwk } from "../crypto/index.js";
 import type { OfflineErrorCode } from "../errors/index.js";
 import type { MandateNarrowsCtx } from "../scope/index.js";
+import type { RootKeyPolicy } from "./root-keys.js";
 
 export const MANDATE_OFFLINE_PROOF_VERSION = "mandate-proof@1" as const;
 export const MANDATE_LEGACY_PROOF_VERSION = "mandate-offline-proof@1" as const;
@@ -55,7 +56,7 @@ export interface VerifyCheck {
   readonly detail: string;
 }
 
-export interface VerifyOfflineProofOptions extends MandateNarrowsCtx {
+export interface VerifyOfflineProofOptions extends MandateNarrowsCtx, RootKeyPolicy {
   /** Expected relying-party ID; defaults to `root.webauthn.rpId` if present. */
   readonly expectedRpId?: string;
   /** Expected WebAuthn origin (`clientData.origin`). */

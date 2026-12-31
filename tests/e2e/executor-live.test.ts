@@ -600,7 +600,7 @@ describe("Live local Executor E2E (@sibylline-labs/mandate-executor + @sibylline
         return null;
       },
       registry: DEMO_MANDATE_REGISTRY,
-      offline: { expectedRpId: RP_ID, expectedOrigin: ORIGIN },
+      offline: { expectedRpId: RP_ID, expectedOrigin: ORIGIN, enrolledRootKeys: [authenticator.publicKeyJwk] },
       online: {
         client: { baseUrl: authorityUrl, allowInsecureHttp: true },
         requestOnDenied: true,

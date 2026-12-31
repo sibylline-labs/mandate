@@ -151,6 +151,7 @@ export const mandateAuthorityProvider = defineProvider({
       guide: `
         Optional WebAuthn relying party and Tier 2 Mandate Authority overrides.
         Leave unlinked to accept Local Executor (\`localhost\` / \`*.localhost\`) and Hosted Executor Cloud (\`*.executor.website\`) origins automatically.
+        Unlinked, the app accepts any passkey. Link this account and list your enrolled passkeys before you connect a live payment rail.
       `,
       fields: object({
         expectedRpId: plain(
@@ -164,6 +165,13 @@ export const mandateAuthorityProvider = defineProvider({
           string({
             title: "Expected Origin (Optional)",
             description: "Optional exact WebAuthn origin (defaults to `https://<Expected RP ID>`, or flexible port for `localhost`).",
+          }).optional(),
+        ),
+        enrolledRootKeys: plain(
+          string({
+            title: "Enrolled Passkeys (JSON)",
+            description:
+              "JSON list of the P-256 public JWKs allowed to sign Mandates. While it is blank, every offline Mandate is refused.",
           }).optional(),
         ),
         authorityUrl: plain(

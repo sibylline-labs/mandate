@@ -12,6 +12,7 @@
  *  6. `git push origin release` with 1-byte tampered proof -> blocked (`invalid_signature`)
  *  7. `mandate exec` pins canonical `argv_sha256` (`git rev-parse --short HEAD` passes,
  *     substituted `git status --short` fails closed)
+ *  8. `git push origin release` with a root from an unenrolled passkey -> blocked (`root_key_not_enrolled`)
  */
 
 import assert from "node:assert/strict";
@@ -75,11 +76,17 @@ async function main() {
     assert.equal(runCmd("git", ["commit", "-q", "-m", "feat: cut release"], { cwd: workDir }).status, 0);
     assert.equal(runCmd("git", ["branch", "main"], { cwd: workDir }).status, 0);
 
+    // The passkeys allowed to approve pushes. In production, your enrolment flow writes this file.
+    const passkey = await createSoftAuthenticator({ rpId: RP_ID, origin: ORIGIN });
+    const enrolledKeysPath = join(scratch, "enrolled-keys.json");
+    writeFileSync(enrolledKeysPath, JSON.stringify([passkey.publicKeyJwk], null, 2), "utf8");
+
     const baseEnv = {
       ...process.env,
       MANDATE_REPO: REPO,
       MANDATE_RP_ID: RP_ID,
       MANDATE_ORIGIN: ORIGIN,
+      MANDATE_ENROLLED_KEYS: enrolledKeysPath,
     };
     delete baseEnv.MANDATE_PROOF;
 
@@ -91,7 +98,6 @@ async function main() {
     console.log("[1] git push origin release without MANDATE_PROOF -> blocked (missing_mandate, remote=0 refs)");
 
     // 2. Human passkey signs root Mandate; agent inspects via installed `mandate inspect` CLI
-    const passkey = await createSoftAuthenticator({ rpId: RP_ID, origin: ORIGIN });
     const agentKey = await generateP256KeyPair();
     const agentPub = await exportPublicJwk(agentKey.publicKey);
     const agentPriv = await exportPrivateJwk(agentKey.privateKey);
@@ -138,7 +144,7 @@ async function main() {
 
     const verified = runCmd(
       mandateBin,
-      ["verify", childProofPath, "--rp-id", RP_ID, "--origin", ORIGIN, "--scope", releaseScope],
+      ["verify", childProofPath, "--enrolled-key", enrolledKeysPath, "--rp-id", RP_ID, "--origin", ORIGIN, "--scope", releaseScope],
       { cwd: exampleDir },
     );
     assert.equal(verified.status, 0);
@@ -199,7 +205,7 @@ async function main() {
 
     const execOk = runCmd(
       mandateBin,
-      ["exec", "--proof", execProofPath, "--rp-id", RP_ID, "--origin", ORIGIN, "--scope", "mandate:exec:run", "--", ...pinnedArgv],
+      ["exec", "--proof", execProofPath, "--enrolled-key", enrolledKeysPath, "--rp-id", RP_ID, "--origin", ORIGIN, "--scope", "mandate:exec:run", "--", ...pinnedArgv],
       { cwd: exampleDir },
     );
     assert.equal(execOk.status, 0);
@@ -208,12 +214,24 @@ async function main() {
 
     const execDenied = runCmd(
       mandateBin,
-      ["exec", "--proof", execProofPath, "--rp-id", RP_ID, "--origin", ORIGIN, "--scope", "mandate:exec:run", "--", "git", "-C", workDir, "status", "--short"],
+      ["exec", "--proof", execProofPath, "--enrolled-key", enrolledKeysPath, "--rp-id", RP_ID, "--origin", ORIGIN, "--scope", "mandate:exec:run", "--", "git", "-C", workDir, "status", "--short"],
       { cwd: exampleDir },
     );
     assert.equal(execDenied.status, 1);
     assert.match(execDenied.stderr, /not_covered/);
     console.log("[7b] mandate exec substituted command (git status) -> blocked (not_covered)");
+
+    // 8. A valid root for the same scope, signed by a passkey nobody enrolled
+    const stranger = await createSoftAuthenticator({ rpId: RP_ID, origin: ORIGIN });
+    const strangerPath = join(scratch, "stranger-proof.json");
+    writeFileSync(strangerPath, JSON.stringify(await stranger.signRootProof(rootProof.root.request), null, 2), "utf8");
+    const strangerPush = runCmd("git", ["push", "origin", "release"], {
+      cwd: workDir,
+      env: { ...baseEnv, MANDATE_PROOF: strangerPath },
+    });
+    assert.equal(strangerPush.status, 1);
+    assert.match(strangerPush.stderr, /root_key_not_enrolled/);
+    console.log("[8] git push with a self-signed root from an unenrolled passkey -> blocked (root_key_not_enrolled)");
 
     console.log("\nALL GIT COMMIT GUARD CHECKS PASSED.");
   } finally {

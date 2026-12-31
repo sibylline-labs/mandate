@@ -4,6 +4,7 @@
  * Verifies:
  *  1. Structural bounds and registry compliance of root request scopes
  *  2. WebAuthn ES256 P-256 passkey assertion (UP=1, UV=1, challenge, rpIdHash, origin)
+ *     by a passkey in `enrolledRootKeys`, or any passkey under `allowUnenrolledRoot`
  *  3. Monotonic delegation chain (`cnf.jwk` ES256 `mandate-link+jws` links, `parent_digest`,
  *     strictly decreasing `max_depth`, non-increasing `exp` and `max_uses`, `narrowsAll`)
  *  4. Direct-root-only enforcement (`max_depth === 0` and zero links)
@@ -28,6 +29,7 @@ import {
   sha256Base64Url,
   verifyCompactEs256Jws,
   verifyWebAuthnAssertion,
+  type P256PublicJwk,
 } from "../crypto/index.js";
 import { canonicalJson } from "../encoding/index.js";
 import type { OfflineErrorCode } from "../errors/index.js";
@@ -39,6 +41,7 @@ import {
   type MandateNarrowsCtx,
 } from "../scope/index.js";
 import { LINK_KEYS, OFFLINE_WEBAUTHN_KEYS, PROOF_KEYS, ROOT_KEYS } from "./keys.js";
+import { refuseRootKey } from "./root-keys.js";
 import {
   MANDATE_LINK_JWS_TYP,
   MANDATE_OFFLINE_PROOF_VERSION,
@@ -173,6 +176,14 @@ export async function verifyOfflineProof(
     return fail("root.webauthn", waResult.code, waResult.detail);
   }
   pass("root.webauthn", `UP=1 UV=1 origin=${waResult.origin}`);
+
+  const refusal = await refuseRootKey(
+    root.public_key_jwk as P256PublicJwk,
+    { credentialId: wa.credentialId, principal: root.request.principal },
+    options,
+  );
+  if (refusal !== null) return fail("root.enrolled", "root_key_not_enrolled", refusal);
+  pass("root.enrolled", options.enrolledRootKeys === undefined ? "any passkey accepted" : "signed by an enrolled passkey");
 
   // 2. Depth bound before walking links
   if (linksRaw.length > root.request.max_depth) {

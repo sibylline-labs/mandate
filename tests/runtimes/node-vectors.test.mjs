@@ -18,9 +18,9 @@ test("golden vectors pass 100% in Node.js runtime", async () => {
     httpPop: load("http-pop.json"),
   });
   assert.deepEqual(summary.failures, []);
-  assert.equal(summary.total, 72);
+  assert.equal(summary.total, 80);
   assert.equal(summary.passed, summary.total);
-  assert.equal(summary.strictWire, 33);
+  assert.equal(summary.strictWire, 39);
 });
 
 // admits: boundary-io: executes every JIT card decision and signed-receipt vector on native Node.js WebCrypto against the compiled payments build.

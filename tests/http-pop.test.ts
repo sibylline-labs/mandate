@@ -37,6 +37,7 @@ describe("HTTP Request Proof-of-Possession (core/http)", () => {
   // admits: algorithmic: verifies HTTP PoP ES256 binding, body hashing, freshness windows, replay refusal, and fail-closed refusal branches in pure WebCrypto.
   test("signHttpRequest and verifyHttpRequest verify root and attenuated Fetch Requests and refuse every tamper/replay/scope/freshness attack", async () => {
     const auth = await createSoftAuthenticator({ rpId: RP_ID, origin: WEBAUTHN_ORIGIN });
+    const enrolledRootKeys = [auth.publicKeyJwk];
     const rootHolder = await generateP256KeyPair();
     const leafHolder = await generateP256KeyPair();
     const attacker = await generateP256KeyPair();
@@ -102,7 +103,7 @@ describe("HTTP Request Proof-of-Possession (core/http)", () => {
     const getReq = new Request(getUrl, { method: "GET", headers: signedGet.headers });
     const getVerified = await verifyHttpRequest(getReq, {
       now: NOW,
-      expectedRpId: RP_ID,
+      expectedRpId: RP_ID, enrolledRootKeys,
       expectedWebAuthnOrigin: WEBAUTHN_ORIGIN,
       expectedRequestOrigin: "https://api.bank.example",
       registry: CORE_MANDATE_REGISTRY,
@@ -119,7 +120,7 @@ describe("HTTP Request Proof-of-Possession (core/http)", () => {
     // 2. Replaying the exact same PoP hits ReplayStore -> pop_replayed
     const replayed = await verifyHttpRequest(getReq, {
       now: NOW,
-      expectedRpId: RP_ID,
+      expectedRpId: RP_ID, enrolledRootKeys,
       registry: CORE_MANDATE_REGISTRY,
       replayStore,
     });
@@ -139,7 +140,7 @@ describe("HTTP Request Proof-of-Possession (core/http)", () => {
     const authedPost = new Request(postUrl, { method: "POST", headers: signedPost.headers, body: postBody });
     const postVerified = await verifyHttpRequest(authedPost, {
       now: NOW,
-      expectedRpId: RP_ID,
+      expectedRpId: RP_ID, enrolledRootKeys,
       registry: CORE_MANDATE_REGISTRY,
       replayStore,
     });
@@ -154,7 +155,7 @@ describe("HTTP Request Proof-of-Possession (core/http)", () => {
     });
     const badBody = await verifyHttpRequest(tamperedPost, {
       now: NOW,
-      expectedRpId: RP_ID,
+      expectedRpId: RP_ID, enrolledRootKeys,
       registry: CORE_MANDATE_REGISTRY,
     });
     expect(badBody.ok).toBe(false);
@@ -163,7 +164,7 @@ describe("HTTP Request Proof-of-Possession (core/http)", () => {
     // 5. Stolen proof without PoP -> missing_pop
     const noPop = await verifyHttpRequest(
       { method: "GET", url: getUrl, headers: { [MANDATE_PROOF_HEADER]: signedGet.proofHeader } },
-      { now: NOW, expectedRpId: RP_ID, registry: CORE_MANDATE_REGISTRY },
+      { now: NOW, expectedRpId: RP_ID, enrolledRootKeys, registry: CORE_MANDATE_REGISTRY },
     );
     expect(noPop.ok).toBe(false);
     if (!noPop.ok) expect(noPop.code).toBe("missing_pop");
@@ -171,7 +172,7 @@ describe("HTTP Request Proof-of-Possession (core/http)", () => {
     // 6. Unsigned bot (no proof) -> missing_proof
     const noProof = await verifyHttpRequest(
       { method: "GET", url: getUrl },
-      { now: NOW, expectedRpId: RP_ID, registry: CORE_MANDATE_REGISTRY },
+      { now: NOW, expectedRpId: RP_ID, enrolledRootKeys, registry: CORE_MANDATE_REGISTRY },
     );
     expect(noProof.ok).toBe(false);
     if (!noProof.ok) expect(noProof.code).toBe("missing_proof");
@@ -185,7 +186,7 @@ describe("HTTP Request Proof-of-Possession (core/http)", () => {
     );
     const forgedRes = await verifyHttpRequest(
       { method: "GET", url: getUrl, headers: forgedPop.headers },
-      { now: NOW, expectedRpId: RP_ID, registry: CORE_MANDATE_REGISTRY },
+      { now: NOW, expectedRpId: RP_ID, enrolledRootKeys, registry: CORE_MANDATE_REGISTRY },
     );
     expect(forgedRes.ok).toBe(false);
     if (!forgedRes.ok) expect(forgedRes.code).toBe("pop_invalid_signature");
@@ -199,7 +200,7 @@ describe("HTTP Request Proof-of-Possession (core/http)", () => {
           [MANDATE_POP_HEADER]: flipJwsSignatureByte(signedGet.pop),
         },
       },
-      { now: NOW, expectedRpId: RP_ID, registry: CORE_MANDATE_REGISTRY },
+      { now: NOW, expectedRpId: RP_ID, enrolledRootKeys, registry: CORE_MANDATE_REGISTRY },
     );
     expect(flippedRes.ok).toBe(false);
     if (!flippedRes.ok) expect(flippedRes.code).toBe("pop_invalid_signature");
@@ -213,7 +214,7 @@ describe("HTTP Request Proof-of-Possession (core/http)", () => {
     ]) {
       const mismatch = await verifyHttpRequest(
         { ...badReq, headers: signedGet.headers },
-        { now: NOW, expectedRpId: RP_ID, registry: CORE_MANDATE_REGISTRY },
+        { now: NOW, expectedRpId: RP_ID, enrolledRootKeys, registry: CORE_MANDATE_REGISTRY },
       );
       expect(mismatch.ok).toBe(false);
       if (!mismatch.ok) expect(mismatch.code).toBe("pop_request_mismatch");
@@ -222,14 +223,14 @@ describe("HTTP Request Proof-of-Possession (core/http)", () => {
     // 9. Freshness boundaries (default 60s age, 30s skew) -> pop_expired
     const tooOld = await verifyHttpRequest(
       { method: "GET", url: getUrl, headers: signedGet.headers },
-      { now: NOW + 56, expectedRpId: RP_ID, registry: CORE_MANDATE_REGISTRY }, // iat = NOW - 5 -> age = 61 > 60
+      { now: NOW + 56, expectedRpId: RP_ID, enrolledRootKeys, registry: CORE_MANDATE_REGISTRY }, // iat = NOW - 5 -> age = 61 > 60
     );
     expect(tooOld.ok).toBe(false);
     if (!tooOld.ok) expect(tooOld.code).toBe("pop_expired");
 
     const tooFuture = await verifyHttpRequest(
       { method: "GET", url: getUrl, headers: signedGet.headers },
-      { now: NOW - 36, expectedRpId: RP_ID, registry: CORE_MANDATE_REGISTRY }, // iat = NOW - 5 -> future = 31 > 30
+      { now: NOW - 36, expectedRpId: RP_ID, enrolledRootKeys, registry: CORE_MANDATE_REGISTRY }, // iat = NOW - 5 -> future = 31 > 30
     );
     expect(tooFuture.ok).toBe(false);
     if (!tooFuture.ok) expect(tooFuture.code).toBe("pop_expired");
@@ -243,7 +244,7 @@ describe("HTTP Request Proof-of-Possession (core/http)", () => {
     );
     const delRes = await verifyHttpRequest(
       { method: "DELETE", url: "https://api.bank.example/v1/accounts/acct_1", headers: signedDelete.headers },
-      { now: NOW, expectedRpId: RP_ID, registry: CORE_MANDATE_REGISTRY },
+      { now: NOW, expectedRpId: RP_ID, enrolledRootKeys, registry: CORE_MANDATE_REGISTRY },
     );
     expect(delRes.ok).toBe(false);
     if (!delRes.ok) expect(delRes.code).toBe("not_covered");
@@ -259,7 +260,7 @@ describe("HTTP Request Proof-of-Possession (core/http)", () => {
       { method: "GET", url: getUrl, headers: freshBrowser.headers },
       {
         now: NOW,
-        expectedRpId: RP_ID,
+        expectedRpId: RP_ID, enrolledRootKeys,
         registry: CORE_MANDATE_REGISTRY,
         scopeMapper: () => "mandate:browser:act?ops=read&origin=app.bank.example",
       },
@@ -270,7 +271,7 @@ describe("HTTP Request Proof-of-Possession (core/http)", () => {
       { method: "GET", url: getUrl, headers: freshBrowser.headers },
       {
         now: NOW,
-        expectedRpId: RP_ID,
+        expectedRpId: RP_ID, enrolledRootKeys,
         registry: CORE_MANDATE_REGISTRY,
         scopeMapper: () => {
           throw new Error("boom");
@@ -283,7 +284,7 @@ describe("HTTP Request Proof-of-Possession (core/http)", () => {
     // 12. Invalid URL with embedded creds -> invalid_http_request; unexpected PoP claim -> invalid_pop
     const badUrl = await verifyHttpRequest(
       { method: "GET", url: "https://user:pass@api.bank.example/v1/accounts", headers: signedGet.headers },
-      { now: NOW, expectedRpId: RP_ID },
+      { now: NOW, expectedRpId: RP_ID, enrolledRootKeys },
     );
     expect(badUrl.ok).toBe(false);
     if (!badUrl.ok) expect(badUrl.code).toBe("invalid_http_request");
@@ -299,7 +300,7 @@ describe("HTTP Request Proof-of-Possession (core/http)", () => {
         url: getUrl,
         headers: { [MANDATE_PROOF_HEADER]: signedGet.proofHeader, [MANDATE_POP_HEADER]: extraClaimPop },
       },
-      { now: NOW, expectedRpId: RP_ID, registry: CORE_MANDATE_REGISTRY },
+      { now: NOW, expectedRpId: RP_ID, enrolledRootKeys, registry: CORE_MANDATE_REGISTRY },
     );
     expect(extraRes.ok).toBe(false);
     if (!extraRes.ok) expect(extraRes.code).toBe("invalid_pop");
@@ -314,7 +315,7 @@ describe("HTTP Request Proof-of-Possession (core/http)", () => {
           [MANDATE_POP_HEADER]: freshBrowser.pop,
         },
       },
-      { now: NOW, expectedRpId: RP_ID, registry: CORE_MANDATE_REGISTRY },
+      { now: NOW, expectedRpId: RP_ID, enrolledRootKeys, registry: CORE_MANDATE_REGISTRY },
     );
     expect(rawJsonProofRes.ok).toBe(true);
 
@@ -327,7 +328,7 @@ describe("HTTP Request Proof-of-Possession (core/http)", () => {
         url: getUrl,
         headers: { [MANDATE_PROOF_HEADER]: signedGet.proofHeader, [MANDATE_POP_HEADER]: algNonePop },
       },
-      { now: NOW, expectedRpId: RP_ID, registry: CORE_MANDATE_REGISTRY },
+      { now: NOW, expectedRpId: RP_ID, enrolledRootKeys, registry: CORE_MANDATE_REGISTRY },
     );
     expect(algNoneRes.ok).toBe(false);
     if (!algNoneRes.ok) expect(algNoneRes.code).toBe("invalid_pop");
@@ -378,7 +379,7 @@ describe("HTTP Request Proof-of-Possession (core/http)", () => {
     const verifyAt = (now: number) =>
       verifyHttpRequest(
         { method: "GET", url, headers: signed.headers },
-        { now, maxPopAgeSeconds: 60, maxClockSkewSeconds: 0, replayStore, registry: CORE_MANDATE_REGISTRY },
+        { now, enrolledRootKeys: [auth.publicKeyJwk], maxPopAgeSeconds: 60, maxClockSkewSeconds: 0, replayStore, registry: CORE_MANDATE_REGISTRY },
       );
     expect((await verifyAt(NOW)).ok).toBe(true);
     const replay = await verifyAt(NOW + 60);

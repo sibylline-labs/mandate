@@ -44,12 +44,14 @@ export async function createWorld(): Promise<World> {
 
 export const spend = (maxCents: number): string => buildPaymentScope({ maxCents, currency: "GBP" });
 
-export const offlineOptions = {
+/** What a verifier in this world pins: the user's passkey is the only one enrolled. */
+export const offlineOptions = ({ passkey }: Pick<World, "passkey">) => ({
   registry: PAYMENT_MANDATE_REGISTRY,
   expectedRpId: RP_ID,
   expectedOrigin: `https://${RP_ID}`,
   now: NOW,
-} as const;
+  enrolledRootKeys: [passkey.publicKeyJwk],
+});
 
 export function rootRequest(scopes: ReadonlyArray<string>, holder: Agent): MandateRootRequest {
   return {
@@ -65,8 +67,8 @@ export function rootRequest(scopes: ReadonlyArray<string>, holder: Agent): Manda
 }
 
 /** Verify a proof for one purchase and return `"ok"` or the library's refusal code. */
-export async function verifySpend(proof: MandateOfflineProof, amountMinor: number): Promise<string> {
-  const result = await verifyOfflineProof(proof, { ...offlineOptions, requiredScope: spend(amountMinor) });
+export async function verifySpend(world: Pick<World, "passkey">, proof: MandateOfflineProof, amountMinor: number): Promise<string> {
+  const result = await verifyOfflineProof(proof, { ...offlineOptions(world), requiredScope: spend(amountMinor) });
   return result.ok ? "ok" : result.code;
 }
 

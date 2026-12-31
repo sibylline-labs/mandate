@@ -17,7 +17,7 @@ import { authDataFor, clientDataFor, forgeAssertion, forgeJws, forgeLink, forgeR
 import { createRng, type Rng } from "./prng.js";
 
 const N = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n;
-const OPTIONS = { expectedRpId: RP_ID, expectedOrigin: ORIGIN, now: NOW };
+const OPTIONS = { expectedRpId: RP_ID, expectedOrigin: ORIGIN, now: NOW, allowUnenrolledRoot: true };
 const tool = (amount: number): string => `mandate:tool:call?max_amount=${amount}&tool=pay`;
 
 interface Chain {
@@ -209,7 +209,7 @@ export async function confusionCases(key: Key): Promise<Array<SeededCase>> {
   };
   const doors: Record<keyof typeof tokens, (jws: string) => Pick<SeededCase, "kind" | "input">> = {
     link: (jws) => ({ kind: "proof", input: { proof: { ...proof, links: [jws] }, options: OPTIONS } }),
-    pop: (jws) => ({ kind: "http", input: { request: { method: "GET", url: "https://api.example/a" }, options: { proof, pop: jws, now: NOW, expectedRpId: RP_ID } } }),
+    pop: (jws) => ({ kind: "http", input: { request: { method: "GET", url: "https://api.example/a" }, options: { proof, pop: jws, now: NOW, expectedRpId: RP_ID, allowUnenrolledRoot: true } } }),
     use: (jws) => ({ kind: "stamp", input: { stamp: { id, use_id: id, root_id: id, scope: tool(1), chain_digest: digest, attestation: jws }, jwks: { keys: [jwk] } } }),
     receipt: (jws) => ({ kind: "receipt", input: { jws, jwk: key.jwk } }),
     attestation: (jws) => ({ kind: "attestation", input: { bundle: { version: "mandate-offline-proof@1", root: legacyRoot, child_attestation: { jws, public_key_jwk: key.jwk } }, options: { expectedRpId: RP_ID, expectedOrigin: ORIGIN } } }),

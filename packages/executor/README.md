@@ -17,7 +17,7 @@ import { defineApp, mutation, number, object, router, string } from "apps";
 import { createMandateVerifier, withMandateApprovals } from "@sibylline-labs/mandate-executor";
 
 const verifier = createMandateVerifier({
-  offline: { expectedRpId: "example.com" },
+  offline: { expectedRpId: "example.com", enrolledRootKeys },
   signUrl: ({ scope }) => `https://signer.example.com/sign?scope=${encodeURIComponent(scope)}`,
 });
 
@@ -48,6 +48,8 @@ export default defineApp(
 );
 ```
 
+`offline.enrolledRootKeys` lists the P-256 public JWKs of the passkeys your users enrolled, or is a function that looks them up per root. A root signed by any other key is refused with `root_key_not_enrolled` and charges no use. **With no keys configured, every offline proof is refused.** `offline.allowUnenrolledRoot: true` accepts any passkey instead, so anyone who can call a tool can grant themselves any scope: use it only for demos. Versions up to 0.4 accepted any passkey, so set `enrolledRootKeys` when you upgrade.
+
 ## Durable Configuration on Serverless / `workerd` Cold Isolates
 
 On hosted Executor (`workerd`), isolates recycle between requests and discard module-level state. Because Executor's `ApprovalContext` (`{ toolName, toolInput, signal }`) does not expose `ctx.sql`, an app that wraps tools with `withMandateApprovals` should source mutable verifier configuration either statically or from an Executor `app` account injected into an async `defineApp(requirements, async (ctx) => ...)` factory.
@@ -68,6 +70,7 @@ const mandateAuthorityProvider = defineProvider({
         expectedOrigin: plain(string().optional()),
         authorityUrl: plain(string().optional()),
         signUrlTemplate: plain(string().optional()),
+        enrolledRootKeys: plain(string({ minLength: 2 })), // JSON list of public JWKs
       }),
     }),
   },
@@ -83,6 +86,7 @@ export default defineApp(requirements, async (ctx) => {
     offline: {
       expectedRpId: linked?.expectedRpId ?? "localhost",
       ...(linked?.expectedOrigin ? { expectedOrigin: linked.expectedOrigin } : {}),
+      enrolledRootKeys: linked ? JSON.parse(linked.enrolledRootKeys) : [],
     },
     ...(linked?.authorityUrl
       ? { online: { client: { baseUrl: linked.authorityUrl }, requestOnDenied: true } }

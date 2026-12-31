@@ -160,6 +160,10 @@ A scope literal is non-canonical, fails grammar bounds, contains a bearer prefix
 A delegation link was presented, but its parent hop did not bind a `cnf.jwk` ephemeral public key.
 **Fix:** Include `cnf: { jwk }` in the parent request/link before delegating further.
 
+### `root_key_not_enrolled`
+The root's signature is valid, but the passkey that made it is not in `enrolledRootKeys`, or no keys are configured. A key lookup that throws or does not return a list refuses the same way. No use is charged. `createCardAuthorizer` checks `enrolledPasskeys` and declines with `05`.
+**Fix:** Configure the passkeys your users enrolled with you, or ask an enrolled user to sign the mandate. Never take the keys from the proof itself. Set `allowUnenrolledRoot: true` (CLI: `--allow-unenrolled-root`) only where the result grants nothing.
+
 ### `argv_sha256_mismatch`
 In `mandate exec`, the pinned `argv_sha256` parameter in `--scope` does not match `sha256Hex(canonicalJson([cmd, ...args]))`.
 **Fix:** Execute the exact command and arguments pinned by the mandate scope.
@@ -215,8 +219,8 @@ The issuer JWKS document was missing, `null`, or could not be fetched.
 **Fix:** Ensure `/.well-known/jwks.json` is reachable and returns a valid JWK set.
 
 ### `malformed`
-The stamp carries an undeclared key, or its compact JWS attestation is not a well-formed ES256 token with a `kid` header.
-**Fix:** Verify the stamp JSON and attestation field were not corrupted.
+The stamp carries an undeclared key, or its attestation is not a well-formed compact ES256 JWS with a `kid` header and `typ: "mandate-use+jws"`, or the signed payload carries a claim other than `use_id`, `mandate_id`, `root_id`, `scope`, `chain_digest`, `iat`, `iss`, and `org_id`.
+**Fix:** Verify the stamp JSON and attestation field were not corrupted. If you run the issuer, sign attestations with that `typ` and only those claims.
 
 ### `unknown_key`
 No EC P-256 ES256 key in the JWKS matches the attestation JWS `kid`.
@@ -292,7 +296,7 @@ An online mandate has a hop above it whose caps the gate does not know, so it ca
 
 ## JIT Card Authorization Decline Codes
 
-Returned by `createCardAuthorizer` and `verifyCardAuthorization` in `@sibylline-labs/mandate-payments`, alongside the offline verification codes and `cap_exceeded`, `exhausted`, `expired`, `revoked`, and `not_covered` above. Each decision also carries the ISO 8583 DE39 response code to send to the card network, shown in brackets.
+Returned by `createCardAuthorizer` and `verifyCardAuthorization` in `@sibylline-labs/mandate-payments`, alongside the offline verification codes (including `root_key_not_enrolled`) and `cap_exceeded`, `exhausted`, `expired`, `revoked`, and `not_covered` above. Each decision also carries the ISO 8583 DE39 response code to send to the card network, shown in brackets.
 
 ### `invalid_authorization_request`
 The authorization was malformed: a missing or badly shaped field, a fractional or zero amount, or an authorization ID outside 1 to 255 safe characters (`30`). No receipt is signed.
@@ -301,10 +305,6 @@ The authorization was malformed: a missing or badly shaped field, a fractional o
 ### `unsupported_transaction`
 The ISO 8583 message was not a purchase request: its MTI was not `0100`, `0101`, `0200`, or `0201`, or DE3 did not start with `00` (`57`). No receipt is signed.
 **Fix:** Handle refunds, cash withdrawals, reversals, and advices outside the authorizer.
-
-### `root_key_not_enrolled`
-The mandate's signatures are valid, but its root passkey is not one of the `enrolledPasskeys` for this card (`05`).
-**Fix:** Pass the passkeys the cardholder enrolled with you. Never take them from the proof itself.
 
 ### `currency_not_allowed`
 The purchase currency is outside the mandate's `currency` set, or is not one the package supports (`57`). An unsupported currency gets no signed receipt.
