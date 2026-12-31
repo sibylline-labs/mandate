@@ -26,25 +26,36 @@ const NODE_SLACK_BYTES = 3e6;
 const NODE_BYTES_PER_OP = 200;
 const WORKERD_SLACK_BYTES = 40e6;
 
+/** The cap in every scope the benchmark signs. */
+const CAP = 1e9;
+
 interface Card {
   readonly proof: MandateOfflineProof;
   readonly enrolledPasskeys: ReadonlyArray<P256PublicJwk>;
 }
 
-/** Every link carries `scopes` scopes, and only the last one covers the purchase. */
-async function issue(keys: ReadonlyArray<Key>, depth: number, scopes: number, cap: number, id: string): Promise<Card> {
-  const bundle = [...Array.from({ length: scopes - 1 }, (_, i) => buildPaymentScope({ maxCents: cap, currency: "EUR", mcc: String(1000 + i) })), buildPaymentScope({ maxCents: cap, currency: "USD" })];
-  const request = rootRequest({ scopes: bundle, max_depth: depth, max_uses: 10_000, cnf: { jwk: keys[1]!.jwk }, request_id: id });
+/** `count` scopes without a merchant. Only the last one covers the purchase. */
+const plainScopes = (count: number): ReadonlyArray<string> => [
+  ...Array.from({ length: count - 1 }, (_, i) => buildPaymentScope({ maxCents: CAP, currency: "EUR", mcc: String(1000 + i) })),
+  buildPaymentScope({ maxCents: CAP, currency: "USD" }),
+];
+
+/** A merchant ref at the 256-character limit, with as many path segments as fit. */
+const longMerchant = (i: number): string => `url:shop${10 + i}.test/${"a/".repeat(119)}aa`;
+
+/** Every link carries the whole of `scopes`. */
+async function issue(keys: ReadonlyArray<Key>, depth: number, scopes: ReadonlyArray<string>, id: string): Promise<Card> {
+  const request = rootRequest({ scopes, max_depth: depth, max_uses: 10_000, cnf: { jwk: keys[1]!.jwk }, request_id: id });
   let proof = await forgeRoot(keys[0]!, request);
   let parent: unknown = request;
   for (let i = 1; i <= depth; i += 1) {
-    const link = await forgeLink(proof, parent, keys[1 + ((i - 1) % 4)]!, { iat: NOW, exp: NOW + 3000, max_depth: depth - i, max_uses: 10_000, scopes: bundle, cnf: { jwk: keys[1 + (i % 4)]!.jwk } });
+    const link = await forgeLink(proof, parent, keys[1 + ((i - 1) % 4)]!, { iat: NOW, exp: NOW + 3000, max_depth: depth - i, max_uses: 10_000, scopes, cnf: { jwk: keys[1 + (i % 4)]!.jwk } });
     [proof, parent] = [link.proof, link.payload];
   }
   return { proof, enrolledPasskeys: [keys[0]!.jwk] };
 }
 
-const inputFor = (card: Card, authorizationId: string) => ({ request: { authorizationId, amountCents: 1, currency: "USD" as const, mcc: "5411" }, ...card });
+const inputFor = (card: Card, authorizationId: string, merchant?: string) => ({ request: { authorizationId, amountCents: 1, currency: "USD" as const, mcc: "5411", ...(merchant !== undefined ? { merchant } : {}) }, ...card });
 
 async function hostile(seed: number, keys: ReadonlyArray<Key>): Promise<ReadonlyArray<unknown>> {
   const rng = createRng(seed);
@@ -56,7 +67,7 @@ async function hostile(seed: number, keys: ReadonlyArray<Key>): Promise<Readonly
 }
 
 async function nodeSoak(rec: Recorder, keys: ReadonlyArray<Key>, seed: number, scale: number, leak: boolean): Promise<void> {
-  const cards = await Promise.all([1, 2, 3].map((d) => issue(keys, d, 2, 1e9, `soak-${d}`)));
+  const cards = await Promise.all([1, 2, 3].map((d) => issue(keys, d, plainScopes(2), `soak-${d}`)));
   const samples = 24;
   const ops = 150 * scale;
   const garbage = await hostile(seed, keys);
@@ -79,7 +90,7 @@ function residentBytes(pid: number): number {
 }
 
 async function workerdSoak(rec: Recorder, workerd: WorkerdServer, keys: ReadonlyArray<Key>, seed: number, scale: number): Promise<void> {
-  const card = await issue(keys, 2, 2, 1e9, "soak-worker");
+  const card = await issue(keys, 2, plainScopes(2), "soak-worker");
   const garbage = (await hostile(seed, keys)).map((proof, i) => ({ id: `g${i}`, kind: "proof", input: { proof, options: { ...OPTIONS, now: NOW } }, want: "refused" }));
   const rss: Array<number> = [];
   const samples = 24;
@@ -104,21 +115,27 @@ async function workerdSoak(rec: Recorder, workerd: WorkerdServer, keys: Readonly
 
 const quantile = (xs: ReadonlyArray<number>, q: number): number => [...xs].sort((a, b) => a - b)[Math.ceil(xs.length * q) - 1]!;
 
-async function latency(rec: Recorder, workerd: WorkerdServer, keys: ReadonlyArray<Key>, enforce: boolean): Promise<void> {
-  const card = await issue(keys, DEPTH, SCOPES, 1e9, "worst");
+async function timeVerify(card: Card, merchant?: string): Promise<{ readonly times: ReadonlyArray<number>; readonly verified: VerifiedCardAuthorization }> {
   const options = { ...OPTIONS, now: () => NOW };
-  const verify: Array<number> = [];
+  const times: Array<number> = [];
   let verified: VerifiedCardAuthorization | undefined;
   for (let i = 0; i < 350; i += 1) {
-    const input = inputFor(card, `v${i}`);
+    const input = inputFor(card, `v${i}`, merchant);
     const started = performance.now();
     const res = await verifyCardAuthorization(input, options);
     const ms = performance.now() - started;
     if (!res.ok) throw new Error(`worst-case card refused: ${res.code}`);
     verified = res;
-    if (i >= 50) verify.push(ms);
+    if (i >= 50) times.push(ms);
   }
-  const { rootId, chainDigest, scope, hops } = verified!;
+  return { times, verified: verified! };
+}
+
+async function latency(rec: Recorder, workerd: WorkerdServer, keys: ReadonlyArray<Key>, enforce: boolean): Promise<void> {
+  const { times: verify, verified } = await timeVerify(await issue(keys, DEPTH, plainScopes(SCOPES), "worst"));
+  const refScopes = Array.from({ length: SCOPES }, (_, i) => buildPaymentScope({ maxCents: CAP, currency: "USD", merchant: longMerchant(i) }));
+  const { times: verifyRefs } = await timeVerify(await issue(keys, DEPTH, refScopes, "worst-refs"), longMerchant(SCOPES - 1));
+  const { rootId, chainDigest, scope, hops } = verified;
   const now = Math.floor(Date.now() / 1000);
   const request = (holdId: string): SpendHoldRequest => ({ holdId, rootId, chainDigest, scope, amountCents: 1, currency: "USD", hops, now, expiresAt: now + 600 });
   const hold: Array<number> = [];
@@ -136,8 +153,9 @@ async function latency(rec: Recorder, workerd: WorkerdServer, keys: ReadonlyArra
   }
   const show = (xs: ReadonlyArray<number>): string => `p50 ${quantile(xs, 0.5).toFixed(2)}ms p99 ${quantile(xs, 0.99).toFixed(2)}ms max ${quantile(xs, 1).toFixed(2)}ms (n=${xs.length})`;
   rec.note(`verify, depth ${DEPTH} with ${SCOPES}x${SCOPES} scopes: ${show(verify)}, budget p99 < ${VERIFY_P99_MS}ms`);
+  rec.note(`verify, the same with a ${longMerchant(0).length}-character merchant in every scope: ${show(verifyRefs)}, budget p99 < ${VERIFY_P99_MS}ms`);
   rec.note(`Durable Object hold, ${RACERS} callers on one object, ${DEPTH + 1} hops: ${show(hold)}, budget p99 < ${HOLD_P99_MS}ms`);
-  for (const [name, xs, budget] of [["verify-p99", verify, VERIFY_P99_MS], ["hold-p99", hold, HOLD_P99_MS]] as const) {
+  for (const [name, xs, budget] of [["verify-p99", verify, VERIFY_P99_MS], ["verify-long-refs-p99", verifyRefs, VERIFY_P99_MS], ["hold-p99", hold, HOLD_P99_MS]] as const) {
     const met = quantile(xs, 0.99) < budget;
     if (enforce) rec.check(met, name, null, () => `${show(xs)}, budget ${budget}ms`);
     else if (!met) rec.note(`OVER BUDGET, not enforced in this run: ${name} ${show(xs)}, budget ${budget}ms`);

@@ -35,94 +35,71 @@ export type MandateWorkRefOracle = MandateRefOracle;
 const LINEAR_RE = /^linear:(?:(initiative|project)\/([a-z0-9][a-z0-9._-]{0,127})|([A-Z][A-Z0-9]{0,15}-[1-9][0-9]{0,8}))$/;
 const LINEAR_RANK: Readonly<Record<MandateLinearRefKind, number>> = { item: 1, project: 2, initiative: 3 };
 
-const GITHUB_SEG = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
-const GITHUB_NUM = /^[1-9][0-9]{0,8}$/;
-const HOST_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*(?::[0-9]{1,5})?$/;
-const PATH_SEG_RE = /^[A-Za-z0-9._-]+$/;
+const GITHUB_SEG = "[A-Za-z0-9][A-Za-z0-9._-]{0,99}";
+const GITHUB_RE = new RegExp(
+  `^github:${GITHUB_SEG}(/${GITHUB_SEG}(/(?:(?:pull|issues)/[1-9][0-9]{0,8}|ref/${GITHUB_SEG}))?)?$`,
+);
+
+/** Non-empty segments joined by `/`, none of them `.` or `..`. */
+const SEGMENT = String.raw`(?!\.\.?(?:/|$))[A-Za-z0-9._-]+`;
+const SEGMENTS = `${SEGMENT}(?:/${SEGMENT})*`;
+const HOST_LABEL = "[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?";
+const URL_RE = new RegExp(String.raw`^url:${HOST_LABEL}(?:\.${HOST_LABEL})*(?::[0-9]{1,5})?(?:/${SEGMENTS})?$`);
+const PATH_RE = new RegExp(`^path:${SEGMENTS}$`);
 const CUSTOM_RE = /^([a-z][a-z0-9_-]{0,31}):([A-Za-z0-9._:/-]+)$/;
 
-function safeSegments(raw: string): ReadonlyArray<string> | null {
-  if (raw.length === 0 || raw.startsWith("/") || raw.endsWith("/")) return null;
-  const parts = raw.split("/");
-  for (const part of parts) {
-    if (part.length === 0 || part === "." || part === ".." || !PATH_SEG_RE.test(part)) return null;
-  }
-  return parts;
-}
+/** A valid ref. Containment needs only the literal, so `segments` is built when a caller will read it. */
+export type CheckedRef = Omit<MandateRef, "segments">;
 
-function parseGithubRef(literal: string, body: string): MandateRef | null {
-  const parts = safeSegments(body);
-  if (parts === null) return null;
-  if (parts.length === 1 && GITHUB_SEG.test(parts[0]!)) {
-    return { literal, provider: "github", kind: "owner", id: parts[0]!, segments: parts };
-  }
-  if (parts.length === 2 && GITHUB_SEG.test(parts[0]!) && GITHUB_SEG.test(parts[1]!)) {
-    return { literal, provider: "github", kind: "repo", id: body, segments: parts };
-  }
-  if (
-    parts.length === 4 &&
-    GITHUB_SEG.test(parts[0]!) &&
-    GITHUB_SEG.test(parts[1]!) &&
-    ((parts[2] === "pull" && GITHUB_NUM.test(parts[3]!)) ||
-      (parts[2] === "issues" && GITHUB_NUM.test(parts[3]!)) ||
-      (parts[2] === "ref" && GITHUB_SEG.test(parts[3]!)))
-  ) {
-    return { literal, provider: "github", kind: "resource", id: body, segments: parts };
-  }
-  return null;
-}
-
-function parseUrlRef(literal: string, body: string): MandateRef | null {
-  const slash = body.indexOf("/");
-  const host = slash === -1 ? body : body.slice(0, slash);
-  if (!HOST_RE.test(host)) return null;
-  if (slash === -1) return { literal, provider: "url", kind: "prefix", id: host, segments: [host] };
-  const rest = safeSegments(body.slice(slash + 1));
-  if (rest === null) return null;
-  return { literal, provider: "url", kind: "prefix", id: body, segments: [host, ...rest] };
-}
-
-function parsePathRef(literal: string, body: string): MandateRef | null {
-  const parts = safeSegments(body);
-  if (parts === null) return null;
-  return { literal, provider: "path", kind: "prefix", id: body, segments: parts };
-}
-
-/** Parse any supported provider-prefixed reference, or `null` when invalid. */
-export function parseRef(raw: unknown): MandateRef | null {
-  if (typeof raw !== "string" || raw.length === 0 || raw.length > 256 || holdsMandateBearer(raw)) return null;
-
-  if (raw.startsWith("linear:")) {
-    const m = LINEAR_RE.exec(raw);
+/** Check a value that `parseScope` accepted, which has already ruled out a bearer credential. */
+export function checkScopeRef(literal: string): CheckedRef | null {
+  if (literal.length > 256) return null;
+  if (literal.startsWith("linear:")) {
+    const m = LINEAR_RE.exec(literal);
     if (m === null) return null;
     const [, container, slug, key] = m;
-    if (key !== undefined) return { literal: raw, provider: "linear", kind: "item", id: key };
-    return { literal: raw, provider: "linear", kind: container as "initiative" | "project", id: slug! };
+    if (key !== undefined) return { literal, provider: "linear", kind: "item", id: key };
+    return { literal, provider: "linear", kind: container as "initiative" | "project", id: slug! };
   }
-  if (raw.startsWith("github:")) return parseGithubRef(raw, raw.slice("github:".length));
-  if (raw.startsWith("url:")) return parseUrlRef(raw, raw.slice("url:".length));
-  if (raw.startsWith("path:")) return parsePathRef(raw, raw.slice("path:".length));
+  if (literal.startsWith("github:")) {
+    const m = GITHUB_RE.exec(literal);
+    if (m === null) return null;
+    const kind = m[2] !== undefined ? "resource" : m[1] !== undefined ? "repo" : "owner";
+    return { literal, provider: "github", kind, id: literal.slice("github:".length) };
+  }
+  if (literal.startsWith("url:")) {
+    return URL_RE.test(literal) ? { literal, provider: "url", kind: "prefix", id: literal.slice("url:".length) } : null;
+  }
+  if (literal.startsWith("path:")) {
+    return PATH_RE.test(literal) ? { literal, provider: "path", kind: "prefix", id: literal.slice("path:".length) } : null;
+  }
 
-  const custom = CUSTOM_RE.exec(raw);
+  const custom = CUSTOM_RE.exec(literal);
   if (custom === null) return null;
   const [, provider, id] = custom as unknown as [string, string, string];
   if (id.split("/").some((seg) => seg === "." || seg === "..")) return null;
-  return { literal: raw, provider, kind: "custom", id };
+  return { literal, provider, kind: "custom", id };
 }
 
-function segmentPrefixContains(parent: ReadonlyArray<string>, child: ReadonlyArray<string>): boolean {
-  if (parent.length > child.length) return false;
-  for (let i = 0; i < parent.length; i++) {
-    if (parent[i] !== child[i]) return false;
-  }
-  return true;
+const isHierarchical = (ref: CheckedRef): boolean => ref.provider !== "linear" && ref.kind !== "custom";
+
+const withSegments = (ref: CheckedRef): MandateRef =>
+  isHierarchical(ref) ? { ...ref, segments: ref.id.split("/") } : ref;
+
+/** Parse any supported provider-prefixed reference, or `null` when invalid. */
+export function parseRef(raw: unknown): MandateRef | null {
+  if (typeof raw !== "string" || holdsMandateBearer(raw)) return null;
+  const ref = checkScopeRef(raw);
+  return ref === null ? null : withSegments(ref);
 }
 
-/** Return `true` when `child` lies inside `parent` under provider rules or `oracle`. */
-export function refContains(parent: unknown, child: unknown, oracle?: MandateRefOracle): boolean {
-  const p = parseRef(parent);
-  const c = parseRef(child);
-  if (p === null || c === null || p.provider !== c.provider) return false;
+/** Whether `child` is `parent` followed by at least one more segment. */
+const extendsBySegment = (parent: string, child: string): boolean =>
+  child[parent.length] === "/" && child.startsWith(parent);
+
+/** `refContains` for checked refs, so a caller that compares many pairs checks each ref once. */
+export function checkedRefContains(p: CheckedRef, c: CheckedRef, oracle?: MandateRefOracle): boolean {
+  if (p.provider !== c.provider) return false;
   if (p.literal === c.literal) return true;
 
   if (p.provider === "linear") {
@@ -130,14 +107,20 @@ export function refContains(parent: unknown, child: unknown, oracle?: MandateRef
     const cRank = LINEAR_RANK[c.kind as MandateLinearRefKind];
     if (pRank < cRank) return false;
     if (p.kind === c.kind && p.kind !== "item") return false;
-    return oracle?.(p, c) === true;
+  } else if (isHierarchical(p) && extendsBySegment(p.literal, c.literal)) {
+    return true;
   }
+  return oracle?.(withSegments(p), withSegments(c)) === true;
+}
 
-  if (p.segments !== undefined && c.segments !== undefined) {
-    if (segmentPrefixContains(p.segments, c.segments)) return true;
-  }
-
-  return oracle?.(p, c) === true;
+/** Return `true` when `child` lies inside `parent` under provider rules or `oracle`. */
+export function refContains(parent: unknown, child: unknown, oracle?: MandateRefOracle): boolean {
+  if (typeof parent !== "string" || typeof child !== "string") return false;
+  // Without an oracle only an equal or longer literal can be contained, so most pairs need no parsing.
+  if (oracle === undefined && parent !== child && !extendsBySegment(parent, child)) return false;
+  const p = parseRef(parent);
+  const c = parseRef(child);
+  return p !== null && c !== null && checkedRefContains(p, c, oracle);
 }
 
 export const parseWorkRef = parseRef;
