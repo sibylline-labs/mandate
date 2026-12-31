@@ -8,7 +8,7 @@ Payment rails enforce single-card or single-intent limits, but they do not provi
 
 1. **Human passkey root** (`WebAuthn ES256`, `UP=1`, `UV=1`) signs a canonical `mandate:payments:spend?currency=GBP&max=1500` budget.
 2. **Orchestrator attenuates** strictly narrower child Mandates (`narrows()` + leaf `cnf.jwk`) per sub-agent (`max=800&rail=crossmint`, `max=800&rail=agentcard`).
-3. **Payment Mandate Gate** verifies every draw (offline WebCrypto + `X-Mandate-Pop` or Tier 2 online Authority + JWKS stamp) and enforces cumulative ceilings across every hop BEFORE touching either rail.
+3. **Payment Mandate Gate** verifies every draw (offline WebCrypto + `X-Mandate-Pop` or Tier 2 online Authority + JWKS stamp) and enforces cumulative ceilings across every hop BEFORE touching either rail. Only roots signed by a passkey in `offline.enrolledRootKeys` are accepted.
 4. **Over-cap, widened, replayed, or tampered draws** fail closed with **0 upstream rail calls**.
 5. **Root cascade revocation** (`gate.revokeRoot(rootId)`) blocks all descendants immediately and fires `DELETE /order-intents/:id` on Crossmint and `POST /api/v2/cards/:card_id/close` on AgentCard.
 

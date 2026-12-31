@@ -12,7 +12,7 @@ import type { Oracle } from "./oracle.js";
 
 const TOOL = "mandate:tool:call?tool=pay";
 const HANDLE = m.formatMandateHandle("01J00000000000000000000001", "Q".repeat(43));
-const OFFLINE = { expectedRpId: RP_ID, expectedOrigin: ORIGIN };
+const OFFLINE = { expectedRpId: RP_ID, expectedOrigin: ORIGIN, allowUnenrolledRoot: true };
 
 type Try = (proof: unknown, now?: number) => Promise<string>;
 

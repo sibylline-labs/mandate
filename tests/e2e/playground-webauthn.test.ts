@@ -376,6 +376,7 @@ describe("Passkey Playground virtual WebAuthn browser E2E", () => {
       const parsed = JSON.parse(exportedJson) as unknown;
       const bunCheck = await verifyOfflineProof(parsed, {
         expectedRpId: "localhost",
+        enrolledRootKeys: [(parsed as MandateOfflineProof).root.public_key_jwk],
         requiredScope: "mandate:http:request?methods=GET&target=url:api.bank.example/v1/accounts/acct_42",
       });
       expect(bunCheck.ok).toBe(true);
@@ -432,7 +433,9 @@ describe("Passkey Playground virtual WebAuthn browser E2E", () => {
       for (const [name, proof, code] of [...valid, ...forged]) {
         const want = code === undefined ? "VERIFIED OFFLINE" : `code: ${code}`;
         seen.push(`${name} | ${await inCeremonyTab(proof)} | ${await inVerifierTab(proof, origin)}`);
-        wanted.push(`${name} | ${want} | ${want}`);
+        // The ceremony tab accepts only the passkey enrolled on the page, and refuses any other root before it reads the links.
+        const rootVerifies = code === undefined || name.includes("link");
+        wanted.push(`${name} | ${rootVerifies ? "code: root_key_not_enrolled" : want} | ${want}`);
       }
       expect(seen).toEqual(wanted);
 

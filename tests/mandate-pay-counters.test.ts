@@ -84,7 +84,7 @@ test("each listed Mandate shows its own and its sub-agents' draws, and nothing e
     ...storage.sql,
     transaction: <T>(work: (tx: typeof storage.sql) => T) => storage.transactionSync(() => work(storage.sql)),
   } as unknown as Sql;
-  const gate = createPaymentMandateGate({ stateStore: createSqlitePaymentStateStore(sql) });
+  const gate = createPaymentMandateGate({ offline: { enrolledRootKeys: [root.root.public_key_jwk] }, stateStore: createSqlitePaymentStateStore(sql) });
   const draw = (proof: MandateOfflineProof, amountCents: number) =>
     gate.authorize({
       rail: "agentcard",

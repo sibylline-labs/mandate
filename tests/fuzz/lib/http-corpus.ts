@@ -7,7 +7,7 @@ import { createRng } from "./prng.js";
 
 const URL_SIGNED = "https://api.example/v1/a?x=1&y=2";
 const BODY = '{"amount":100}';
-const OPTIONS = { now: NOW, expectedRpId: RP_ID, expectedWebAuthnOrigin: ORIGIN };
+const OPTIONS = { now: NOW, expectedRpId: RP_ID, expectedWebAuthnOrigin: ORIGIN, allowUnenrolledRoot: true };
 
 /** `ok` rows are spellings that every URL parser reads as the signed URL. */
 const URLS: ReadonlyArray<readonly [url: string, want: string]> = [

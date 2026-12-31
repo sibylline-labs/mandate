@@ -16,6 +16,7 @@ import {
   type HttpRequestLike,
   type MandateOfflineProof,
   type MemoryReplayStore,
+  type P256PublicJwk,
   type SignedHttpRequest,
   type VerifyHttpRequestResult,
 } from "@sibylline-labs/mandate";
@@ -34,6 +35,8 @@ export interface EdgePopRunContext {
   readonly rpId: string;
   /** Exact WebAuthn origin the root passkey assertion must have been signed on. */
   readonly origin: string;
+  /** The passkeys enrolled on this page. */
+  readonly enrolledRootKeys: ReadonlyArray<P256PublicJwk>;
   readonly targetUrl: string;
   readonly altPathUrl: string;
 }
@@ -80,6 +83,7 @@ export class EdgePopController {
     return verifyHttpRequest(request, {
       expectedRpId: ctx.rpId,
       expectedWebAuthnOrigin: ctx.origin,
+      enrolledRootKeys: ctx.enrolledRootKeys,
       replayStore: this.replayStore,
     });
   }

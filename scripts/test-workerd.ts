@@ -180,7 +180,7 @@ export default {
     await withdrawLateHolds(env);
     await chargeOverlappingScopes(env);
     const summary = await runGoldenVectors(mandate, suites);
-    if (summary.failures.length > 0 || summary.total !== 72) {
+    if (summary.failures.length > 0 || summary.total !== 80) {
       throw new Error("workerd vector failures: " + JSON.stringify(summary.failures));
     }
 
@@ -195,7 +195,7 @@ export default {
     // Verify @sibylline-labs/mandate-executor/core inside workerd (zero nodejs_compat)
     const verifier = mandateExec.createMandateVerifier({
       now: () => validCase.options.now,
-      offline: { expectedRpId: validCase.options.expectedRpId, expectedOrigin: validCase.options.expectedOrigin },
+      offline: { expectedRpId: validCase.options.expectedRpId, expectedOrigin: validCase.options.expectedOrigin, enrolledRootKeys: validCase.options.enrolledRootKeys },
       signUrl: ({ scope }) => "https://signer.example.com/sign?scope=" + encodeURIComponent(scope),
     });
     const approval = mandateExec.createMandateApproval(
@@ -214,7 +214,7 @@ export default {
     const mcp = mandateMcp.createMcpMandateMiddleware({
       scopeMapper: (name) => (name === "guarded_tool" ? validCase.options.requiredScope : null),
       now: () => validCase.options.now,
-      offline: { expectedRpId: validCase.options.expectedRpId, expectedOrigin: validCase.options.expectedOrigin },
+      offline: { expectedRpId: validCase.options.expectedRpId, expectedOrigin: validCase.options.expectedOrigin, enrolledRootKeys: validCase.options.enrolledRootKeys },
       signUrl: ({ scope }) => "https://signer.example.com/sign?scope=" + encodeURIComponent(scope),
     });
     let strippedHeader = "not-called";

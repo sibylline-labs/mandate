@@ -8,7 +8,7 @@ import type { Oracle } from "./oracle.js";
 import { FUZZ_REGISTRY } from "./scope-model.js";
 
 const TOOL = "mandate:tool:call?tool=pay";
-const OPTIONS = { now: NOW, expectedRpId: RP_ID, expectedOrigin: ORIGIN };
+const OPTIONS = { now: NOW, expectedRpId: RP_ID, expectedOrigin: ORIGIN, allowUnenrolledRoot: true };
 const json = (v: unknown): string => JSON.stringify(v)?.slice(0, 70) ?? String(v);
 
 export async function encodingDoors(o: Oracle): Promise<void> {

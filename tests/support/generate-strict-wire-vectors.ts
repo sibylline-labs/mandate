@@ -52,7 +52,8 @@ async function signJws(header: Json, payload: Json): Promise<string> {
 }
 
 function offline(id: string, bundle: unknown, expect: Json, extra: Json = {}): void {
-  cases.push({ id, kind: "offline", proof: bundle, options: { ...options, ...extra }, expect });
+  const { kty, crv, x, y } = (bundle as MandateOfflineProof).root.public_key_jwk;
+  cases.push({ id, kind: "offline", proof: bundle, options: { ...options, ...extra, enrolledRootKeys: [{ kty, crv, x, y }] }, expect });
 }
 
 // 1. Signature encodings
@@ -127,7 +128,7 @@ const popCases: ReadonlyArray<readonly [string, Json, Json, Json]> = [
 ];
 for (const [id, header, payload, expect] of popCases) {
   const headers = { ...signed.headers, [MANDATE_POP_HEADER]: await signJws(header, payload) };
-  cases.push({ id, kind: "http", request: { method: "GET", url, headers }, options: { now: NOW, expectedRpId: RP_ID }, expect });
+  cases.push({ id, kind: "http", request: { method: "GET", url, headers }, options: { now: NOW, expectedRpId: RP_ID, enrolledRootKeys: [auth.publicKeyJwk] }, expect });
 }
 
 // 5. Undeclared keys on the compatibility bundle and the online stamp, from their valid golden cases

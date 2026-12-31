@@ -1,5 +1,11 @@
 import type { SqlReader, SqlTransaction } from "apps";
-import { base64UrlDecode, utf8Decode, verifyOfflineProof } from "@sibylline-labs/mandate";
+import {
+  base64UrlDecode,
+  utf8Decode,
+  verifyOfflineProof,
+  type P256PublicJwk,
+  type RootKeyPolicy,
+} from "@sibylline-labs/mandate";
 import {
   DEFAULT_BUYER_ID,
   DEFAULT_RP_ID,
@@ -20,6 +26,7 @@ export interface RuntimeConfig {
   readonly authorityUrl: string | null;
   readonly activeBuyerId: string;
   readonly pinnedToAccount: boolean;
+  readonly rootKeys: RootKeyPolicy;
   readonly updatedAt: number;
 }
 
@@ -29,6 +36,17 @@ interface MandateConfigRow extends SqlRowBase {
   authority_url: string | null;
   active_buyer_id: string;
   updated_at: number;
+}
+
+/** The linked account's passkeys. A blank or unreadable field enrols nobody, so every offline Mandate is refused. */
+function enrolledKeysOf(raw: string | undefined): RootKeyPolicy {
+  let keys: unknown = [];
+  try {
+    if (raw?.trim()) keys = JSON.parse(raw);
+  } catch {
+    // Keep the empty list.
+  }
+  return { enrolledRootKeys: keys as ReadonlyArray<P256PublicJwk> };
 }
 
 export function resolveRuntimeConfig(
@@ -53,6 +71,7 @@ export function resolveRuntimeConfig(
       authorityUrl: acct.fields.authorityUrl?.trim() || null,
       activeBuyerId: row?.active_buyer_id.trim() || DEFAULT_BUYER_ID,
       pinnedToAccount: true,
+      rootKeys: enrolledKeysOf(acct.fields.enrolledRootKeys),
       updatedAt: row?.updated_at ?? 0,
     };
   }
@@ -68,6 +87,8 @@ export function resolveRuntimeConfig(
     authorityUrl: row?.authority_url?.trim() || null,
     activeBuyerId: row?.active_buyer_id.trim() || DEFAULT_BUYER_ID,
     pinnedToAccount: false,
+    // The unlinked demo has no enrolment step: each visitor signs with a passkey made in their own browser.
+    rootKeys: { allowUnenrolledRoot: true },
     updatedAt: row?.updated_at ?? 0,
   };
 }
@@ -200,5 +221,6 @@ export async function verifyProofWithRuntimeConfig(
     expectedRpId: checked.rpId,
     expectedOrigin: checked.origin,
     ...(requiredScope ? { requiredScope } : {}),
+    ...cfg.rootKeys,
   });
 }

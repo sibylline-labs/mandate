@@ -52,7 +52,7 @@ export async function runLiveMode() {
     cnf: { jwk: await exportPublicJwk(rootKp.publicKey) },
   });
   const gate = createPaymentMandateGate({
-    offline: { expectedRpId: RP_ID, expectedOrigin: WEBAUTHN_ORIGIN },
+    offline: { expectedRpId: RP_ID, expectedOrigin: WEBAUTHN_ORIGIN, enrolledRootKeys: [passkey.publicKeyJwk] },
     expectedRequestOrigin: PROXY_ORIGIN,
   });
 

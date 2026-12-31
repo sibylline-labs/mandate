@@ -9,6 +9,7 @@ import {
   attenuateOfflineProof,
   verifyOfflineProof,
   type MandateOfflineProof,
+  type P256PublicJwk,
   type VerifyOfflineProofResult,
 } from "@sibylline-labs/mandate";
 import { EdgePopController, renderEdgePopResultHtml, type EdgePopScenario } from "./edge-pop.js";
@@ -64,6 +65,8 @@ const edgePop = new EdgePopController();
 const defaultRpId = (): string => window.location.hostname || "localhost";
 const currentRpId = (): string => $<HTMLInputElement>("rp-id").value.trim() || defaultRpId();
 const currentOrigin = (): string => pageOrigin(currentRpId());
+/** The passkey enrolled in Step 01 is the only one whose mandates this page accepts. */
+const enrolledKeys = (): ReadonlyArray<P256PublicJwk> => (state.passkey ? [state.passkey.publicKeyJwk] : []);
 const errMsg = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
 async function refreshWysiwys(): Promise<void> {
@@ -125,6 +128,7 @@ async function verifyAndRenderActive(): Promise<void> {
   const result = await verifyOfflineProof(state.activeProof, {
     expectedRpId: currentRpId(),
     expectedOrigin: currentOrigin(),
+    enrolledRootKeys: enrolledKeys(),
     ...(probeScope ? { requiredScope: probeScope } : {}),
   });
   if (state.tamperNote === null) state.lastVerified = result;
@@ -235,6 +239,7 @@ async function handleEdgePop(scenario: EdgePopScenario): Promise<void> {
       holder: state.activeHolder,
       rpId: currentRpId(),
       origin: currentOrigin(),
+      enrolledRootKeys: enrolledKeys(),
       targetUrl: $<HTMLInputElement>("edge-url").value.trim() || preset.edgeUrl,
       altPathUrl: preset.edgeAltPathUrl,
     });

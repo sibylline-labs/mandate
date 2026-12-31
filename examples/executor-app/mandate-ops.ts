@@ -21,6 +21,7 @@ import {
   readPersistedConfig,
   resolveAccountFallbackConfig,
   resolveDemoConfig,
+  rootKeyPolicy,
   type MandateAuthorityAccount,
   type MandateDemoAppConfig,
   type ResolvedDemoAppConfig,
@@ -59,6 +60,7 @@ function buildVerifierFromConfig(cfg: ResolvedDemoAppConfig): MandateVerifier {
     offline: {
       expectedRpId: cfg.expectedRpId,
       ...(cfg.expectedOrigin ? { expectedOrigin: cfg.expectedOrigin } : {}),
+      ...rootKeyPolicy(cfg),
     },
     ...(cfg.authorityUrl
       ? {
@@ -169,7 +171,7 @@ export function hydrateRuntimeConfig(
   baseConfig: ResolvedDemoAppConfig,
   runtime: DemoRuntimeState,
 ): ResolvedDemoAppConfig {
-  const resolved = readPersistedConfig(sql) ?? resolveAccountFallbackConfig(baseConfig, accounts);
+  const resolved = readPersistedConfig(sql, accounts) ?? resolveAccountFallbackConfig(baseConfig, accounts);
   return runtime.syncConfig(resolved);
 }
 
@@ -241,6 +243,7 @@ export async function dryRunVerifyProof(
     expectedRpId: cfg.expectedRpId,
     ...(cfg.expectedOrigin ? { expectedOrigin: cfg.expectedOrigin } : {}),
     ...(requiredScope ? { requiredScope } : {}),
+    ...rootKeyPolicy(cfg),
   });
   if (!res.ok) {
     return {

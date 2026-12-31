@@ -145,7 +145,7 @@ async function runMockDemo() {
   });
   const crossmintMock = createMockCrossmintRail({ verifyUserJwt: (jwt) => rs256Auth.verifyUserJwt(jwt, "buyer-demo-1") });
   const agentCardMock = createMockAgentCardRail();
-  const gate = createPaymentMandateGate({ offline: { expectedRpId: RP_ID, expectedOrigin: WEBAUTHN_ORIGIN }, expectedRequestOrigin: PROXY_ORIGIN, requirePop: true });
+  const gate = createPaymentMandateGate({ offline: { expectedRpId: RP_ID, expectedOrigin: WEBAUTHN_ORIGIN, enrolledRootKeys: [passkey.publicKeyJwk] }, expectedRequestOrigin: PROXY_ORIGIN, requirePop: true });
   const crossmint = createCrossmintPaymentAdapter({ gate, apiKey: "ck_staging_demo_client_key", environment: "staging", getUserJwt: () => rs256Auth.getUserJwt(), fetch: crossmintMock.fetch });
   const agentCard = createAgentCardPaymentAdapter({ gate, clientId: "ac_client_demo", clientSecret: "ac_secret_demo", fetch: agentCardMock.fetch });
   const apiInfo = await agentCard.getApiInfo();

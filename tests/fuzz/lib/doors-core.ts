@@ -302,7 +302,7 @@ export async function validatorDoors(o: Oracle): Promise<void> {
 
 export async function delegationDoors(o: Oracle): Promise<void> {
   const [holder, leaf, next] = (await newKeys(3)) as [Key, Key, Key];
-  const opts = { now: NOW, expectedRpId: RP_ID, expectedOrigin: ORIGIN };
+  const opts = { now: NOW, expectedRpId: RP_ID, expectedOrigin: ORIGIN, allowUnenrolledRoot: true };
   const base = rootRequest({ scopes: [TOOL], max_depth: 2, max_uses: 5, cnf: { jwk: leaf.jwk } });
   const proof = await forgeRoot(holder, base);
   const priv = await m.exportPrivateJwk(leaf.privateKey).catch(() => null);

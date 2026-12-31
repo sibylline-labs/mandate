@@ -147,6 +147,8 @@ export async function verifyHttpRequest(
     ...(options.expectedRpId !== undefined ? { expectedRpId: options.expectedRpId } : {}),
     ...(options.expectedWebAuthnOrigin !== undefined ? { expectedOrigin: options.expectedWebAuthnOrigin } : {}),
     ...(options.allowRawP1363 !== undefined ? { allowRawP1363: options.allowRawP1363 } : {}),
+    ...(options.enrolledRootKeys !== undefined ? { enrolledRootKeys: options.enrolledRootKeys } : {}),
+    ...(options.allowUnenrolledRoot !== undefined ? { allowUnenrolledRoot: options.allowUnenrolledRoot } : {}),
   });
   checks.push(...verified.checks);
   if (!verified.ok) {

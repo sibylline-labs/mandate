@@ -56,7 +56,7 @@ describe("playground tamper lab helpers", () => {
     for (const [kind, expectedCode] of cases) {
       const outcome = applyTamper(chained, kind);
       expect(outcome.expectedCode).toBe(expectedCode);
-      const check = await verifyOfflineProof(outcome.proof, { expectedRpId: "localhost" });
+      const check = await verifyOfflineProof(outcome.proof, { expectedRpId: "localhost", enrolledRootKeys: [chained.root.public_key_jwk] });
       expect(check.ok).toBe(false);
       if (!check.ok) {
         expect(check.code).toBe(expectedCode);
@@ -65,7 +65,7 @@ describe("playground tamper lab helpers", () => {
 
     // Valid snapshot was never mutated
     expect(JSON.stringify(chained)).toBe(beforeSnapshot);
-    const stillValid = await verifyOfflineProof(chained, { expectedRpId: "localhost" });
+    const stillValid = await verifyOfflineProof(chained, { expectedRpId: "localhost", enrolledRootKeys: [chained.root.public_key_jwk] });
     expect(stillValid.ok).toBe(true);
   });
 
@@ -93,6 +93,7 @@ describe("playground tamper lab helpers", () => {
         holder: { privateKey: holder.privateKey, publicJwk, thumbprint: "" },
         rpId: "localhost",
         origin,
+        enrolledRootKeys: [auth.publicKeyJwk],
         targetUrl: "https://api.bank.example/v1/accounts/acct_42",
         altPathUrl: "https://api.bank.example/v1/transfers",
       });

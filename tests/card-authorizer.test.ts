@@ -166,7 +166,7 @@ describe("JIT card authorizer", () => {
   // admits: integration: an MCC-bound mandate must not be spendable through rails that never state a merchant category.
   test("the outbound payment gate refuses an MCC-bound mandate", async () => {
     const { proof } = await setup(1000, "5411");
-    const gate = createPaymentMandateGate({ offline: RP, now: () => NOW });
+    const gate = createPaymentMandateGate({ offline: { ...RP, enrolledRootKeys: [proof.root.public_key_jwk] }, now: () => NOW });
     const result = await gate.authorize({
       rail: "agentcard",
       operation: "issue",

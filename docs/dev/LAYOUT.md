@@ -21,7 +21,7 @@ packages/core/
     │   ├── errors/                 #   closed refusal/error code sets, secret redaction
     │   ├── scope/                  #   bearer handles, dual-scheme grammar, 6-type ref/narrows lattice, CORE/GOVERNANCE registries
     │   ├── claims/                 #   wire types, digest helpers, runtime validators over unknown
-    │   ├── offline/                #   Tier 1 mandate-proof@1 verifier, attenuator, legacy bundle verifier
+    │   ├── offline/                #   Tier 1 mandate-proof@1 verifier, enrolled root keys, attenuator, legacy bundle verifier
     │   ├── http/                   #   HTTP Request PoP (signHttpRequest, verifyHttpRequest, createMemoryReplayStore)
     │   ├── online/                 #   Tier 2 JWKS MandateStamp verifier + Fetch Authority HTTP client
     │   ├── spend/                  #   cumulative spend holds: planner, atomic ledger, memory & Durable Object SQLite stores
@@ -35,6 +35,7 @@ packages/core/
         ├── bin.ts                  #   #!/usr/bin/env node executable entry
         ├── main.ts                 #   command router & redacted error formatting
         ├── args.ts                 #   zero-dep argv parser
+        ├── root-keys.ts            #   --enrolled-key / --allow-unenrolled-root policy flags
         ├── format.ts               #   human & JSON output formatting
         └── commands/               #   verify, inspect, attenuate, exec (argv_sha256 pinning)
 packages/executor/                  # @sibylline-labs/mandate-executor ("dependencies": {}, peer apps)
@@ -47,7 +48,6 @@ packages/executor/                  # @sibylline-labs/mandate-executor ("depende
     ├── types.ts                    # Closed EXECUTOR_DENIAL_CODES & verifier/approval contracts
     ├── credential.ts               # Credential parsing, extraction, transport-field stripping
     ├── offline-uses.ts             # Bounded per-hop max_uses counters for offline chains
-    ├── root-keys.ts                # Matches a proof's root key against the enrolled passkeys
     ├── verifier.ts                 # Lazy Tier 1 offline + Tier 2 online + JWKS + sign_url verifier
     ├── approval.ts                 # Approval<Input>, policy picker, and inline guardMandateHandler
     └── apps-adapter.ts             # withMandateApprovals & withMandateApproval over apps
@@ -60,7 +60,6 @@ packages/mcp/                       # @sibylline-labs/mandate-mcp ("dependencies
     ├── types.ts                    # Closed MCP_DENIAL_CODES & JSON-RPC/MCP middleware types
     ├── extract.ts                  # _meta.mandate & X-Mandate* extraction + size/bearer bounds
     ├── offline-uses.ts             # Bounded per-hop max_uses counters for offline chains
-    ├── root-keys.ts                # Matches a proof's root key against the enrolled passkeys
     ├── verify.ts                   # Lazy Tier 1 offline + Tier 2 online + JWKS + sign_url engine
     ├── response.ts                 # Structured mandate_required tool-error & JSON-RPC formatters
     └── middleware.ts               # handleToolCall, handleJsonRpc, wrapFetchHandler, wrapToolHandler

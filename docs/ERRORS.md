@@ -160,6 +160,10 @@ A scope literal is non-canonical, fails grammar bounds, contains a bearer prefix
 A delegation link was presented, but its parent hop did not bind a `cnf.jwk` ephemeral public key.
 **Fix:** Include `cnf: { jwk }` in the parent request/link before delegating further.
 
+### `root_key_not_enrolled`
+The root's signature is valid, but the passkey that made it is not in `enrolledRootKeys`, or no keys are configured. A key lookup that throws or does not return a list refuses the same way. No use is charged. `createCardAuthorizer` checks `enrolledPasskeys` and declines with `05`.
+**Fix:** Configure the passkeys your users enrolled with you, or ask an enrolled user to sign the mandate. Never take the keys from the proof itself. Set `allowUnenrolledRoot: true` (CLI: `--allow-unenrolled-root`) only where the result grants nothing.
+
 ### `argv_sha256_mismatch`
 In `mandate exec`, the pinned `argv_sha256` parameter in `--scope` does not match `sha256Hex(canonicalJson([cmd, ...args]))`.
 **Fix:** Execute the exact command and arguments pinned by the mandate scope.
@@ -232,7 +236,7 @@ The signed JWS payload's `use_id`, `mandate_id`, `root_id`, `scope`, `chain_dige
 
 ## Middleware Denial Codes
 
-Returned by `@sibylline-labs/mandate-executor` and `@sibylline-labs/mandate-mcp` inside `MandateRequiredPayload` / `McpMandateRequiredPayload` in addition to the core authority, offline, and stamp codes above. Both also return [`root_key_not_enrolled`](#root_key_not_enrolled), described with the card codes below.
+Returned by `@sibylline-labs/mandate-executor` and `@sibylline-labs/mandate-mcp` inside `MandateRequiredPayload` / `McpMandateRequiredPayload` in addition to the core authority, offline, and stamp codes above.
 
 ### `missing_mandate`
 The tool call mapped to a governed Mandate scope, but no Mandate credential was present in `_meta.mandate`, `X-Mandate*` headers, or the configured tool input field.
@@ -292,7 +296,7 @@ An online mandate has a hop above it whose caps the gate does not know, so it ca
 
 ## JIT Card Authorization Decline Codes
 
-Returned by `createCardAuthorizer` and `verifyCardAuthorization` in `@sibylline-labs/mandate-payments`, alongside the offline verification codes and `cap_exceeded`, `exhausted`, `expired`, `revoked`, and `not_covered` above. Each decision also carries the ISO 8583 DE39 response code to send to the card network, shown in brackets.
+Returned by `createCardAuthorizer` and `verifyCardAuthorization` in `@sibylline-labs/mandate-payments`, alongside the offline verification codes (including `root_key_not_enrolled`) and `cap_exceeded`, `exhausted`, `expired`, `revoked`, and `not_covered` above. Each decision also carries the ISO 8583 DE39 response code to send to the card network, shown in brackets.
 
 ### `invalid_authorization_request`
 The authorization was malformed: a missing or badly shaped field, a fractional or zero amount, or an authorization ID outside 1 to 255 safe characters (`30`). No receipt is signed.
@@ -301,10 +305,6 @@ The authorization was malformed: a missing or badly shaped field, a fractional o
 ### `unsupported_transaction`
 The ISO 8583 message was not a purchase request: its MTI was not `0100`, `0101`, `0200`, or `0201`, or DE3 did not start with `00` (`57`). No receipt is signed.
 **Fix:** Handle refunds, cash withdrawals, reversals, and advices outside the authorizer.
-
-### `root_key_not_enrolled`
-The mandate's signatures are valid, but its root passkey is not an enrolled one. The card authorizer checks `enrolledPasskeys` (`05`). The MCP and Executor middleware check `offline.enrolledRootKeys` when it is set, charge no use, and also return this code when a key lookup throws or does not return a list.
-**Fix:** Configure the passkeys your users enrolled with you, or ask an enrolled user to sign the mandate. Never take the keys from the proof itself.
 
 ### `currency_not_allowed`
 The purchase currency is outside the mandate's `currency` set, or is not one the package supports (`57`). An unsupported currency gets no signed receipt.

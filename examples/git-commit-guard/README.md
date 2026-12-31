@@ -25,6 +25,7 @@ npm start
 5. **Branch isolation**: Attempting `git push origin main` with the `release`-only proof is rejected (`not_covered`, exit `1`).
 6. **Tamper rejection**: Flipping 1 byte of the WebAuthn signature is rejected (`invalid_signature`, exit `1`).
 7. **Canonical `argv_sha256` pinning (`mandate exec`)**: Executes an exact pinned `git rev-parse --short HEAD` command (exit `0`) and refuses a substituted `git status --short` command (`not_covered`, exit `1`).
+8. **Unenrolled passkey**: A valid root for the same scope, signed by a passkey that is not in `MANDATE_ENROLLED_KEYS`, is rejected (`root_key_not_enrolled`, exit `1`).
 
 ## Install the Hook in Your Own Repository
 
@@ -34,6 +35,9 @@ Point any repository's `core.hooksPath` at `./hooks` (or copy `guard.mjs` + `hoo
 git config core.hooksPath /path/to/examples/git-commit-guard/hooks
 export MANDATE_REPO="github:your-org/your-repo"
 export MANDATE_RP_ID="git.your-org.example"
+export MANDATE_ENROLLED_KEYS="/etc/mandate/enrolled-keys.json"
 export MANDATE_PROOF="./child-proof.json"
 git push origin release
 ```
+
+`MANDATE_ENROLLED_KEYS` is a JSON list of the public JWKs allowed to approve pushes. Without it the hook refuses every push. Keep the file where the agent that pushes cannot write to it.

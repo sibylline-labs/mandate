@@ -28,13 +28,17 @@ import { verifyOfflineProof } from "./verify.js";
 /**
  * Verify `parentProof`, validate monotonic narrowing of `terms`, and sign a new
  * `mandate-link+jws` delegation hop with `parentPrivateKey`.
+ *
+ * Attenuation grants nothing, so it does not require `enrolledRootKeys`. Whoever verifies the child decides
+ * whose root it accepts. Keys are still enforced when given.
  */
 export async function attenuateOfflineProof(
   parentProof: MandateOfflineProof,
   parentPrivateKey: P256PrivateJwk | CryptoKey,
   terms: AttenuateOfflineTerms,
-  options: VerifyOfflineProofOptions = {},
+  callerOptions: VerifyOfflineProofOptions = {},
 ): Promise<AttenuateOfflineResult> {
+  const options: VerifyOfflineProofOptions = { ...callerOptions, allowUnenrolledRoot: true };
   if (!hasOnlyKeys({ ...terms }, ATTENUATE_TERMS_KEYS)) {
     return { ok: false, code: "invalid_structure", detail: "Undeclared key on the child terms" };
   }

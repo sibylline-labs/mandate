@@ -11,7 +11,7 @@ import type { Oracle } from "./oracle.js";
 const TOOL = "mandate:tool:call?tool=pay";
 const ULID = "01J00000000000000000000001";
 const HANDLE = m.formatMandateHandle(ULID, "Q".repeat(43));
-const OFFLINE = { expectedRpId: RP_ID, expectedOrigin: ORIGIN };
+const OFFLINE = { expectedRpId: RP_ID, expectedOrigin: ORIGIN, allowUnenrolledRoot: true };
 const CLAIMS = { use_id: ULID, mandate_id: ULID, root_id: ULID, scope: TOOL, chain_digest: "a".repeat(43), iat: NOW, iss: "https://a.test", org_id: "org_1" };
 
 interface Setup {
@@ -372,6 +372,7 @@ export async function cardDoors(o: Oracle): Promise<void> {
   await verify("other category", "mcc_not_allowed", { mcc: "7995" });
   await verify("not enrolled", "root_key_not_enrolled", {}, proof, [agent.jwk]);
   await verify("no passkeys", "root_key_not_enrolled", {}, proof, []);
+  await verify("no list of passkeys", "root_key_not_enrolled", {}, proof, null as never);
   await verify("same x, other y", "root_key_not_enrolled", {}, proof, [{ ...holder.jwk, y: agent.jwk.y }]);
   await verify("other x, same y", "root_key_not_enrolled", {}, proof, [{ ...holder.jwk, x: agent.jwk.x }]);
   await verify("malformed enrolled key first", "ok", {}, proof, [{ ...holder.jwk, x: "x" }, holder.jwk]);

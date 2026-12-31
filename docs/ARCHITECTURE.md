@@ -33,6 +33,10 @@ Verification floor:
 4. When `rpId` is pinned, `authenticatorData[0..32]` must equal `SHA-256(UTF-8(rpId))`.
 5. The ECDSA P-256 signature (ASN.1 DER converted strictly to 64-byte IEEE P1363; raw P1363 only with `allowRawP1363: true`) must verify over `authenticatorData || SHA-256(clientDataJSON)`.
 
+### Enrolled Root Keys
+
+The proof carries the root's public key, so the checks above prove that some passkey signed, not whose. `verifyOfflineProof` then compares that key's `x` and `y` with `enrolledRootKeys`: a list of P-256 public JWKs, or a function that returns them for one root. It does this before it reads links, expiry, or scope, and refuses with `root_key_not_enrolled`. With no keys configured it refuses every root, unless the caller sets `allowUnenrolledRoot: true` ([threat model, section 3.8](THREAT-MODEL.md#38-self-signed-roots)).
+
 ## 3. Scope Grammar & `narrows()` Lattice
 
 ### Grammar
@@ -177,10 +181,6 @@ if (event !== null) await instance.sendEvent({ type: MANDATE_WORKFLOW_EVENT_TYPE
 ## 9. Executor Approval Middleware & MCP Gateway Middleware
 
 Two pure WebCrypto/Fetch workspace middleware packages adapt Mandate verification directly onto tool execution boundaries without introducing runtime dependencies (`"dependencies": {}`):
-
-### Enrolled root keys for offline proofs
-
-`offline.enrolledRootKeys` names the passkeys allowed to sign a mandate root, as a list of P-256 public JWKs or a function that returns them for one root. Both packages check it after the proof verifies and before any use is charged, and refuse other roots with `root_key_not_enrolled`. When it is unset, any passkey is accepted ([threat model, section 3.8](THREAT-MODEL.md#38-self-signed-roots)).
 
 ### In-process `max_uses` accounting for offline proofs
 

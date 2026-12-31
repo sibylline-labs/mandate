@@ -48,6 +48,8 @@ export async function runStandaloneVerify(): Promise<void> {
     }
     const res = await verifyOfflineProof(parsed, {
       ...pins,
+      // This tab only explains a pasted proof and grants nothing, so it accepts any passkey and its check list says so.
+      allowUnenrolledRoot: true,
       ...(scope ? { requiredScope: scope } : {}),
     });
     out.innerHTML = renderVerifyResultHtml(res, performance.now() - t0, null)

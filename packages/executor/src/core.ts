@@ -26,7 +26,6 @@ export {
   type ScopeMapperContext,
   type WithMandateApprovalsOptions,
 } from "./types.js";
-export type { EnrolledRootKeys, RootKeyLookup } from "./root-keys.js";
 export {
   DEFAULT_CREDENTIAL_FIELDS,
   extractCredentialFromInput,

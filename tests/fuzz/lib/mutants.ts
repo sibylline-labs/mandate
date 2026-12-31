@@ -23,14 +23,15 @@ interface Edit {
 /** Files whose guards must all be load-bearing. */
 export const TARGETS: ReadonlyArray<string> = [
   ...["crypto/der", "crypto/jwk", "crypto/jws", "crypto/webauthn", "encoding/base64url", "errors/redact", "scope/grammar", "scope/narrows", "scope/ref", "claims/closed", "claims/validate",
-    "offline/verify", "offline/attenuate", "offline/attestation", "http/verify", "http/replay", "online/stamp", "spend/ledger", "spend/plan", "spend/sql-store"].map((f) => `packages/core/src/core/${f}.ts`),
+    "offline/root-keys", "offline/verify", "offline/attenuate", "offline/attestation", "http/verify", "http/replay", "online/stamp", "spend/ledger", "spend/plan", "spend/sql-store"].map((f) => `packages/core/src/core/${f}.ts`),
   "packages/core/src/testing/memory-authority.ts",
   "packages/core/src/testing/memory-requests.ts",
   "packages/core/src/testing/memory-spend.ts",
   "packages/core/src/cli/commands/exec.ts",
+  "packages/core/src/cli/root-keys.ts",
   ...["card-authorizer", "card-request", "card-verify", "gate", "gate-hops", "gate-online", "gate-verify", "hold-store", "store"].map((f) => `packages/payments/src/${f}.ts`),
-  ...["extract", "verify", "middleware", "offline-uses", "root-keys"].map((f) => `packages/mcp/src/${f}.ts`),
-  ...["approval", "credential", "verifier", "offline-uses", "root-keys"].map((f) => `packages/executor/src/${f}.ts`),
+  ...["extract", "verify", "middleware", "offline-uses"].map((f) => `packages/mcp/src/${f}.ts`),
+  ...["approval", "credential", "verifier", "offline-uses"].map((f) => `packages/executor/src/${f}.ts`),
 ];
 
 const FLIPS = new Map<ts.SyntaxKind, string>([

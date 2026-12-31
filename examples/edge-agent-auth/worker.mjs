@@ -4,6 +4,7 @@
  *
  * Verifies in pure WebCrypto (< 1 ms steady-state, zero nodejs_compat):
  *  - WebAuthn ES256 passkey root (UP=1, UV=1, rpIdHash, canonical challenge digest)
+ *    signed by one of `enrolledRootKeys`; with none configured, every request is refused
  *  - Monotonic narrows() attenuation chain (CORE_MANDATE_REGISTRY)
  *  - Per-request ES256 HTTP Proof-of-Possession (X-Mandate-Pop signed by leaf cnf.jwk)
  *  - Optional Agent Browser origin/op policy (mandate:browser:act)
@@ -39,6 +40,7 @@ const AUTH_FAILURE_CODES = new Set([
   "challenge_mismatch",
   "rp_id_mismatch",
   "origin_mismatch",
+  "root_key_not_enrolled",
   "expired",
 ]);
 
@@ -70,6 +72,7 @@ export function createEdgeAgentGuard(options = {}) {
       expectedRpId,
       ...(expectedWebAuthnOrigin ? { expectedWebAuthnOrigin } : {}),
       expectedRequestOrigin,
+      enrolledRootKeys: options.enrolledRootKeys ?? [],
       registry,
       replayStore,
       ...(options.now ? { now: options.now() } : {}),

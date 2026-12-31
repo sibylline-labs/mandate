@@ -25,7 +25,7 @@ export async function concurrentDoubleSpend(
   const overspend = Math.max(0, recorded - CAP);
 
   const proof = await passkey.signRootProof(rootRequest([spend(CAP)], agent));
-  const gate = createPaymentMandateGate({ offline: offlineOptions, now: () => NOW });
+  const gate = createPaymentMandateGate({ offline: offlineOptions({ passkey }), now: () => NOW });
   const draws = await Promise.all(
     racers.map(() =>
       gate.authorize({

@@ -110,7 +110,7 @@ function coreDoors(rng: Rng, s: Secrets, proof: unknown, key: P256PrivateJwk, wr
   let cursor = planted;
   for (const step of path.slice(0, -1)) cursor = cursor[step] as Record<string, unknown>;
   cursor[path.at(-1)!] = s.handle;
-  const options = { now: NOW, expectedRpId: RP_ID, expectedOrigin: ORIGIN };
+  const options = { now: NOW, expectedRpId: RP_ID, expectedOrigin: ORIGIN, allowUnenrolledRoot: true };
   return [
     ["client.use", () => client.use({ handle: s.handle, session: "s", scope: TOOL })],
     ["client.mintChild", () => client.mintChild({ parent: s.handle, session: "s", child: { exp: NOW, max_depth: 0, max_uses: 1, scopes: [TOOL], principal: { _tag: "session", session_id: "s" } } })],

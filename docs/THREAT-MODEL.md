@@ -74,7 +74,7 @@ Mandate separates **human intent** from **agent execution** through four cryptog
 
 - **Threat**: Someone with a stolen card number spends under the cardholder's mandate, presents a mandate signed by their own passkey, races several purchases past the limit, or plants misleading text in a merchant name.
 - **Mitigation** (`createCardAuthorizer`):
-  - The root key must be one the issuer enrolled for the card (`root_key_not_enrolled`), because a proof carries its own public key.
+  - The root key must be one the issuer enrolled for the card (`enrolledPasskeys`, `root_key_not_enrolled`; section 3.8).
   - Revocation, cumulative caps, use counts, and the hold are decided in one atomic `SpendHoldStore.reserve` call. A store failure or timeout declines (`hold_unavailable`).
   - A hold that lands after `holdTimeoutMs` is withdrawn, because the network does not reverse a decline. The hold store counts how many attempts reached the hold, so a retransmission that was approved keeps it.
   - Every hop is counted under its own digest, so an agent and its sub-agents share the cap the agent was given.
@@ -94,11 +94,15 @@ Mandate separates **human intent** from **agent execution** through four cryptog
 
 - **Threat**: A proof carries its own root public key. Anyone can create a P-256 key in software, sign a root for any scope with the right RP ID and origin, and send it. Every signature in that proof is valid. Each new root also has its own `max_uses`, and a flood of long-lived roots can fill the use counters.
 - **Mitigation**:
-  - Set `offline.enrolledRootKeys` in `createMcpMandateMiddleware` and `createMandateVerifier` to the passkeys you enrolled, or to a function that looks them up. A root signed by any other key, and every chain delegated from it, is refused with `root_key_not_enrolled`. The refusal takes no use counter and issues no `sign_url`.
+  - `verifyOfflineProof` compares the key that signed the root with `enrolledRootKeys`: the passkeys you enrolled, or a function that looks them up. A root signed by any other key, and every chain delegated from it, is refused with `root_key_not_enrolled`. `verifyHttpRequest`, the MCP and Executor middleware, `PaymentGate`, and `mandate verify` / `mandate exec` pass the same option through. `createCardAuthorizer` takes the list as `enrolledPasskeys`.
+  - **Unset refuses.** With neither `enrolledRootKeys` nor `allowUnenrolledRoot: true`, every root is refused. An empty list, a value that is not a list, and a lookup that throws refuse too, and configured keys win over the opt-out.
+  - The check runs before links, expiry, and scope. A stranger's root takes no use counter and no nonce, and issues no `sign_url`.
   - A lookup function receives the root's `principal` and `credentialId`. `credentialId` is not signed, so use it only to find keys. The keys you return are still compared with the one that signed. To stop one enrolled person signing as another, return only the keys enrolled for that `principal`.
-  - An empty list, a value that is not a list, and a lookup that throws all refuse every root.
-  - `createCardAuthorizer` always requires `enrolledPasskeys`.
-- **Residual Risk**: When `offline.enrolledRootKeys` is unset, both middleware packages accept a root signed by **any** passkey, so that callers written before the option keep working. Only leave it unset when every caller is already trusted to choose its own scopes. `verifyOfflineProof`, `verifyHttpRequest`, `PaymentGate`, and the CLI have no such option. After `verifyOfflineProof` or `verifyHttpRequest` succeeds, compare the proof's `root.public_key_jwk` with your enrolled keys before you act on the result.
+- **Residual Risk**:
+  - `allowUnenrolledRoot: true` accepts a root signed by **any** passkey, so any caller can grant itself any scope. Use it only where the result grants nothing. The unlinked demo apps (`examples/executor-app`, `examples/mandate-pay`) and the Playground's **Verify Any Proof** tab use it.
+  - `attenuateOfflineProof` does not require keys, because it grants nothing. Whoever verifies the child decides whose root it accepts.
+  - `verifyAttestationBundle` (`mandate-offline-proof@1`) has no such option. It shows that some passkey signed a statement, not whose. Never treat its result as authorization.
+  - Enrolment is yours to protect: whoever can add a key to the list can sign mandates.
 
 ## 4. Tier 1 Offline vs. Tier 2 Online Revocation & Accounting Boundaries
 
@@ -151,4 +155,4 @@ Biscuit (Datalog policies) and UCAN offer richer general-purpose policy language
 4. **Strip Mandate Headers Upstream**: Remove `X-Mandate-Proof`, `X-Mandate-Pop`, and `X-Mandate` before proxying requests to downstream services.
 5. **Keep Tier 1 TTLs Short**: Use `<= 5–15 min` proof expiry for Tier 1 offline HTTP PoP, and keep `maxPopAgeSeconds <= 60` (`maxClockSkewSeconds <= 30`). Require Tier 2 online `MandateAuthority` for single-use budgets or instant kill-switch revocation.
 6. **Never Run Simulated Keys in Production**: Software-generated WebAuthn keys (such as the Playground's clearly badged Simulated Software Key demo mode or `@sibylline-labs/mandate/testing`) provide zero hardware custody guarantees and must never be trusted in production verifiers (pin registered hardware passkey public keys or attested credentials at enrollment).
-7. **Pin Enrolled Root Keys**: Set `offline.enrolledRootKeys` in the MCP and Executor middleware. RP ID and origin checks do not identify the signer, because a software key can produce both (section 3.8).
+7. **Pin Enrolled Root Keys**: Pass `enrolledRootKeys` to every verifier, and never ship `allowUnenrolledRoot: true` on a path that grants something. RP ID and origin checks do not identify the signer, because a software key can produce both (section 3.8).

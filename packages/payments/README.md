@@ -43,7 +43,8 @@ import {
 } from "@sibylline-labs/mandate-payments";
 
 const gate = createPaymentMandateGate({
-  offline: { expectedRpId: "payments.example", expectedOrigin: "https://payments.example" },
+  // Public JWKs of the passkeys your buyers enrolled. With none, every offline and HTTP PoP credential is refused.
+  offline: { expectedRpId: "payments.example", expectedOrigin: "https://payments.example", enrolledRootKeys },
   expectedRequestOrigin: "https://pay-proxy.example",
   requirePop: true,
 });

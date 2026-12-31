@@ -21,7 +21,6 @@ import {
 } from "@sibylline-labs/mandate";
 import { extractMcpMandateCredential } from "./extract.js";
 import { createOfflineUseStore, offlineHopUses } from "./offline-uses.js";
-import { isRootKeyEnrolled } from "./root-keys.js";
 import type {
   MandateAuthorityLike,
   McpMandateDenialCode,
@@ -205,10 +204,6 @@ export function createInternalMcpVerifier(options: McpMandateOptions): InternalM
         });
         if (!verified.ok) {
           return deny(toolName, requiredScope, verified.code, verified.detail, !SIGN_URL_ELIGIBLE.has(verified.code), extracted.rawSecrets);
-        }
-        const enrolledRootKeys = options.offline?.enrolledRootKeys;
-        if (enrolledRootKeys !== undefined && !(await isRootKeyEnrolled(extracted.credential.proof, enrolledRootKeys))) {
-          return deny(toolName, requiredScope, "root_key_not_enrolled", "Mandate root was not signed by an enrolled passkey", true, extracted.rawSecrets);
         }
         // Hash hops first, then charge every hop or none in one synchronous step.
         if (options.offline?.enforceLocalMaxUses !== false) {
