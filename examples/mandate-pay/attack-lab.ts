@@ -5,6 +5,7 @@ import {
   exportPublicJwk,
   generateP256KeyPair,
   MANDATE_OFFLINE_PROOF_VERSION,
+  p1363ToDer,
   rootRequestDigest,
   sha256,
   utf8Encode,
@@ -53,9 +54,11 @@ async function createSyntheticVerifiedProof(
   signedData.set(authData, 0);
   signedData.set(clientDataHash, authData.length);
 
-  const sig = new Uint8Array(
+  const rawSig = new Uint8Array(
     await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, passkeyPair.privateKey, signedData),
   );
+  const derSig = p1363ToDer(rawSig);
+  if (derSig === null) throw new Error("Failed to DER-encode the attack lab signature");
 
   const proof: MandateOfflineProof = {
     version: MANDATE_OFFLINE_PROOF_VERSION,
@@ -67,7 +70,7 @@ async function createSyntheticVerifiedProof(
         credentialId: "attack_lab_ephemeral",
         authenticatorData: base64UrlEncode(authData),
         clientDataJSON: base64UrlEncode(clientDataBytes),
-        signature: base64UrlEncode(sig),
+        signature: base64UrlEncode(derSig),
       },
     },
     links: [],
